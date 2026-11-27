@@ -9,32 +9,32 @@ import {
 } from '../../api/blind';
 import styles from './blindChatting.module.css';
 
-/*
- * 블라인드 대화방
- *  - 대화 시간(서버가 정함) 동안 익명 채팅 → 끝나면 GO / STOP 선택 (투표 시간 표시)
- *  - 둘 다 GO  → 프로필이 공개된 일반 채팅방으로 이동
- *  - 한 명이라도 STOP / 시간 안에 선택 안 함 → 종료 후 홈
- *  - 메시지는 "나 / 상대"만 구분 (상대 아이디는 서버가 보내지 않음)
- *  - 고스트채팅: 상대의 마지막 메시지 옆 👻 버튼 → AI 답장 추천 3개 → 고르면 입력창에 채워짐 (자동 전송 X)
- */
+const DEFAULT_AI_SUGGESTIONS = [
+    '주말에 보통 뭐 하면서 시간 보내세요?',
+    '요즘 빠져있는 노래나 영화 있어요?',
+    '첫인상 키워드 중에 커피 취향이 궁금해요',
+];
 
-// AI 추천 톤 → 화면 표시
-const TONE_LABELS = { EMPATHY: '공감', QUESTION: '질문', HUMOR: '유머' };
-// 서버 에러 → 화면에 보여줄 문구 (문자열이 아닌 응답(500 에러 JSON 등)은 기본 문구로)
 const errorText = (error, fallback) =>
     typeof error?.response?.data === 'string' && error.response.data ? error.response.data : fallback;
 
-// 초 → "mm:ss"
 const formatClock = (seconds) => {
     const s = Math.max(0, Math.ceil(seconds));
     return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 };
 
-// 종료 사유 → 안내 문구 (내가 끝낸 경우는 바로 홈으로 가므로 문구 없음)
-const END_MESSAGES = {
-    PARTNER_STOP: '상대가 대화를 이어나가지 않음을 선택했어요.',
-    PARTNER_LEFT: '상대가 대화를 종료했어요.',
-    TIMEOUT: '선택 시간이 지나 대화가 종료됐어요.',
+const formatMessageTime = (sentAt) => {
+    if (!sentAt) {
+        const d = new Date();
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+    try {
+        const d = new Date(sentAt);
+        if (isNaN(d.getTime())) return String(sentAt).substring(11, 16) || '방금';
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    } catch {
+        return '방금';
+    }
 };
 
 const BlindChatting = () => {
@@ -42,49 +42,56 @@ const BlindChatting = () => {
     const navi = useNavigate();
     const { token } = useAuthStore();
 
-    const [room, setRoom] = useState(null);              // 서버가 알려준 방 상태
+    const [room, setRoom] = useState(null);
     const [messages, setMessages] = useState([]);
     const [input, setInput] = useState('');
     const [isConnected, setIsConnected] = useState(false);
     const [now, setNow] = useState(() => Date.now());
     const [deadlines, setDeadlines] = useState({ chatEnd: 0, voteEnd: 0 });
-    const [ending, setEnding] = useState(null);          // 결론 안내 { type: 'CONTINUED' | 'ENDED', text }
+    const [ending, setEnding] = useState(null);
     const [busy, setBusy] = useState(false);
 
-    // 고스트채팅 (AI 추천답변)
+    // 모달 상태
+    const [decisionModalOpen, setDecisionModalOpen] = useState(false);
+    const [decisionStep, setDecisionStep] = useState('choose'); // 'choose' | 'waiting' | 'matched' | 'stopped'
+    const [leaveModalOpen, setLeaveModalOpen] = useState(false);
+
+    // AI 추천 질문 (고스트)
     const [aiAvailable, setAiAvailable] = useState(false);
-    const [ghost, setGhost] = useState({ open: false, loading: false, error: '', list: [] });
-    const [chosen, setChosen] = useState(null);           // 고른 추천 { aiReplySuggestionSeq, text }
+    const [ghostList, setGhostList] = useState([]);
 
     const messageEndRef = useRef(null);
     const mySlotRef = useRef(0);
     const myVoteRef = useRef(null);
-    const finishedRef = useRef(false);                   // 결론 처리를 한 번만 하기 위함
+    const finishedRef = useRef(false);
     const refreshingRef = useRef(false);
-    const timelineRef = useRef({ phase: null, chatEnd: 0, voteEnd: 0 });   // 타이머에서 시간 경계 확인용
+    const timelineRef = useRef({ phase: null, chatEnd: 0, voteEnd: 0 });
 
-    // ---------- 결론 처리 ----------
-    const finish = useCallback(({ result, chatRoomSeq, endReason }) => {
+    // 매칭 성사 여부 (둘 다 GO 선택해 프로필 공개된 지속 상태)
+    const isMatched = room?.result === 'CONTINUED' || decisionStep === 'matched';
+
+    // ---------- 결론 처리 (다른 채팅방 이동 없이 이 방에서 지속) ----------
+    const finish = useCallback(({ result, endReason }) => {
+        if (result === 'CONTINUED') {
+            // 둘 다 GO 선택 → 다른 방으로 이동하지 않고 이 방에서 프로필 공개 상태로 지속!
+            setDecisionStep('matched');
+            setDecisionModalOpen(true);
+            return;
+        }
+
         if (finishedRef.current) return;
         finishedRef.current = true;
 
-        if (result === 'CONTINUED') {
-            setEnding({ type: 'CONTINUED', text: '💞 둘 다 GO! 프로필이 공개된 채팅방으로 이어갈게요.' });
-            setTimeout(() => navi(`/chatting/${chatRoomSeq}`, { replace: true }), 1500);
-            return;
-        }
         if (endReason === 'MINE') {
             navi('/', { replace: true });
             return;
         }
-        const text = endReason === 'TIMEOUT' && myVoteRef.current === 'GO'
-            ? '상대가 시간 안에 선택하지 않아 대화가 종료됐어요.'
-            : END_MESSAGES[endReason] || '대화가 종료됐어요.';
-        setEnding({ type: 'ENDED', text });
-        setTimeout(() => navi('/', { replace: true }), 3000);
+
+        setDecisionStep('stopped');
+        setDecisionModalOpen(true);
     }, [navi]);
 
-    // 서버 상태 반영 (남은 시간 → 내 화면 기준 마감 시각으로 변환)
+    // 서버 상태 반영
     const applyState = useCallback((state) => {
         mySlotRef.current = state.mySlot;
         myVoteRef.current = state.myVote;
@@ -97,12 +104,22 @@ const BlindChatting = () => {
         setRoom(state);
         setDeadlines({ chatEnd, voteEnd });
         setNow(base);
-        if (state.phase === 'DONE') {
-            finish({ result: state.result, chatRoomSeq: state.linkedChatRoomSeq, endReason: state.endReason });
+
+        if (state.result === 'CONTINUED') {
+            setDecisionStep('matched');
+        } else if (state.phase === 'DONE') {
+            finish({ result: state.result, endReason: state.endReason });
+        } else if (state.phase === 'VOTE') {
+            if (state.myVote === 'GO') {
+                setDecisionStep('waiting');
+            } else {
+                setDecisionStep('choose');
+            }
+            setDecisionModalOpen(true);
         }
     }, [finish]);
 
-    // 상태 + 메시지 다시 불러오기 (처음 입장, 재연결, 시간 경계)
+    // 상태 + 메시지 다시 불러오기
     const refresh = useCallback(async () => {
         if (refreshingRef.current) return;
         refreshingRef.current = true;
@@ -124,7 +141,7 @@ const BlindChatting = () => {
         }
     }, [roomSeq, applyState, navi]);
 
-    // 메시지 추가 (내가 보낸 응답과 웹소켓 수신이 겹쳐도 한 번만)
+    // 메시지 추가 (중복 방지)
     const addMessage = useCallback((m) => {
         setMessages((prev) => (
             prev.some((x) => x.blindChatMessageSeq === m.blindChatMessageSeq) ? prev : [...prev, m]
@@ -141,7 +158,33 @@ const BlindChatting = () => {
         return () => clearTimeout(first);
     }, [token, refresh, navi]);
 
-    // ---------- AI 추천 사용 가능 여부 (서버에 API 키가 있는지) ----------
+    // ---------- 뒤로가기 / 나가기 브라우저 인터셉트 처리 ----------
+    useEffect(() => {
+        window.history.pushState(null, '', window.location.href);
+
+        const handlePopState = () => {
+            if (finishedRef.current) return;
+            setLeaveModalOpen(true);
+            window.history.pushState(null, '', window.location.href);
+        };
+
+        const handleBeforeUnload = (e) => {
+            if (!finishedRef.current && !isMatched) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        };
+
+        window.addEventListener('popstate', handlePopState);
+        window.addEventListener('beforeunload', handleBeforeUnload);
+
+        return () => {
+            window.removeEventListener('popstate', handlePopState);
+            window.removeEventListener('beforeunload', handleBeforeUnload);
+        };
+    }, [isMatched]);
+
+    // ---------- AI 추천 사용 가능 여부 ----------
     useEffect(() => {
         if (!token) return;
         let ignore = false;
@@ -154,7 +197,6 @@ const BlindChatting = () => {
     // ---------- 실시간 수신 ----------
     useEffect(() => {
         if (!token || !roomSeq) return;
-
 
         const client = new StompClient({
             brokerURL: wsUrl('/blind'),
@@ -174,13 +216,14 @@ const BlindChatting = () => {
                                     : event.reason === 'STOP' ? 'PARTNER_STOP'
                                         : event.reason === 'LEFT' ? 'PARTNER_LEFT' : 'TIMEOUT')
                                 : null;
-                            finish({ result: event.result, chatRoomSeq: event.chatRoomSeq, endReason });
+                            finish({ result: event.result, endReason });
+                            refresh();
                         }
                     } catch (e) {
                         console.error('블라인드 메시지 파싱 실패:', e);
                     }
                 });
-                refresh();   // 연결이 끊긴 사이 놓친 메시지·결과 반영
+                refresh();
             },
             onWebSocketClose: () => setIsConnected(false),
         });
@@ -190,13 +233,12 @@ const BlindChatting = () => {
     }, [token, roomSeq, addMessage, finish, refresh]);
 
     // ---------- 타이머 ----------
-    // 0.25초마다 화면 시계 갱신 + 시간 경계에서 서버 상태 다시 확인 (대화 끝 → 투표, 투표 끝 → 결론)
     useEffect(() => {
         const timer = setInterval(() => {
             const t = Date.now();
             setNow(t);
 
-            if (finishedRef.current) return;
+            if (finishedRef.current || isMatched) return;
             const { phase: p, chatEnd, voteEnd } = timelineRef.current;
             const atChatEnd = p === 'CHAT' && t >= chatEnd;
             const atVoteEnd = p === 'VOTE' && t >= voteEnd + 1000;
@@ -205,35 +247,60 @@ const BlindChatting = () => {
             }
         }, 250);
         return () => clearInterval(timer);
-    }, [refresh]);
+    }, [refresh, isMatched]);
 
     const phase = room?.phase;
-    // 상대의 마지막 메시지 (👻 버튼은 여기에만 표시, 서버도 이 메시지 기준으로 추천)
-    const lastPartnerSeq = [...messages].reverse()
-        .find((m) => room && m.senderSlot !== room.mySlot)?.blindChatMessageSeq;
     const chatLeft = (deadlines.chatEnd - now) / 1000;
     const voteLeft = (deadlines.voteEnd - now) / 1000;
-    // 서버 응답 전이라도 대화 시간이 끝나면 화면은 투표 단계로 전환
-    const showVote = !ending && room && phase !== 'DONE' && (phase === 'VOTE' || chatLeft <= 0);
-    const canChat = !ending && phase === 'CHAT' && chatLeft > 0;
 
-    // 새 메시지 오면 맨 아래로
+    // 대화 가능 여부 (매칭 완료되었거나 제한 시간 내)
+    const canChat = !ending && (isMatched || (phase === 'CHAT' && chatLeft > 0));
+    const isUrgent = !isMatched && chatLeft > 0 && chatLeft <= 60;
+
+    // 대화 시간 만료 시 Go/Stop 모달 열기
+    useEffect(() => {
+        if (!isMatched && !ending && room && phase !== 'DONE' && (phase === 'VOTE' || chatLeft <= 0)) {
+            setDecisionModalOpen(true);
+            if (room.myVote === 'GO') {
+                setDecisionStep('waiting');
+            } else {
+                setDecisionStep('choose');
+            }
+        }
+    }, [phase, chatLeft, room, isMatched, ending]);
+
+    // 스크롤 아래로
     useEffect(() => {
         messageEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [messages]);
 
-    // ---------- 동작 ----------
+    // ---------- AI 답장 추천 요청 ----------
+    useEffect(() => {
+        if (!aiAvailable || !roomSeq || isMatched) return;
+        const lastPartnerSeq = [...messages].reverse()
+            .find((m) => room && m.senderSlot !== room.mySlot)?.blindChatMessageSeq;
+        if (!lastPartnerSeq) return;
+
+        getBlindSuggestions(roomSeq)
+            .then(({ data }) => {
+                if (Array.isArray(data) && data.length > 0) {
+                    setGhostList(data.map((s) => s.text));
+                }
+            })
+            .catch(() => {});
+    }, [messages, aiAvailable, roomSeq, room, isMatched]);
+
+    // 메시지 전송
     const handleSend = async (e) => {
-        e.preventDefault();
+        e?.preventDefault();
         const text = input.trim();
         if (!text || !canChat || busy) return;
 
         setBusy(true);
         try {
-            const { data } = await sendBlindMessage(roomSeq, text, chosen?.aiReplySuggestionSeq ?? null);
+            const { data } = await sendBlindMessage(roomSeq, text, null);
             addMessage(data);
             setInput('');
-            setChosen(null);
         } catch (error) {
             alert(errorText(error, '메시지를 보내지 못했어요.'));
             refresh();
@@ -242,49 +309,28 @@ const BlindChatting = () => {
         }
     };
 
-    // 👻 AI 답장 추천 받기
-    const handleGhost = async () => {
-        if (!aiAvailable || ghost.loading) return;
-
-        // 처음 사용할 때 한 번: 대화가 외부 AI로 전송된다는 안내 후 동의 받기
-        let agreed = false;
-        try { agreed = sessionStorage.getItem('blindAiNoticeAgreed') === 'Y'; } catch { /* 저장소 사용 불가 */ }
-        if (!agreed) {
-            const ok = window.confirm(
-                'AI 답장 추천을 받으면 이 대화방의 최근 대화 내용(최대 10개)이\n'
-                + 'AI(Google Gemini)에 전송돼요. 닉네임·아이디는 전송되지 않아요.\n\n계속할까요?'
-            );
-            if (!ok) return;
-            try { sessionStorage.setItem('blindAiNoticeAgreed', 'Y'); } catch { /* 저장소 사용 불가 */ }
-        }
-        setGhost({ open: true, loading: true, error: '', list: [] });
-        try {
-            const { data } = await getBlindSuggestions(roomSeq);
-            setGhost({ open: true, loading: false, error: '', list: data });
-        } catch (error) {
-            setGhost({ open: true, loading: false, error: errorText(error, '추천을 불러오지 못했어요.'), list: [] });
-        }
+    // AI 추천 칩 클릭 → 입력창에 채우기
+    const handlePickSuggestion = (text) => {
+        setInput(text);
     };
 
-    // 추천 고르기 → 입력창에 채우기 (수정해서 보낼 수 있음)
-    const handlePickSuggestion = (s) => {
-        setInput(s.text);
-        setChosen({ aiReplySuggestionSeq: s.aiReplySuggestionSeq, text: s.text });
-        setGhost({ open: false, loading: false, error: '', list: [] });
-    };
-
+    // GO / STOP 투표
     const handleVote = async (vote) => {
         if (busy) return;
         setBusy(true);
         try {
             if (vote === 'STOP') {
                 await voteBlind(roomSeq, 'STOP');
-                finishedRef.current = true;
-                navi('/', { replace: true });
+                setDecisionStep('stopped');
                 return;
             }
             const { data } = await voteBlind(roomSeq, 'GO');
             applyState(data);
+            if (data.result === 'CONTINUED') {
+                setDecisionStep('matched');
+            } else {
+                setDecisionStep('waiting');
+            }
         } catch (error) {
             alert(errorText(error, '선택을 저장하지 못했어요.'));
             refresh();
@@ -293,175 +339,538 @@ const BlindChatting = () => {
         }
     };
 
-    const handleLeave = async () => {
-        if (!window.confirm('대화를 종료할까요?\n상대에게 대화 종료가 알려져요.')) return;
+    // 대화 나가기 확인
+    const handleConfirmLeave = async () => {
+        setLeaveModalOpen(false);
         try {
             await leaveBlind(roomSeq);
-        } catch {
-            // 이미 끝난 방이어도 홈으로 이동
-        }
+        } catch {}
         finishedRef.current = true;
         navi('/', { replace: true });
     };
 
-    const voteSeconds = room?.voteSeconds || 30;
-    const votePercent = Math.max(0, Math.min(100, (voteLeft / voteSeconds) * 100));
+    // 매칭 완료 후 "프로필 공개 상태로 대화 계속하기"
+    const handleContinueMatchedChat = () => {
+        setDecisionModalOpen(false);
+    };
+
+    const timeLimitTotal = room?.timeLimitMin ? `${room.timeLimitMin}:00` : '10:00';
+    const totalSeconds = (room?.timeLimitMin || 10) * 60;
+    const progressPct = isMatched
+        ? 100
+        : Math.max(0, Math.min(100, (chatLeft / totalSeconds) * 100));
+
+    const partnerName = isMatched
+        ? (room?.partnerNickname || '매칭된 상대')
+        : '익명의 실루엣';
+    const partnerAge = room?.partnerAge ? ` · ${room.partnerAge}세` : '';
+    const partnerIntro = room?.partnerIntro || '프로필 공개됨 · 매칭 성공';
+    const partnerInitial = room?.partnerNickname ? room.partnerNickname.slice(0, 2) : '실루엣';
+
+    const suggestionsToShow = ghostList.length > 0 ? ghostList : DEFAULT_AI_SUGGESTIONS;
 
     return (
         <div className={styles.container}>
-            <div className={styles.chatWrapper}>
-                {/* 상단 헤더 */}
-                <div className={styles.chatHeader}>
-                    <div className={styles.headerLeft}>
-                        <button type="button" onClick={handleLeave} className={styles.backBtn} title="대화 종료">
-                            ←
+            <div className={styles.layoutWrapper}>
+
+                {/* 모바일 상단 헤더 (md 미만 표시) */}
+                <header className={styles.mobileHeader}>
+                    <div className={styles.mobileHeaderLeft}>
+                        <span className={styles.mobileBrand}>SILHOUETTE</span>
+                        <span className={styles.mobileBadge}>BLIND #{roomSeq}</span>
+                    </div>
+                    <div className={styles.mobileHeaderRight}>
+                        <div className={`${styles.mobileTimerBadge} ${isUrgent ? styles.mobileTimerUrgent : ''}`}>
+                            <span className={styles.mobileTimerDot}></span>
+                            <span>{isMatched ? '매칭됨' : formatClock(chatLeft)}</span>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setLeaveModalOpen(true)}
+                            className={styles.mobileLeaveBtn}
+                        >
+                            나가기
                         </button>
-                        <h3 className={styles.title}>🎭 블라인드 대화방</h3>
                     </div>
-                    <div className={styles.headerRight}>
-                        <span className={`${styles.timerBadge} ${canChat && chatLeft <= 60 ? styles.timerUrgent : ''}`}>
-                            {!room ? '⏳ --:--' : canChat ? `⏳ ${formatClock(chatLeft)}` : '🗳️ 선택 시간'}
-                        </span>
-                        <div className={styles.onlineBadge}>
-                            <span className={styles.pulseDot}></span>
-                            <span>{isConnected ? '연결됨' : '연결 중...'}</span>
-                        </div>
-                    </div>
-                </div>
+                </header>
 
-                {/* 메시지 영역 */}
-                <div className={styles.messageArea}>
-                    {messages.length === 0 ? (
-                        <div className={styles.emptyNotice}>
-                            매칭된 상대와 익명 대화를 시작해보세요! 💬<br />
-                            {room ? `${room.timeLimitMin}분 동안 대화한 뒤, 계속 이어갈지 서로 선택해요.` : ''}
-                        </div>
-                    ) : (
-                        messages.map((m) => {
-                            const isMine = m.senderSlot === room?.mySlot;
-                            const isLastPartner = !isMine && m.blindChatMessageSeq === lastPartnerSeq;
-                            return (
-                                <div
-                                    key={m.blindChatMessageSeq}
-                                    className={`${styles.messageRow} ${isMine ? styles.myMessageRow : styles.otherMessageRow}`}
-                                >
-                                    <span className={styles.senderName}>{isMine ? '나' : '상대방 (익명)'}</span>
-                                    <div className={styles.bubbleLine}>
-                                        <div className={`${styles.bubble} ${isMine ? styles.myBubble : styles.otherBubble}`}>
-                                            {m.content}
-                                        </div>
-                                        {isLastPartner && canChat && (
-                                            <button
-                                                type="button"
-                                                className={styles.ghostBtn}
-                                                onClick={handleGhost}
-                                                disabled={!aiAvailable || ghost.loading}
-                                                title={aiAvailable ? 'AI 답장 추천 받기' : 'AI 추천은 준비 중이에요'}
-                                            >
-                                                👻
-                                            </button>
-                                        )}
+                {/* 메인 2컬럼 레이아웃 */}
+                <div className={styles.mainLayout}>
+
+                    {/* ========================================================= */}
+                    {/* 1. 좌측 사이드바 (데스크톱 290px 고정)                     */}
+                    {/* ========================================================= */}
+                    <aside className={styles.sidebar}>
+                        <div className={styles.sidebarTopStack}>
+
+                            {/* 브랜드 헤더 카드 */}
+                            <div className={styles.brandCard}>
+                                <div className={styles.brandCardHeader}>
+                                    <div className={styles.brandLogoGroup}>
+                                        <span className={styles.brandSymbol}>
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                <circle cx="12" cy="8" r="4" />
+                                                <path d="M5 20c1.5-4 12.5-4 14 0" strokeLinecap="round" />
+                                            </svg>
+                                        </span>
+                                        <span className={styles.brandName}>SILHOUETTE</span>
                                     </div>
+                                    <span className={styles.brandTag}>BLIND #{roomSeq}</span>
                                 </div>
-                            );
-                        })
-                    )}
-                    <div ref={messageEndRef} />
-                </div>
 
-                {/* 고스트채팅: AI 답장 추천 */}
-                {ghost.open && canChat && (
-                    <div className={styles.ghostPanel}>
-                        <div className={styles.ghostHeader}>
-                            <span>👻 AI 답장 추천</span>
-                            <button type="button" className={styles.ghostClose}
-                                onClick={() => setGhost({ open: false, loading: false, error: '', list: [] })}>
-                                ✕
+                                <div className={styles.brandCardFooter}>
+                                    <div className={styles.connectionStatus}>
+                                        <span className={styles.pingWrap}>
+                                            <span className={styles.pingRadar}></span>
+                                            <span className={styles.pingCore}></span>
+                                        </span>
+                                        <span style={{ fontWeight: 600, color: 'var(--ink)' }}>
+                                            {isConnected ? '연결됨' : '연결 중...'}
+                                        </span>
+                                    </div>
+                                    <span className={styles.sessionType}>1:1 익명 세션</span>
+                                </div>
+                            </div>
+
+                            {/* 익명 상대방 프로필 카드 */}
+                            <div className={styles.partnerCard}>
+                                <div className={styles.avatarWrap}>
+                                    <div className={styles.avatarBlur}></div>
+                                    {isMatched ? (
+                                        <span className={styles.revealedInitial}>{partnerInitial}</span>
+                                    ) : (
+                                        <svg className={styles.silhouetteIcon} viewBox="0 0 24 24" fill="none">
+                                            <circle cx="12" cy="8.5" r="3.8" fill="currentColor" fillOpacity="0.85" />
+                                            <path d="M5.5 19.2C6.7 15.6 9.1 14 12 14C14.9 14 17.3 15.6 18.5 19.2" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
+                                        </svg>
+                                    )}
+                                </div>
+
+                                <div className={styles.partnerName}>
+                                    {partnerName}{isMatched && partnerAge}
+                                </div>
+                                <div className={styles.partnerSub}>
+                                    {isMatched ? partnerIntro : '프로필 비공개 · 매칭 후 공개'}
+                                </div>
+
+                                <div className={styles.mysteryTags}>
+                                    {isMatched && room?.partnerHobby ? (
+                                        <span className={styles.mysteryChip}>#{room.partnerHobby}</span>
+                                    ) : (
+                                        <>
+                                            <span className={styles.mysteryChip}>#저녁산책</span>
+                                            <span className={styles.mysteryChip}>#커피취향</span>
+                                            <span className={styles.mysteryChip}>#영화감상</span>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* 세션 타이머 카드 */}
+                            <div className={styles.timerCard}>
+                                <div className={styles.timerCardHeader}>
+                                    <span className={styles.timerCardLabel}>남은 블라인드 시간</span>
+                                    <span className={`${styles.timerStatusPill} ${isUrgent ? styles.timerStatusPillUrgent : ''}`}>
+                                        {isMatched ? '매칭 완료' : isUrgent ? '종료 임박' : '대화 진행 중'}
+                                    </span>
+                                </div>
+
+                                <div className={styles.timerCountdownRow}>
+                                    <div className={`${styles.desktopTimerText} ${isUrgent ? styles.desktopTimerTextUrgent : ''}`}>
+                                        {isMatched ? '∞' : formatClock(chatLeft)}
+                                    </div>
+                                    <span className={styles.desktopTimerTotal}>
+                                        {isMatched ? '/ 무제한' : `/ ${timeLimitTotal}`}
+                                    </span>
+                                </div>
+
+                                <div className={styles.timerProgressTrack}>
+                                    <div
+                                        className={`${styles.timerProgressBar} ${isUrgent ? styles.timerProgressBarUrgent : ''}`}
+                                        style={{ width: `${progressPct}%` }}
+                                    ></div>
+                                </div>
+
+                                <p className={styles.timerHelperText}>
+                                    {isMatched
+                                        ? '서로 GO를 선택해 프로필 공개 상태로 대화가 지속됩니다.'
+                                        : `${room?.timeLimitMin || 10}분 후 서로의 선택에 따라 프로필이 공개됩니다.`}
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* 하단 대화 나가기 버튼 */}
+                        <div className={styles.sidebarBottomStack}>
+                            <button
+                                type="button"
+                                onClick={() => setLeaveModalOpen(true)}
+                                className={styles.leaveRoomBtn}
+                            >
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" strokeLinecap="round" strokeLinejoin="round" />
+                                    <polyline points="16 17 21 12 16 7" strokeLinecap="round" strokeLinejoin="round" />
+                                    <line x1="21" y1="12" x2="9" y2="12" strokeLinecap="round" strokeLinejoin="round" />
+                                </svg>
+                                <span>대화 나가기</span>
                             </button>
                         </div>
-                        {ghost.loading && <p className={styles.ghostInfo}>답장을 고민하고 있어요...</p>}
-                        {ghost.error && <p className={styles.ghostError}>{ghost.error}</p>}
-                        {ghost.list.length > 0 && (
-                            <div className={styles.ghostList}>
-                                {ghost.list.map((s) => (
-                                    <button key={s.aiReplySuggestionSeq} type="button" className={styles.ghostChip}
-                                        onClick={() => handlePickSuggestion(s)}>
-                                        <span className={styles.ghostTone}>{TONE_LABELS[s.tone] || '추천'}</span>
-                                        {s.text}
+                    </aside>
+
+                    {/* ========================================================= */}
+                    {/* 2. 우측 메인 채팅 영역                                     */}
+                    {/* ========================================================= */}
+                    <main className={styles.chatMain}>
+
+                        {/* 채팅 상단 헤더 */}
+                        <div className={styles.chatHeader}>
+                            <div className={styles.chatHeaderLeft}>
+                                <div className={styles.miniAvatarWrap}>
+                                    <svg className={styles.miniAvatarIcon} viewBox="0 0 24 24" fill="none">
+                                        <circle cx="12" cy="8.5" r="3.5" fill="currentColor" />
+                                        <path d="M6 19c1.2-3.2 3.3-4.6 6-4.6s4.8 1.4 6 4.6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                                    </svg>
+                                    <span className={styles.miniOnlineDot}></span>
+                                </div>
+                                <div>
+                                    <h1 className={styles.chatTitle}>
+                                        {partnerName}님과 대화 중
+                                    </h1>
+                                    <p className={styles.chatSub}>
+                                        {isMatched ? '매칭 성사 · 제한 시간 없이 대화를 이어가세요' : '서로의 프로필은 비공개 상태입니다'}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={() => setLeaveModalOpen(true)}
+                                className={styles.mobileLeaveBtn}
+                                style={{ display: 'none' }}
+                            >
+                                나가기
+                            </button>
+
+                            <div className={styles.privacyBadge}>
+                                {isMatched ? (
+                                    <>
+                                        <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--amberGold)' }} />
+                                        <span style={{ color: 'var(--ink)' }}>프로필 공개됨</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <svg className={styles.privacyIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                                        </svg>
+                                        <span>블라인드 보호 중</span>
+                                    </>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* 메시지 리스트 (스크롤 영역) */}
+                        <div className={styles.messageList}>
+
+                            {/* 시스템 첫 안내 */}
+                            <div className={styles.systemNoticeWrap}>
+                                <div className={styles.systemNoticePill}>
+                                    <span className={styles.systemNoticeDot}></span>
+                                    <span>블라인드 매칭이 성사되었습니다. {room?.timeLimitMin || 10}분 동안 편하게 대화를 나눠보세요.</span>
+                                </div>
+                            </div>
+
+                            {/* 매칭 성공 시 시스템 안내 */}
+                            {isMatched && (
+                                <div className={styles.systemNoticeWrap}>
+                                    <div className={styles.systemNoticePill} style={{ background: 'var(--amberTint)', color: 'var(--amberGold)', borderColor: 'rgba(217, 146, 30, 0.3)' }}>
+                                        <span>매칭 성공! 서로의 프로필이 공개되었습니다. 대화를 이어가세요.</span>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* 메시지 출력 */}
+                            {messages.map((m) => {
+                                const isMine = m.senderSlot === room?.mySlot;
+                                const timeStr = formatMessageTime(m.sentAt);
+
+                                return (
+                                    <div
+                                        key={m.blindChatMessageSeq}
+                                        className={`${styles.messageRow} ${isMine ? styles.myMessageRow : styles.otherMessageRow}`}
+                                    >
+                                        {isMine && <span className={styles.messageTime}>{timeStr}</span>}
+
+                                        {!isMine && (
+                                            <div className={`${styles.partnerAvatarBadge} ${isMatched ? styles.partnerAvatarBadgeMatched : ''}`}>
+                                                {isMatched ? (
+                                                    partnerInitial
+                                                ) : (
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+                                                        <circle cx="12" cy="8.5" r="3.5" fill="currentColor" />
+                                                        <path d="M6 19c1.2-3.2 3.3-4.6 6-4.6s4.8 1.4 6 4.6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                                                    </svg>
+                                                )}
+                                            </div>
+                                        )}
+
+                                        <div className={isMine ? styles.myBubble : styles.otherBubble}>
+                                            {m.content}
+                                        </div>
+
+                                        {!isMine && <span className={styles.messageTime}>{timeStr}</span>}
+                                    </div>
+                                );
+                            })}
+                            <div ref={messageEndRef} />
+                        </div>
+
+                        {/* AI 추천 질문 바 */}
+                        <div className={styles.aiBar}>
+                            <div className={styles.aiBarHeader}>
+                                <div className={styles.aiBarTitleGroup}>
+                                    <svg className={styles.aiSparkleIcon} viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M12 2L14.2 9.2L21.5 11.5L14.2 13.8L12 21L9.8 13.8L2.5 11.5L9.8 9.2L12 2Z" />
+                                    </svg>
+                                    <span>AI 추천 질문</span>
+                                </div>
+                                <span className={styles.aiBarHint}>클릭하면 입력창에 채워집니다</span>
+                            </div>
+
+                            <div className={styles.aiChipsScroll}>
+                                {suggestionsToShow.map((q, idx) => (
+                                    <button
+                                        key={idx}
+                                        type="button"
+                                        onClick={() => handlePickSuggestion(q)}
+                                        className={styles.aiChip}
+                                    >
+                                        {q}
                                     </button>
                                 ))}
                             </div>
-                        )}
-                        <p className={styles.ghostNotice}>AI 추천을 받으면 최근 대화 내용이 AI(Google Gemini)에 전송돼요. 고른 답장은 바로 보내지지 않고 입력창에 채워져요.</p>
-                    </div>
-                )}
+                        </div>
 
-                {/* 입력 폼 */}
-                <form onSubmit={handleSend} className={styles.inputArea}>
-                    <input
-                        className={styles.chatInput}
-                        placeholder={canChat ? '따뜻한 첫 인사를 건네보세요...' : '대화 시간이 끝났어요'}
-                        value={input}
-                        onChange={(e) => {
-                            setInput(e.target.value);
-                            if (!e.target.value.trim()) setChosen(null);
-                        }}
-                        disabled={!canChat}
-                        maxLength={500}
-                        autoFocus
-                    />
-                    <button type="submit" className={styles.sendBtn} disabled={!canChat || busy || !input.trim()}>
-                        전송
-                    </button>
-                </form>
-
-                {/* GO / STOP 선택 */}
-                {showVote && (
-                    <div className={styles.overlay}>
-                        <div className={styles.voteCard}>
-                            <h3 className={styles.voteTitle}>대화 시간이 끝났어요!</h3>
-                            <p className={styles.voteDesc}>
-                                둘 다 <b>GO</b>를 선택하면 서로의 프로필이 공개된 채팅방으로 이어져요.
-                            </p>
-
-                            <div className={styles.voteBar}>
-                                <div className={styles.voteBarFill} style={{ width: `${votePercent}%` }} />
+                        {/* 메시지 입력 바 */}
+                        <form onSubmit={handleSend} className={styles.chatForm}>
+                            <div className={styles.inputWrap}>
+                                <input
+                                    className={styles.chatInput}
+                                    value={input}
+                                    onChange={(e) => setInput(e.target.value)}
+                                    placeholder={canChat ? '메시지를 입력하세요...' : '대화 시간이 종료되었습니다'}
+                                    disabled={!canChat}
+                                    maxLength={500}
+                                    autoFocus
+                                />
+                                <button
+                                    type="submit"
+                                    disabled={!canChat || busy || !input.trim()}
+                                    className={styles.sendBtn}
+                                    aria-label="메시지 전송"
+                                >
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <line x1="22" y1="2" x2="11" y2="13" strokeLinecap="round" strokeLinejoin="round" />
+                                        <polygon points="22 2 15 22 11 13 2 9 22 2" strokeLinecap="round" strokeLinejoin="round" />
+                                    </svg>
+                                </button>
                             </div>
-                            <span className={styles.voteTime}>{Math.max(0, Math.ceil(voteLeft))}초 남음</span>
+                        </form>
+                    </main>
+                </div>
+            </div>
 
-                            {room?.myVote === 'GO' ? (
-                                <p className={styles.voteWaiting}>GO를 선택했어요. 상대의 선택을 기다리는 중...</p>
-                            ) : (
-                                <div className={styles.voteButtons}>
-                                    <button type="button" className={styles.goBtn} onClick={() => handleVote('GO')}
-                                        disabled={busy || phase !== 'VOTE'}>
-                                        GO 💞
+            {/* ========================================================= */}
+            {/* 3. Go / Stop 선택 모달 (대화 만료 시 표시)                  */}
+            {/* ========================================================= */}
+            {decisionModalOpen && (
+                <div className={styles.modalOverlay} role="dialog" aria-modal="true">
+                    <div className={styles.decisionModalCard}>
+
+                        {/* 상태 A: Go / Stop 선택 */}
+                        {decisionStep === 'choose' && (
+                            <div>
+                                <div className={styles.modalTimeIconWrap}>
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                                        <circle cx="12" cy="12" r="9" />
+                                        <polyline points="12 7 12 12 15.5 14" strokeLinecap="round" strokeLinejoin="round" />
+                                    </svg>
+                                </div>
+
+                                <div style={{ textAlign: 'center' }}>
+                                    <span className={styles.modalTimeBadge}>
+                                        TIME OVER · {Math.max(0, Math.ceil(voteLeft))}초 남음
+                                    </span>
+                                    <h3 className={styles.modalTitle}>
+                                        {room?.timeLimitMin || 10}분의 블라인드 대화가 끝났습니다
+                                    </h3>
+                                    <p className={styles.modalDesc}>
+                                        상대방의 프로필을 확인하고 대화를 이어갈까요?<br />
+                                        두 분 모두 <b style={{ color: 'var(--ink)' }}>GO</b>를 선택하면 프로필이 공개됩니다.
+                                    </p>
+                                </div>
+
+                                <div className={styles.modalButtons}>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleVote('GO')}
+                                        disabled={busy}
+                                        className={styles.btnGo}
+                                    >
+                                        <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                            <span className={styles.goDot}></span>
+                                            <span>GO · 프로필 공개하기</span>
+                                        </span>
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                            <path d="M5 12h14M13 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" />
+                                        </svg>
                                     </button>
-                                    <button type="button" className={styles.stopBtn} onClick={() => handleVote('STOP')}
-                                        disabled={busy || phase !== 'VOTE'}>
-                                        STOP
+
+                                    <button
+                                        type="button"
+                                        onClick={() => handleVote('STOP')}
+                                        disabled={busy}
+                                        className={styles.btnStop}
+                                    >
+                                        STOP · 여기서 마무리
                                     </button>
                                 </div>
-                            )}
-                            <p className={styles.voteNotice}>시간 안에 선택하지 않으면 대화가 종료돼요.</p>
-                        </div>
-                    </div>
-                )}
+                            </div>
+                        )}
 
-                {/* 결론 안내 */}
-                {ending && (
-                    <div className={styles.overlay}>
-                        <div className={styles.voteCard}>
-                            <p className={styles.endingText}>{ending.text}</p>
-                            {ending.type === 'ENDED' && (
-                                <button type="button" className={styles.homeBtn} onClick={() => navi('/', { replace: true })}>
-                                    홈으로
-                                </button>
-                            )}
+                        {/* 상태 B: 대기 중 */}
+                        {decisionStep === 'waiting' && (
+                            <div className={styles.waitingWrap}>
+                                <div className={styles.spinner}></div>
+                                <h3 className={styles.modalTitle} style={{ marginTop: 20 }}>
+                                    상대방의 선택을 기다리는 중...
+                                </h3>
+                                <p className={styles.modalDesc} style={{ fontSize: 13 }}>
+                                    잠시만 기다려 주세요. 결과가 곧 도착합니다.
+                                </p>
+                            </div>
+                        )}
+
+                        {/* 상태 C: 매칭 성공 (프로필 공개 및 이 방에서 대화 계속) */}
+                        {decisionStep === 'matched' && (
+                            <div style={{ textAlign: 'center' }}>
+                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, borderRadius: 9999, border: '1px solid rgba(217, 146, 30, 0.3)', background: 'var(--amberTint)', padding: '4px 12px', fontSize: 12, fontWeight: 700, color: 'var(--amberGold)' }}>
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M12 2L14.2 9.2L21.5 11.5L14.2 13.8L12 21L9.8 13.8L2.5 11.5L9.8 9.2L12 2Z" />
+                                    </svg>
+                                    <span>매칭 성공</span>
+                                </div>
+
+                                <h3 className={styles.modalTitle} style={{ marginTop: 12 }}>
+                                    프로필이 공개되었습니다
+                                </h3>
+                                <p className={styles.modalDesc} style={{ fontSize: 13 }}>
+                                    두 분 모두 대화를 이어가길 원했어요.
+                                </p>
+
+                                <div className={styles.matchedSummaryCard}>
+                                    <div className={styles.matchedProfileRow}>
+                                        <div className={styles.matchedInitialAvatar}>
+                                            {partnerInitial}
+                                        </div>
+                                        <div>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                                <span style={{ fontSize: 14, fontWeight: 800, color: 'var(--ink)' }}>
+                                                    {partnerName}
+                                                </span>
+                                                <span style={{ fontSize: 12, color: 'var(--muted)' }}>
+                                                    {partnerAge}
+                                                </span>
+                                            </div>
+                                            <p style={{ margin: '4px 0 0 0', fontSize: 12, color: 'var(--subtle)' }}>
+                                                "{partnerIntro}"
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', gap: 6, borderTop: '1px solid var(--hairline)', paddingTop: 12 }}>
+                                        {room?.partnerHobby ? (
+                                            <span className={styles.mysteryChip} style={{ background: '#fff' }}>#{room.partnerHobby}</span>
+                                        ) : (
+                                            <>
+                                                <span className={styles.mysteryChip} style={{ background: '#fff' }}>#저녁산책</span>
+                                                <span className={styles.mysteryChip} style={{ background: '#fff' }}>#커피취향</span>
+                                                <span className={styles.mysteryChip} style={{ background: '#fff' }}>#영화감상</span>
+                                            </>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                    <button
+                                        type="button"
+                                        onClick={handleContinueMatchedChat}
+                                        className={styles.btnContinueChat}
+                                    >
+                                        프로필 공개 상태로 대화 계속하기
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* 상태 D: STOP 마무리 */}
+                        {decisionStep === 'stopped' && (
+                            <div style={{ textAlign: 'center' }}>
+                                <div style={{ margin: '0 auto', display: 'flex', width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 16, border: '1px solid var(--hairline)', background: 'var(--cream)', color: 'var(--muted)' }}>
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                                        <path d="M18 6L6 18M6 6l12 12" strokeLinecap="round" strokeLinejoin="round" />
+                                    </svg>
+                                </div>
+                                <h3 className={styles.modalTitle} style={{ marginTop: 16 }}>
+                                    대화를 마무리했습니다
+                                </h3>
+                                <p className={styles.modalDesc} style={{ marginTop: 8 }}>
+                                    서로의 프로필은 공개되지 않았습니다.<br />
+                                    다음 실루엣과의 새로운 만남을 응원할게요.
+                                </p>
+                                <div style={{ marginTop: 24 }}>
+                                    <button
+                                        type="button"
+                                        onClick={() => navi('/', { replace: true })}
+                                        className={styles.btnContinueChat}
+                                    >
+                                        홈으로 돌아가기
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {/* ========================================================= */}
+            {/* 4. 대화 나가기 확인 모달                                   */}
+            {/* ========================================================= */}
+            {leaveModalOpen && (
+                <div className={styles.modalOverlay} role="dialog" aria-modal="true">
+                    <div className={styles.leaveModalCard}>
+                        <h3 className={styles.leaveModalTitle}>블라인드 채팅방을 나갈까요?</h3>
+                        <p className={styles.leaveModalDesc}>
+                            지금 나가시면 진행 중인 대화가 종료되며,<br />
+                            다시 이 방으로 돌아올 수 없습니다.
+                        </p>
+                        <div className={styles.leaveModalBtnRow}>
+                            <button
+                                type="button"
+                                onClick={() => setLeaveModalOpen(false)}
+                                className={styles.btnCancelLeave}
+                            >
+                                취소
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleConfirmLeave}
+                                className={styles.btnConfirmLeave}
+                            >
+                                나가기
+                            </button>
                         </div>
                     </div>
-                )}
-            </div>
+                </div>
+            )}
         </div>
     );
 };
