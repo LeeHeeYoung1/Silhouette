@@ -640,67 +640,53 @@ function Home() {
           {/* 2. 매칭 큐 섹션 (블라인드 매칭 & 이상형 매칭 50% 분할) */}
           <section className={styles.matchingSection}>
             <div className={styles.matchingGrid}>
-              {/* 블라인드 매칭: 흑연·골드 에디션 엔진 스타트 버튼 */}
+              {/* 블라인드 매칭: 다크 오로라 카드 */}
               <button
                 type="button"
-                className={`${styles.heroEngineBtn} ${styles.heroEngineBlind}`}
+                className={`${styles.matchingCard} ${styles.darkMatchingCard}`}
                 onClick={handleBlindMatching}
                 aria-label="블라인드 랜덤 매칭 시동"
               >
-                <div className={styles.engineBtnInfo}>
-                  <div className={styles.engineStatusRow}>
-                    <span className={styles.enginePulseDot} />
-                    <span className={styles.engineStatusTag}>SYSTEM READY</span>
-                    <span className={styles.engineCountBadge}>
-                      {waitingBlindUsers.toLocaleString()}명 대기
+                <div>
+                  <div className={styles.matchingMeta}>
+                    <span className={`${styles.liveDot} ${styles.yellowDot}`} />
+                    <span className={styles.matchingCountText}>
+                      대기 중인 사람 {waitingBlindUsers.toLocaleString()}명
                     </span>
                   </div>
-                  <h3 className={styles.engineMatchTitle}>블라인드 매칭</h3>
-                  <p className={styles.engineMatchSub}>외모와 조건 없이 대화로 즉시 시동</p>
+                  <h3 className={styles.matchingTitle}>블라인드 매칭</h3>
                 </div>
 
-                <div className={styles.engineIgnitionWrap}>
-                  <div className={styles.engineBezel}>
-                    <div className={styles.engineHalo} />
-                    <div className={styles.engineCore}>
-                      <span className={styles.engineCoreLed} />
-                      <span className={styles.engineCoreTextTop}>ENGINE</span>
-                      <span className={styles.engineCoreTextMain}>START</span>
-                      <span className={styles.engineCoreTextSub}>MATCH</span>
-                    </div>
-                  </div>
+                <div className={styles.matchingBottomRow}>
+                  <p className={styles.matchingDesc}>외모와 조건 없이 대화로 시작해요</p>
+                  <span className={`${styles.matchingCtaBtn} ${styles.yellowCtaBtn}`}>
+                    매칭 시작 <span className={styles.matchingArrow}>&rarr;</span>
+                  </span>
                 </div>
               </button>
 
-              {/* 이상형 매칭: 크림·티타늄 에디션 엔진 스타트 버튼 */}
+              {/* 이상형 매칭: 라이트 오로라 카드 */}
               <button
                 type="button"
-                className={`${styles.heroEngineBtn} ${styles.heroEngineIdeal}`}
+                className={`${styles.matchingCard} ${styles.lightMatchingCard}`}
                 onClick={handleIdealStart}
                 aria-label="이상형 랜덤 매칭 시동"
               >
-                <div className={styles.engineBtnInfo}>
-                  <div className={styles.engineStatusRow}>
-                    <span className={`${styles.enginePulseDot} ${styles.enginePulseDotAmber}`} />
-                    <span className={styles.engineStatusTag}>AI TARGETING</span>
-                    <span className={styles.engineCountBadge}>
-                      {waitingIdealUsers.toLocaleString()}명 대기
+                <div>
+                  <div className={styles.matchingMeta}>
+                    <span className={`${styles.liveDot} ${styles.coralDot}`} />
+                    <span className={styles.matchingCountText}>
+                      대기 중인 사람 {waitingIdealUsers.toLocaleString()}명
                     </span>
                   </div>
-                  <h3 className={styles.engineMatchTitle}>이상형 매칭</h3>
-                  <p className={styles.engineMatchSub}>가치관과 성향이 일치하는 상대 탐색</p>
+                  <h3 className={styles.matchingTitle}>이상형 매칭</h3>
                 </div>
 
-                <div className={styles.engineIgnitionWrap}>
-                  <div className={`${styles.engineBezel} ${styles.engineBezelIdeal}`}>
-                    <div className={`${styles.engineHalo} ${styles.engineHaloIdeal}`} />
-                    <div className={`${styles.engineCore} ${styles.engineCoreIdeal}`}>
-                      <span className={`${styles.engineCoreLed} ${styles.engineCoreLedAmber}`} />
-                      <span className={styles.engineCoreTextTop}>ENGINE</span>
-                      <span className={styles.engineCoreTextMain}>START</span>
-                      <span className={styles.engineCoreTextSub}>AI IDEAL</span>
-                    </div>
-                  </div>
+                <div className={styles.matchingBottomRow}>
+                  <p className={styles.matchingDesc}>원하는 스타일의 상대와 대화해요</p>
+                  <span className={`${styles.matchingCtaBtn} ${styles.navyCtaBtn}`}>
+                    매칭 시작 <span className={styles.matchingArrow}>&rarr;</span>
+                  </span>
                 </div>
               </button>
             </div>

@@ -348,22 +348,202 @@
 
 .matchingGrid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, 1fr);
   gap: 20px;
   width: 100%;
   box-sizing: border-box;
+}
+
+.matchingCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 184px;
+  padding: 28px 32px;
+  border-radius: 22px;
+  cursor: pointer;
+  overflow: hidden;
+  box-sizing: border-box;
+  text-align: left;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 0.25s ease;
+}
+
+.matchingCard:hover {
+  transform: translateY(-3px);
+}
+
+/* 1. 블라인드 매칭 (다크 오로라) */
+.darkMatchingCard {
+  color: #ffffff;
+  border: 1.5px solid transparent;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(108, 78, 198, 0.38) 0%, transparent 52%),
+    radial-gradient(circle at 88% 90%, rgba(255, 198, 72, 0.14) 0%, transparent 45%),
+    linear-gradient(135deg, #171526 0%, #101018 100%),
+    linear-gradient(135deg, rgba(132, 94, 247, 0.55), rgba(255, 212, 59, 0.45));
+  background-origin: border-box;
+  background-clip: padding-box, padding-box, padding-box, border-box;
+  box-shadow: 0 12px 30px rgba(16, 14, 30, 0.16);
+}
+
+.darkMatchingCard:hover {
+  box-shadow: 0 16px 38px rgba(16, 14, 30, 0.26);
+}
+
+/* 2. 이상형 매칭 (라이트 오로라) */
+.lightMatchingCard {
+  color: #141424;
+  border: 1.5px solid transparent;
+  background-image:
+    radial-gradient(circle at 75% 22%, rgba(165, 224, 248, 0.42) 0%, transparent 50%),
+    radial-gradient(circle at 20% 85%, rgba(255, 224, 178, 0.42) 0%, transparent 52%),
+    radial-gradient(circle at 52% 45%, rgba(235, 225, 255, 0.32) 0%, transparent 55%),
+    linear-gradient(135deg, #fffdf9 0%, #f8f7fb 100%),
+    linear-gradient(135deg, rgba(226, 206, 165, 0.8), rgba(205, 204, 218, 0.75));
+  background-origin: border-box;
+  background-clip: padding-box, padding-box, padding-box, padding-box, border-box;
+  box-shadow: 0 10px 28px rgba(24, 22, 40, 0.06);
+}
+
+.lightMatchingCard:hover {
+  box-shadow: 0 16px 36px rgba(24, 22, 40, 0.11);
+}
+
+/* 상단 상태 (대기 인원) */
+.matchingMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.liveDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.yellowDot {
+  background-color: #ffd43b;
+  box-shadow: 0 0 10px 2px rgba(255, 212, 59, 0.7);
+}
+
+.coralDot {
+  background-color: #ff6b57;
+  box-shadow: 0 0 10px 2px rgba(255, 107, 87, 0.55);
+}
+
+.matchingCountText {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.darkMatchingCard .matchingCountText {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.lightMatchingCard .matchingCountText {
+  color: rgba(20, 20, 36, 0.78);
+}
+
+/* 타이틀 & 하단 영역 */
+.matchingTitle {
+  margin: 0 0 18px 0;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.matchingBottomRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.matchingDesc {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.darkMatchingCard .matchingDesc {
+  color: rgba(255, 255, 255, 0.68);
+}
+
+.lightMatchingCard .matchingDesc {
+  color: rgba(20, 20, 36, 0.62);
+}
+
+/* 우측 하단 CTA 버튼 */
+.matchingCtaBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 22px;
+  border-radius: 9999px;
+  font-size: 14.5px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.yellowCtaBtn {
+  background: linear-gradient(135deg, #ffe066 0%, #ffb833 100%);
+  color: #14141f;
+  box-shadow: 0 6px 22px rgba(255, 196, 61, 0.42);
+}
+
+.darkMatchingCard:hover .yellowCtaBtn {
+  filter: brightness(1.05);
+  box-shadow: 0 8px 28px rgba(255, 196, 61, 0.58);
+}
+
+.navyCtaBtn {
+  background: linear-gradient(135deg, #211c40 0%, #110f24 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 20px rgba(20, 16, 48, 0.28);
+}
+
+.lightMatchingCard:hover .navyCtaBtn {
+  filter: brightness(1.12);
+  box-shadow: 0 8px 26px rgba(20, 16, 48, 0.38);
+}
+
+.matchingArrow {
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+
+.matchingCard:hover .matchingArrow {
+  transform: translateX(4px);
 }
 
 @media (max-width: 768px) {
   .matchingGrid {
     grid-template-columns: 1fr;
   }
-}
 
-.matchingGrid .heroEngineBtn {
-  width: 100%;
-  min-height: 114px;
-  padding: 22px 26px;
+  .matchingCard {
+    min-height: auto;
+    padding: 24px;
+  }
+
+  .matchingBottomRow {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .matchingCtaBtn {
+    align-self: flex-end;
+  }
 }
 
 .wordmarkWrap {
