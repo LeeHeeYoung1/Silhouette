@@ -49,6 +49,9 @@ public class BlindChatService {
     private final TransactionTemplate tx;
     private final SimpMessagingTemplate messagingTemplate;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.app.silhouette.profile.ProfileDAO profileDAO;
+
     @Value("${blind.time-limit-min:15}")
     private int timeLimitMin;
 
@@ -126,6 +129,8 @@ public class BlindChatService {
             s.setPhase("DONE");
             s.setResult(STATUS_CONTINUED);
             s.setLinkedChatRoomSeq(room.getLinkedChatRoomSeq());
+            long partnerSeq = (mySlot == 1) ? room.getMemberSeq2() : room.getMemberSeq1();
+            populatePartnerProfile(s, partnerSeq);
         } else if (STATUS_ENDED.equals(room.getStatus())) {
             s.setPhase("DONE");
             s.setResult(STATUS_ENDED);
@@ -160,10 +165,11 @@ public class BlindChatService {
         BlindRoomDTO room = getRoom(roomSeq);
         int mySlot = requireSlot(room, me);
 
-        if (!STATUS_ON_AIR.equals(room.getStatus())) {
+        boolean isContinued = STATUS_CONTINUED.equals(room.getStatus());
+        if (!STATUS_ON_AIR.equals(room.getStatus()) && !isContinued) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 종료된 대화예요.");
         }
-        if (chatRemainingMillis(room) <= 0) {
+        if (!isContinued && chatRemainingMillis(room) <= 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "대화 시간이 끝났어요.");
         }
         if (VOTE_LEFT.equals(room.voteOf(mySlot))) {
@@ -399,6 +405,26 @@ public class BlindChatService {
         if (VOTE_STOP.equals(partner)) return "PARTNER_STOP";
         if (VOTE_LEFT.equals(partner)) return "PARTNER_LEFT";
         return "TIMEOUT";
+    }
+
+    private void populatePartnerProfile(BlindRoomStateDTO s, long partnerSeq) {
+        if (profileDAO == null) return;
+        try {
+            com.app.silhouette.profile.ProfileDTO basic = profileDAO.selectMemberBasicBySeq(partnerSeq);
+            if (basic != null) {
+                s.setPartnerNickname(basic.getNickname());
+                s.setPartnerAge(basic.getAge());
+                s.setPartnerGender(basic.getGender());
+            }
+            com.app.silhouette.profile.ProfileDTO detail = profileDAO.selectProfileByMember(partnerSeq);
+            if (detail != null) {
+                s.setPartnerIntro(detail.getIntroduction());
+                s.setPartnerHobby(detail.getHobby());
+                s.setPartnerMbti(detail.getMbti());
+            }
+        } catch (Exception e) {
+            log.warn("블라인드 상대방 프로필 조회 실패 - partnerSeq: {}", partnerSeq, e);
+        }
     }
 
     private void broadcast(long roomSeq, Map<String, Object> event) {

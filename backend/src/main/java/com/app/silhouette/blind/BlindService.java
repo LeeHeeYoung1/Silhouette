@@ -91,11 +91,18 @@ public class BlindService {
         while (it.hasNext()) {
             Waiting w = it.next();
             if (w.memberSeq() == me.memberSeq()) continue;
-            if (w.gender() == null || w.gender().equals(me.gender())) continue;
+            if (!isOppositeGender(w.gender(), me.gender())) continue;
             if (dao.isBlocked(me.memberSeq(), w.memberSeq())) continue;
             return w;
         }
         return null;
+    }
+
+    private boolean isOppositeGender(String g1, String g2) {
+        if (g1 == null || g2 == null) return false;
+        boolean m1 = "MALE".equalsIgnoreCase(g1) || "M".equalsIgnoreCase(g1);
+        boolean m2 = "MALE".equalsIgnoreCase(g2) || "M".equalsIgnoreCase(g2);
+        return m1 != m2;
     }
 
     // =========================================================
