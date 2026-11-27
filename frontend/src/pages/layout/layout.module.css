@@ -679,3 +679,22 @@
 .notificationBell:hover { background: var(--honey); border: 0; transform: none; }
 .bellIcon { width: 17px; height: 17px; }
 .notificationCount { background: var(--ink); color: var(--honey); border-color: #fff; }
+
+/* 블라인드 채팅방 전용 레이아웃: 상단바/풋터 없이 화면 중앙 100vh 채움 */
+.appContainer.blindMode {
+  padding: 0 !important;
+  min-height: 100vh;
+  height: 100vh;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  background: #090810;
+}
+
+.blindMode .main {
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}

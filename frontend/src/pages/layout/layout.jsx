@@ -31,6 +31,7 @@ function Layout() {
 
   const isAuthPage = location.pathname === '/login' || location.pathname === '/signup';
   const isChatRoomPage = /^\/(chatting|chat)\//.test(location.pathname);
+  const isBlindChatPage = /^\/chat\//.test(location.pathname);
 
   const [theme, setTheme] = useState(() => localStorage.getItem('silhouette_theme') || 'light');
   const [showNotifications, setShowNotifications] = useState(false);
@@ -302,14 +303,16 @@ function Layout() {
     .filter((item) => !hiddenNotificationIds.includes(item.notification_seq ?? item.notificationSeq));
 
   return (
-    <div className={`${styles.appContainer} ${location.pathname === '/' ? styles.homeMode : ''} ${token ? styles.loggedIn : ''}`}>
+    <div className={`${styles.appContainer} ${location.pathname === '/' ? styles.homeMode : ''} ${token ? styles.loggedIn : ''} ${isBlindChatPage ? styles.blindMode : ''}`}>
       {/* 
         상단바 2개를 같은 한 열에 배치하는 헤더 행
         - 좌측: 메인 네비게이션 상단바 (하단 매칭 모드 선택과 동일한 왼쪽 정렬)
         - 우측: 알림, 프로필사진, 닉네임, 마이페이지, 로그아웃이 포함된 컴팩트 상단바
         - 로그인/회원가입 화면에서는 우측 유저바 없이 콤팩트 규격으로 중앙 단독 배치
+        - 블라인드 채팅방에서는 상단 헤더 및 풋터 숨김
       */}
-      <div className={`${styles.headerRow} ${isAuthPage ? styles.headerRowLogin : ''}`}>
+      {!isBlindChatPage && (
+        <div className={`${styles.headerRow} ${isAuthPage ? styles.headerRowLogin : ''}`}>
         {/* ================= 1. 원래 있던 상단바 ================= */}
         <header className={`${styles.header} ${isAuthPage ? styles.headerLogin : ''}`}>
           <div className={styles.brandLogo} onClick={() => navigate('/')}>
@@ -505,6 +508,7 @@ function Layout() {
           </aside>
         )}
       </div>
+      )}
 
       {/* 친구 · 채팅 데이터는 여기서 한 번만 불러 홈 사이드바와 모든 페이지의 플로팅 버튼이 같이 씀 */}
       <FriendChatProvider>
@@ -518,7 +522,7 @@ function Layout() {
         )}
       </FriendChatProvider>
 
-      {!isAuthPage && <Footer />}
+      {!isAuthPage && !isBlindChatPage && <Footer />}
     </div>
   );
 }
