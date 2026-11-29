@@ -9,14 +9,21 @@ import {
 } from '../../api/blind';
 import styles from './blindChatting.module.css';
 
+// AI 추천 톤 → 화면 표시
+const TONE_LABELS = { EMPATHY: '공감', QUESTION: '질문', HUMOR: '유머' };
+
 const DEFAULT_AI_SUGGESTIONS = [
     '주말에 보통 뭐 하면서 시간 보내세요?',
     '요즘 빠져있는 노래나 영화 있어요?',
     '첫인상 키워드 중에 커피 취향이 궁금해요',
 ];
 
-const errorText = (error, fallback) =>
-    typeof error?.response?.data === 'string' && error.response.data ? error.response.data : fallback;
+const errorText = (error, fallback) => {
+    if (!error?.response?.data) return fallback;
+    if (typeof error.response.data === 'string') return error.response.data;
+    if (typeof error.response.data?.message === 'string') return error.response.data.message;
+    return fallback;
+};
 
 const formatClock = (seconds) => {
     const s = Math.max(0, Math.ceil(seconds));
@@ -56,9 +63,10 @@ const BlindChatting = () => {
     const [decisionStep, setDecisionStep] = useState('choose'); // 'choose' | 'waiting' | 'matched' | 'stopped'
     const [leaveModalOpen, setLeaveModalOpen] = useState(false);
 
-    // AI 추천 질문 (고스트)
+    // 고스트채팅 (AI 추천답변)
     const [aiAvailable, setAiAvailable] = useState(false);
-    const [ghostList, setGhostList] = useState([]);
+    const [ghost, setGhost] = useState({ open: false, loading: false, error: '', list: [] });
+    const [chosen, setChosen] = useState(null); // 고른 추천 { aiReplySuggestionSeq, text, tone }
 
     const messageEndRef = useRef(null);
     const mySlotRef = useRef(0);
@@ -250,6 +258,9 @@ const BlindChatting = () => {
     }, [refresh, isMatched]);
 
     const phase = room?.phase;
+    // 상대의 마지막 메시지 (👻 버튼은 여기에만 표시, 서버도 이 메시지 기준으로 추천)
+    const lastPartnerSeq = [...messages].reverse()
+        .find((m) => room && m.senderSlot !== room.mySlot)?.blindChatMessageSeq;
     const chatLeft = (deadlines.chatEnd - now) / 1000;
     const voteLeft = (deadlines.voteEnd - now) / 1000;
 
@@ -274,21 +285,58 @@ const BlindChatting = () => {
         messageEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [messages]);
 
-    // ---------- AI 답장 추천 요청 ----------
-    useEffect(() => {
-        if (!aiAvailable || !roomSeq || isMatched) return;
-        const lastPartnerSeq = [...messages].reverse()
-            .find((m) => room && m.senderSlot !== room.mySlot)?.blindChatMessageSeq;
-        if (!lastPartnerSeq) return;
+    // 👻 AI 답장 추천 받기 (고스트채팅)
+    const handleGhost = async () => {
+        if (!aiAvailable || ghost.loading) return;
 
-        getBlindSuggestions(roomSeq)
-            .then(({ data }) => {
-                if (Array.isArray(data) && data.length > 0) {
-                    setGhostList(data.map((s) => s.text));
-                }
-            })
-            .catch(() => {});
-    }, [messages, aiAvailable, roomSeq, room, isMatched]);
+        // 상대방의 메시지가 아직 없는 경우
+        if (!lastPartnerSeq) {
+            setGhost({
+                open: true,
+                loading: false,
+                error: '상대방이 메시지를 보낸 후에 상대방의 말에 맞춘 AI 답장 추천을 받을 수 있어요! 먼저 첫인사를 건네보세요.',
+                list: [],
+            });
+            return;
+        }
+
+        // 처음 사용할 때 한 번: 대화가 외부 AI로 전송된다는 안내 후 동의 받기
+        let agreed = false;
+        try { agreed = sessionStorage.getItem('blindAiNoticeAgreed') === 'Y'; } catch { /* ignore */ }
+        if (!agreed) {
+            const ok = window.confirm(
+                'AI 답장 추천을 받으면 이 대화방의 최근 대화 내용(최대 10개)이\n'
+                + 'AI(Google Gemini)에 전송돼요. 닉네임·아이디는 전송되지 않아요.\n\n'
+                + '계속할까요?'
+            );
+            if (!ok) return;
+            try { sessionStorage.setItem('blindAiNoticeAgreed', 'Y'); } catch { /* ignore */ }
+        }
+
+        setGhost({ open: true, loading: true, error: '', list: [] });
+        try {
+            const { data } = await getBlindSuggestions(roomSeq);
+            if (!Array.isArray(data) || data.length === 0) {
+                setGhost({
+                    open: true,
+                    loading: false,
+                    error: '추천할 만한 답장을 찾지 못했어요. 먼저 말을 걸어보세요!',
+                    list: [],
+                });
+                return;
+            }
+            setGhost({ open: true, loading: false, error: '', list: data });
+        } catch (error) {
+            console.error('고스트 AI 추천 오류:', error);
+            const errMsg = errorText(error, '답장 추천을 불러오지 못했어요.');
+            setGhost({
+                open: true,
+                loading: false,
+                error: errMsg,
+                list: [],
+            });
+        }
+    };
 
     // 메시지 전송
     const handleSend = async (e) => {
@@ -298,9 +346,10 @@ const BlindChatting = () => {
 
         setBusy(true);
         try {
-            const { data } = await sendBlindMessage(roomSeq, text, null);
+            const { data } = await sendBlindMessage(roomSeq, text, chosen?.aiReplySuggestionSeq ?? null);
             addMessage(data);
             setInput('');
+            setChosen(null);
         } catch (error) {
             alert(errorText(error, '메시지를 보내지 못했어요.'));
             refresh();
@@ -310,8 +359,15 @@ const BlindChatting = () => {
     };
 
     // AI 추천 칩 클릭 → 입력창에 채우기
-    const handlePickSuggestion = (text) => {
-        setInput(text);
+    const handlePickSuggestion = (suggestion) => {
+        if (typeof suggestion === 'string') {
+            setInput(suggestion);
+            setChosen(null);
+        } else {
+            setInput(suggestion.text);
+            setChosen(suggestion);
+            setGhost((prev) => ({ ...prev, open: false }));
+        }
     };
 
     // GO / STOP 투표
@@ -366,8 +422,6 @@ const BlindChatting = () => {
     const partnerAge = room?.partnerAge ? ` · ${room.partnerAge}세` : '';
     const partnerIntro = room?.partnerIntro || '프로필 공개됨 · 매칭 성공';
     const partnerInitial = room?.partnerNickname ? room.partnerNickname.slice(0, 2) : '실루엣';
-
-    const suggestionsToShow = ghostList.length > 0 ? ghostList : DEFAULT_AI_SUGGESTIONS;
 
     return (
         <div className={styles.container}>
@@ -453,17 +507,6 @@ const BlindChatting = () => {
                                     {isMatched ? partnerIntro : '프로필 비공개 · 매칭 후 공개'}
                                 </div>
 
-                                <div className={styles.mysteryTags}>
-                                    {isMatched && room?.partnerHobby ? (
-                                        <span className={styles.mysteryChip}>#{room.partnerHobby}</span>
-                                    ) : (
-                                        <>
-                                            <span className={styles.mysteryChip}>#저녁산책</span>
-                                            <span className={styles.mysteryChip}>#커피취향</span>
-                                            <span className={styles.mysteryChip}>#영화감상</span>
-                                        </>
-                                    )}
-                                </div>
                             </div>
 
                             {/* 세션 타이머 카드 */}
@@ -494,7 +537,7 @@ const BlindChatting = () => {
                                 <p className={styles.timerHelperText}>
                                     {isMatched
                                         ? '서로 GO를 선택해 프로필 공개 상태로 대화가 지속됩니다.'
-                                        : `${room?.timeLimitMin || 10}분 후 서로의 선택에 따라 프로필이 공개됩니다.`}
+                                        : `${room?.timeLimitMin || 15}분 후 서로의 선택에 따라 프로필이 공개됩니다.`}
                                 </p>
                             </div>
                         </div>
@@ -592,6 +635,7 @@ const BlindChatting = () => {
                             {messages.map((m) => {
                                 const isMine = m.senderSlot === room?.mySlot;
                                 const timeStr = formatMessageTime(m.sentAt);
+                                const isLastPartner = !isMine && m.blindChatMessageSeq === lastPartnerSeq;
 
                                 return (
                                     <div
@@ -613,8 +657,22 @@ const BlindChatting = () => {
                                             </div>
                                         )}
 
-                                        <div className={isMine ? styles.myBubble : styles.otherBubble}>
-                                            {m.content}
+                                        <div className={styles.bubbleLine}>
+                                            <div className={isMine ? styles.myBubble : styles.otherBubble}>
+                                                {m.content}
+                                            </div>
+                                            {/* 상대방의 마지막 메시지 옆에 고스트채팅 👻 버튼 */}
+                                            {isLastPartner && canChat && (
+                                                <button
+                                                    type="button"
+                                                    className={styles.ghostBtn}
+                                                    onClick={handleGhost}
+                                                    disabled={!aiAvailable || ghost.loading}
+                                                    title={aiAvailable ? 'AI 답장 추천 받기 (고스트채팅)' : 'AI 답장 기능을 준비 중이에요'}
+                                                >
+                                                    👻
+                                                </button>
+                                            )}
                                         </div>
 
                                         {!isMine && <span className={styles.messageTime}>{timeStr}</span>}
@@ -624,39 +682,116 @@ const BlindChatting = () => {
                             <div ref={messageEndRef} />
                         </div>
 
-                        {/* AI 추천 질문 바 */}
-                        <div className={styles.aiBar}>
-                            <div className={styles.aiBarHeader}>
-                                <div className={styles.aiBarTitleGroup}>
-                                    <svg className={styles.aiSparkleIcon} viewBox="0 0 24 24" fill="currentColor">
-                                        <path d="M12 2L14.2 9.2L21.5 11.5L14.2 13.8L12 21L9.8 13.8L2.5 11.5L9.8 9.2L12 2Z" />
-                                    </svg>
-                                    <span>AI 추천 질문</span>
-                                </div>
-                                <span className={styles.aiBarHint}>클릭하면 입력창에 채워집니다</span>
-                            </div>
-
-                            <div className={styles.aiChipsScroll}>
-                                {suggestionsToShow.map((q, idx) => (
+                        {/* 고스트채팅 (AI 답장 추천 패널) */}
+                        {ghost.open && canChat && (
+                            <div className={styles.ghostPanel}>
+                                <div className={styles.ghostHeader}>
+                                    <div className={styles.ghostTitleGroup}>
+                                        <span className={styles.ghostIcon}>👻</span>
+                                        <span>고스트 채팅 · AI 답장 추천</span>
+                                    </div>
                                     <button
-                                        key={idx}
                                         type="button"
-                                        onClick={() => handlePickSuggestion(q)}
-                                        className={styles.aiChip}
+                                        className={styles.ghostClose}
+                                        onClick={() => setGhost({ open: false, loading: false, error: '', list: [] })}
+                                        aria-label="닫기"
                                     >
-                                        {q}
+                                        ✕
                                     </button>
-                                ))}
+                                </div>
+                                {ghost.loading && (
+                                    <p className={styles.ghostInfo}>
+                                        <span className={styles.ghostPulseDot}></span>
+                                        상대방 메시지를 분석하여 어울리는 답장을 고민하고 있어요... 💭
+                                    </p>
+                                )}
+                                {ghost.error && <p className={styles.ghostError}>{ghost.error}</p>}
+                                {ghost.list.length > 0 && (
+                                    <div className={styles.ghostList}>
+                                        {ghost.list.map((s, idx) => (
+                                            <button
+                                                key={s.aiReplySuggestionSeq ?? idx}
+                                                type="button"
+                                                className={styles.ghostChip}
+                                                onClick={() => handlePickSuggestion(s)}
+                                            >
+                                                <span className={styles.ghostTone}>{TONE_LABELS[s.tone] || '추천'}</span>
+                                                <span className={styles.ghostText}>{s.text}</span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                                <p className={styles.ghostNotice}>
+                                    AI 추천을 받으면 최근 대화 내용이 Google Gemini에 전송돼요. 고른 답장은 바로 전송되지 않고 입력창에 채워집니다.
+                                </p>
                             </div>
-                        </div>
+                        )}
+
+                        {/* AI 추천 질문 바 */}
+                        {!ghost.open && (
+                            <div className={styles.aiBar}>
+                                <div className={styles.aiBarHeader}>
+                                    <div className={styles.aiBarTitleGroup}>
+                                        <svg className={styles.aiSparkleIcon} viewBox="0 0 24 24" fill="currentColor">
+                                            <path d="M12 2L14.2 9.2L21.5 11.5L14.2 13.8L12 21L9.8 13.8L2.5 11.5L9.8 9.2L12 2Z" />
+                                        </svg>
+                                        <span>AI 대화 추천</span>
+                                        {canChat && (
+                                            <button
+                                                type="button"
+                                                onClick={handleGhost}
+                                                disabled={!aiAvailable || ghost.loading}
+                                                className={styles.ghostTriggerBtn}
+                                                title={aiAvailable ? '상대방 메시지 기반 고스트 AI 답장 추천' : 'AI 기능을 준비 중이에요'}
+                                            >
+                                                👻 고스트 답장 추천
+                                            </button>
+                                        )}
+                                    </div>
+                                    <span className={styles.aiBarHint}>클릭하면 입력창에 채워집니다</span>
+                                </div>
+
+                                <div className={styles.aiChipsScroll}>
+                                    {DEFAULT_AI_SUGGESTIONS.map((q, idx) => (
+                                        <button
+                                            key={idx}
+                                            type="button"
+                                            onClick={() => handlePickSuggestion(q)}
+                                            className={styles.aiChip}
+                                        >
+                                            {q}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
 
                         {/* 메시지 입력 바 */}
                         <form onSubmit={handleSend} className={styles.chatForm}>
+                            {chosen && (
+                                <div className={styles.chosenBadge}>
+                                    <span className={styles.chosenTone}>
+                                        👻 {TONE_LABELS[chosen.tone] || 'AI 추천'} 적용됨
+                                    </span>
+                                    <span className={styles.chosenText}>{chosen.text}</span>
+                                    <button
+                                        type="button"
+                                        className={styles.chosenCancel}
+                                        onClick={() => setChosen(null)}
+                                        title="AI 추천 연결 취소"
+                                    >
+                                        ✕
+                                    </button>
+                                </div>
+                            )}
                             <div className={styles.inputWrap}>
                                 <input
                                     className={styles.chatInput}
                                     value={input}
-                                    onChange={(e) => setInput(e.target.value)}
+                                    onChange={(e) => {
+                                        setInput(e.target.value);
+                                        if (!e.target.value.trim()) setChosen(null);
+                                    }}
                                     placeholder={canChat ? '메시지를 입력하세요...' : '대화 시간이 종료되었습니다'}
                                     disabled={!canChat}
                                     maxLength={500}

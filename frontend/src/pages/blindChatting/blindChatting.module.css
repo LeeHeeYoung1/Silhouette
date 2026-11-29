@@ -646,8 +646,19 @@
 }
 
 /* 말풍선 */
+.bubbleLine {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: 78%;
+}
+
+.myMessageRow .bubbleLine {
+  justify-content: flex-end;
+}
+
 .myBubble {
-  max-width: 76%;
+  max-width: 100%;
   border-radius: 16px;
   border-bottom-right-radius: 4px;
   background: var(--ink);
@@ -679,7 +690,7 @@
 }
 
 .otherBubble {
-  max-width: 76%;
+  max-width: 100%;
   border-radius: 16px;
   border-bottom-left-radius: 4px;
   border: 1px solid var(--hairline);
@@ -689,6 +700,33 @@
   font-size: 13.5px;
   line-height: 1.6;
   word-break: break-word;
+}
+
+.ghostBtn {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(217, 146, 30, 0.4);
+  background: var(--amberTint);
+  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(217, 146, 30, 0.16);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.ghostBtn:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.08);
+  box-shadow: 0 4px 12px rgba(217, 146, 30, 0.3);
+  background: #fde6b8;
+}
+
+.ghostBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 /* ===========================
@@ -758,6 +796,175 @@
   background: rgba(253, 246, 231, 0.7);
 }
 
+.ghostTriggerBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  border: 1px solid rgba(217, 146, 30, 0.35);
+  background: var(--amberTint);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--amberGold);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.ghostTriggerBtn:hover:not(:disabled) {
+  background: #fde6b8;
+  border-color: var(--amberGold);
+  transform: translateY(-1px);
+}
+
+.ghostTriggerBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ===== 고스트채팅 (AI 답장 추천 패널) ===== */
+.ghostPanel {
+  border-top: 1px solid rgba(217, 146, 30, 0.25);
+  background: linear-gradient(180deg, rgba(253, 246, 231, 0.95) 0%, rgba(250, 249, 246, 0.98) 100%);
+  padding: 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: ghostSlideUp 0.22s ease-out;
+}
+
+@keyframes ghostSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ghostHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ghostTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--amberGold);
+}
+
+.ghostIcon {
+  font-size: 14px;
+}
+
+.ghostClose {
+  border: none;
+  background: transparent;
+  color: var(--subtle);
+  font-size: 14px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  line-height: 1;
+}
+
+.ghostClose:hover {
+  color: var(--ink);
+  background: rgba(21, 21, 23, 0.06);
+}
+
+.ghostInfo {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--amberGold);
+}
+
+.ghostPulseDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--amberGold);
+  animation: pulseDot 1s infinite alternate;
+}
+
+@keyframes pulseDot {
+  from { opacity: 0.3; transform: scale(0.8); }
+  to { opacity: 1; transform: scale(1.2); }
+}
+
+.ghostError {
+  margin: 0;
+  font-size: 12px;
+  color: var(--crimson);
+}
+
+.ghostList {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ghostChip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 14px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid rgba(217, 146, 30, 0.22);
+  border-radius: 12px;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(21, 21, 23, 0.03);
+  transition: all 0.2s ease;
+}
+
+.ghostChip:hover {
+  border-color: var(--amberGold);
+  background: #ffffff;
+  box-shadow: 0 3px 8px rgba(217, 146, 30, 0.16);
+  transform: translateY(-1px);
+}
+
+.ghostTone {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--amberGold);
+  background: var(--amberTint);
+  border: 1px solid rgba(217, 146, 30, 0.3);
+  border-radius: 9999px;
+}
+
+.ghostText {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ghostNotice {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--subtle);
+}
+
 /* ===========================
    메시지 입력 바
    =========================== */
@@ -765,6 +972,46 @@
   border-top: 1px solid var(--hairline);
   background: var(--surface);
   padding: 14px 20px;
+}
+
+/* 선택된 AI 추천 배지 (입력창 위) */
+.chosenBadge {
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--amberTint);
+  border: 1px solid rgba(217, 146, 30, 0.3);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.chosenTone {
+  font-weight: 700;
+  color: var(--amberGold);
+  flex-shrink: 0;
+}
+
+.chosenText {
+  flex: 1;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chosenCancel {
+  background: transparent;
+  border: none;
+  color: var(--subtle);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 0 4px;
+}
+
+.chosenCancel:hover {
+  color: var(--ink);
 }
 
 .inputWrap {
