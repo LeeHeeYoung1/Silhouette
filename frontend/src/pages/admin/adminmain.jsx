@@ -151,7 +151,7 @@ function AdminMain() {
   // ========================================================
   // [A001] 블라인드 채팅방 설정 데이터 & 함수
   // ========================================================
-  const [blindConfig, setBlindConfig] = useState({ timeLimitMin: 15, voteSeconds: 30 });
+  const [blindConfig, setBlindConfig] = useState({ timeLimitMin: 15, voteSeconds: 30, dailyMatchLimit: 3 });
 
   const loadBlindConfig = () => {
     Client.get('/api/admin/blind-config')
@@ -163,8 +163,8 @@ function AdminMain() {
 
   const handleSaveBlindConfig = (e) => {
     e.preventDefault();
-    if (blindConfig.timeLimitMin <= 0 || blindConfig.voteSeconds <= 0) {
-      alert('대화 제한 시간과 투표 시간은 1 이상이어야 합니다.');
+    if (blindConfig.timeLimitMin <= 0 || blindConfig.voteSeconds <= 0 || blindConfig.dailyMatchLimit < 0) {
+      alert('대화 제한 시간과 투표 시간은 1 이상이어야 하고, 1일 무료 매칭 제한은 0 이상이어야 합니다.');
       return;
     }
 
@@ -486,6 +486,31 @@ function AdminMain() {
               />
               <span className={styles.dim} style={{ fontSize: '0.8rem', marginTop: '4px', display: 'block' }}>
                 기본값: 30초 (대화 제한 시간 종료 후 GO / STOP 투표)
+              </span>
+            </div>
+
+            <div>
+              <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', fontWeight: 'bold' }}>
+                1일 무료 매칭 제한 횟수 (회 단위)
+              </label>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                value={blindConfig.dailyMatchLimit ?? 3}
+                onChange={(e) => setBlindConfig({ ...blindConfig, dailyMatchLimit: parseInt(e.target.value, 10) || 0 })}
+                style={{
+                  width: '100%',
+                  padding: '10px 14px',
+                  background: '#1c1c24',
+                  border: '1px solid #33333f',
+                  color: '#fff',
+                  borderRadius: '6px',
+                  fontSize: '0.95rem'
+                }}
+              />
+              <span className={styles.dim} style={{ fontSize: '0.8rem', marginTop: '4px', display: 'block' }}>
+                기본값: 3회 (초과 시 보유 이용권 1장 소진 후 매칭 진행)
               </span>
             </div>
 

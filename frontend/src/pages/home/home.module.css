@@ -1755,3 +1755,190 @@
     font-size: 13px;
   }
 }
+
+/* ==========================================================================
+   매칭 일일 제한 및 이용권 확인 모달
+   ========================================================================== */
+.ticketModalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(21, 21, 23, 0.65);
+  backdrop-filter: blur(6px);
+  animation: fadeIn 0.2s ease-out;
+}
+
+.ticketModal {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  border-radius: 24px;
+  background: #FAF9F6;
+  border: 1px solid #EAE7E1;
+  box-shadow: 0 20px 50px rgba(21, 21, 23, 0.22);
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  animation: fadeSlideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ticketCloseBtn {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: #9A9893;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ticketCloseBtn:hover {
+  background: #EAE7E1;
+  color: #151517;
+}
+
+.ticketModalHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.ticketIconWrap {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  margin-bottom: 14px;
+}
+
+.ticketIconAmber {
+  background: #FDF6E7;
+  color: #D9921E;
+  border: 1px solid rgba(217, 146, 30, 0.2);
+}
+
+.ticketIconCrimson {
+  background: #FDF1F1;
+  color: #D94848;
+  border: 1px solid rgba(217, 72, 72, 0.2);
+}
+
+.ticketModalTitle {
+  font-size: 19px;
+  font-weight: 700;
+  color: #151517;
+  margin: 0 0 8px 0;
+  letter-spacing: -0.02em;
+}
+
+.ticketModalDesc {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #6E6D6A;
+  margin: 0;
+  word-break: keep-all;
+}
+
+.ticketInfoBox {
+  background: #FFFFFF;
+  border: 1px solid #EAE7E1;
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.ticketInfoRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+
+.ticketInfoLabel {
+  color: #6E6D6A;
+  font-weight: 500;
+}
+
+.ticketInfoValue {
+  color: #151517;
+  font-weight: 700;
+}
+
+.ticketHighlight {
+  color: #D9921E;
+}
+
+.ticketEmptyWarning {
+  color: #D94848;
+}
+
+.ticketBtnGroup {
+  display: flex;
+  gap: 10px;
+}
+
+.ticketBtnSecondary {
+  flex: 1;
+  padding: 13px 16px;
+  border-radius: 14px;
+  border: 1px solid #EAE7E1;
+  background: #FFFFFF;
+  color: #6E6D6A;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ticketBtnSecondary:hover {
+  background: #F4F2EE;
+  color: #151517;
+}
+
+.ticketBtnPrimary {
+  flex: 1.4;
+  padding: 13px 16px;
+  border-radius: 14px;
+  border: none;
+  background: #151517;
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 4px 14px rgba(21, 21, 23, 0.15);
+}
+
+.ticketBtnPrimary:hover {
+  background: #2a2a2e;
+  transform: translateY(-1px);
+}
+
+.ticketBtnPay {
+  background: #D9921E;
+  color: #FFFFFF;
+}
+
+.ticketBtnPay:hover {
+  background: #c27f14;
+}

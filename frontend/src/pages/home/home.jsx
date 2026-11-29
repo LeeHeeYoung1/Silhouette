@@ -124,6 +124,16 @@ function Home() {
   const [profileTargetSeq, setProfileTargetSeq] = useState(null); // 프로필 팝업으로 볼 회원 번호
   const [sidebarChatRoomId, setSidebarChatRoomId] = useState(null);
 
+  // 일일 매칭 제한 및 이용권 확인 모달 상태
+  const [matchLimitModal, setMatchLimitModal] = useState({
+    isOpen: false,
+    type: null, // 'USE_TICKET' | 'NO_TICKET'
+    target: null, // 'BLIND' | 'IDEAL'
+    dailyMatchLimit: 3,
+    todayMatchCount: 0,
+    ticketBalance: 0
+  });
+
   // 실시간 매칭 오버레이 (경과 시간)
   const isMatchingNow = isBlindMatching || isIdealMatching;
   const [matchSeconds, setMatchSeconds] = useState(0);
@@ -276,14 +286,8 @@ function Home() {
     [navi]
   );
 
-  // 이상형 매칭 신청
-  const handleIdealStart = async () => {
-    if (isBlindMatching) {
-      alert('이미 블라인드 매칭 대기열에 참가 중입니다. 먼저 매칭을 취소해 주세요.');
-      return;
-    }
-    if (isIdealMatching) return;
-
+  // 이상형 매칭 실제 신청 로직
+  const executeIdealMatch = async () => {
     try {
       const { data } = await startIdealMatch();
 
@@ -301,6 +305,120 @@ function Home() {
           : data?.message || '매칭 신청 중 오류가 발생했어요.';
       alert(message);
     }
+  };
+
+  // 블라인드 매칭 실제 신청 로직
+  const executeBlindMatch = () => {
+    isBlindWaitingRef.current = true;
+    setIsBlindMatching(true);
+
+    if (stompClient && stompClient.connected) {
+      stompClient.publish({
+        destination: '/pub/match/join',
+        body: '{}'
+      });
+    } else {
+      console.warn('STOMP 소켓이 아직 연결되지 않았습니다. 연결 후 자동으로 매칭을 요청합니다.');
+    }
+  };
+
+  // 매칭 시작 전 일일 제한 및 이용권 확인
+  const initiateMatchingWithLimitCheck = async (target) => {
+    if (!token) {
+      alert('로그인이 필요한 서비스입니다.');
+      navi('/login');
+      return;
+    }
+
+    if (target === 'BLIND' && isIdealMatching) {
+      alert('이미 이상형 매칭 대기열에 참가 중입니다. 먼저 매칭을 취소해 주세요.');
+      return;
+    }
+    if (target === 'IDEAL' && isBlindMatching) {
+      alert('이미 블라인드 매칭 대기열에 참가 중입니다. 먼저 매칭을 취소해 주세요.');
+      return;
+    }
+    if (target === 'BLIND' && isBlindMatching) return;
+    if (target === 'IDEAL' && isIdealMatching) return;
+
+    try {
+      const res = await Client.get('/api/blind/match/status');
+      const { dailyMatchLimit, todayMatchCount, ticketBalance, hasTicket, canMatchFree } = res.data;
+
+      if (canMatchFree) {
+        if (target === 'BLIND') {
+          executeBlindMatch();
+        } else {
+          executeIdealMatch();
+        }
+      } else {
+        // 무료 매칭 소진됨
+        if (hasTicket && ticketBalance > 0) {
+          setMatchLimitModal({
+            isOpen: true,
+            type: 'USE_TICKET',
+            target,
+            dailyMatchLimit,
+            todayMatchCount,
+            ticketBalance
+          });
+        } else {
+          setMatchLimitModal({
+            isOpen: true,
+            type: 'NO_TICKET',
+            target,
+            dailyMatchLimit,
+            todayMatchCount,
+            ticketBalance: 0
+          });
+        }
+      }
+    } catch (err) {
+      console.error('매칭 상태 확인 실패:', err);
+      // 예외 발생 시 fallback 실행
+      if (target === 'BLIND') {
+        executeBlindMatch();
+      } else {
+        executeIdealMatch();
+      }
+    }
+  };
+
+  // 이용권 사용 확인 모달에서 '사용' 승인 시
+  const handleConfirmUseTicket = async () => {
+    const target = matchLimitModal.target;
+    try {
+      await Client.post('/api/blind/match/use-ticket');
+      setMatchLimitModal((prev) => ({ ...prev, isOpen: false }));
+      if (target === 'BLIND') {
+        executeBlindMatch();
+      } else {
+        executeIdealMatch();
+      }
+    } catch (err) {
+      const msg = err.response?.data?.message || err.response?.data || '이용권 사용에 실패했습니다.';
+      alert(typeof msg === 'string' ? msg : '이용권 사용에 실패했습니다.');
+      setMatchLimitModal((prev) => ({ ...prev, isOpen: false }));
+    }
+  };
+
+  // 이용권 확인 모달 취소/닫기 시
+  const handleCloseMatchLimitModal = () => {
+    if (matchLimitModal.type === 'NO_TICKET') {
+      alert('이용권이 없으면 매칭을 이용할 수 없습니다.');
+    }
+    setMatchLimitModal((prev) => ({ ...prev, isOpen: false }));
+  };
+
+  // 이용권 결제 페이지로 이동
+  const handleGoToTicketPage = () => {
+    setMatchLimitModal((prev) => ({ ...prev, isOpen: false }));
+    navi('/ticket');
+  };
+
+  // 이상형 매칭 신청 버튼 클릭
+  const handleIdealStart = () => {
+    initiateMatchingWithLimitCheck('IDEAL');
   };
 
   // 대기 중일 때 3초마다 매칭 여부 확인
@@ -449,25 +567,9 @@ function Home() {
     };
   }, [token, id, navi]);
 
-  // 블라인드 매칭 신청
+  // 블라인드 매칭 신청 버튼 클릭
   const handleBlindMatching = () => {
-    if (isIdealMatching) {
-      alert('이미 이상형 매칭 대기열에 참가 중입니다. 먼저 매칭을 취소해 주세요.');
-      return;
-    }
-    if (isBlindMatching) return;
-
-    isBlindWaitingRef.current = true;
-    setIsBlindMatching(true);
-
-    if (stompClient && stompClient.connected) {
-      stompClient.publish({
-        destination: '/pub/match/join',
-        body: '{}'
-      });
-    } else {
-      console.warn('STOMP 소켓이 아직 연결되지 않았습니다. 연결 후 자동으로 매칭을 요청합니다.');
-    }
+    initiateMatchingWithLimitCheck('BLIND');
   };
 
   // 블라인드 매칭 취소
@@ -1172,6 +1274,103 @@ function Home() {
           memberSeq={profileTargetSeq}
           onClose={() => setProfileTargetSeq(null)}
         />
+      )}
+
+      {/* 매칭 1일 제한 및 이용권 확인 / 결제 유도 모달 */}
+      {matchLimitModal.isOpen && (
+        <div className={styles.ticketModalOverlay} onClick={handleCloseMatchLimitModal}>
+          <div className={styles.ticketModal} onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className={styles.ticketCloseBtn}
+              onClick={handleCloseMatchLimitModal}
+              title="닫기"
+            >
+              ✕
+            </button>
+
+            <div className={styles.ticketModalHeader}>
+              <div
+                className={`${styles.ticketIconWrap} ${
+                  matchLimitModal.type === 'USE_TICKET' ? styles.ticketIconAmber : styles.ticketIconCrimson
+                }`}
+              >
+                {matchLimitModal.type === 'USE_TICKET' ? '🎟️' : '💳'}
+              </div>
+              <h3 className={styles.ticketModalTitle}>
+                {matchLimitModal.type === 'USE_TICKET'
+                  ? '무료 매칭 소진 · 이용권 사용'
+                  : '무료 매칭 소진 · 이용권 필요'}
+              </h3>
+              <p className={styles.ticketModalDesc}>
+                {matchLimitModal.type === 'USE_TICKET' ? (
+                  <>
+                    오늘 제공된 <strong>무료 매칭({matchLimitModal.dailyMatchLimit}회)</strong>을 모두 소진했습니다.
+                    <br />
+                    보유 중인 <strong>이용권 1장</strong>을 사용하여 {matchLimitModal.target === 'BLIND' ? '블라인드' : '이상형'} 매칭을 진행하시겠습니까?
+                  </>
+                ) : (
+                  <>
+                    오늘 제공된 <strong>무료 매칭({matchLimitModal.dailyMatchLimit}회)</strong>을 모두 소진했습니다.
+                    <br />
+                    현재 보유 중인 이용권이 없습니다. 이용권을 충전(결제)하시겠습니까?
+                  </>
+                )}
+              </p>
+            </div>
+
+            <div className={styles.ticketInfoBox}>
+              <div className={styles.ticketInfoRow}>
+                <span className={styles.ticketInfoLabel}>1일 무료 매칭 한도</span>
+                <span className={styles.ticketInfoValue}>{matchLimitModal.dailyMatchLimit}회</span>
+              </div>
+              <div className={styles.ticketInfoRow}>
+                <span className={styles.ticketInfoLabel}>오늘 진행한 매칭</span>
+                <span className={styles.ticketInfoValue}>{matchLimitModal.todayMatchCount}회</span>
+              </div>
+              <div className={styles.ticketInfoRow}>
+                <span className={styles.ticketInfoLabel}>보유 중인 이용권</span>
+                {matchLimitModal.type === 'USE_TICKET' ? (
+                  <span className={`${styles.ticketInfoValue} ${styles.ticketHighlight}`}>
+                    {matchLimitModal.ticketBalance}장 (사용 후 {matchLimitModal.ticketBalance - 1}장)
+                  </span>
+                ) : (
+                  <span className={`${styles.ticketInfoValue} ${styles.ticketEmptyWarning}`}>
+                    0장 (보유 이용권 없음)
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className={styles.ticketBtnGroup}>
+              <button
+                type="button"
+                className={styles.ticketBtnSecondary}
+                onClick={handleCloseMatchLimitModal}
+              >
+                {matchLimitModal.type === 'USE_TICKET' ? '취소' : '닫기'}
+              </button>
+
+              {matchLimitModal.type === 'USE_TICKET' ? (
+                <button
+                  type="button"
+                  className={styles.ticketBtnPrimary}
+                  onClick={handleConfirmUseTicket}
+                >
+                  이용권 1장 사용 후 매칭
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className={`${styles.ticketBtnPrimary} ${styles.ticketBtnPay}`}
+                  onClick={handleGoToTicketPage}
+                >
+                  이용권 충전(결제)하기
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
