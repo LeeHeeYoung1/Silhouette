@@ -2098,7 +2098,7 @@
 
 .ticketBtnPay:hover {
   background: #c27f14;
-
+}
 @media (max-width: 480px) {
   .mlBtn {
     height: 110px;
