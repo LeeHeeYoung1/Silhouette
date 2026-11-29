@@ -52,11 +52,17 @@ public class BlindChatService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.app.silhouette.profile.ProfileDAO profileDAO;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.app.silhouette.ticket.TicketDAO ticketDAO;
+
     @Value("${blind.time-limit-min:15}")
     private int timeLimitMin;
 
     @Value("${blind.vote-seconds:30}")
     private int voteSeconds;
+
+    @Value("${blind.daily-match-limit:3}")
+    private volatile int dailyMatchLimit = 3;
 
     public BlindChatService(BlindDAO dao, TransactionTemplate tx, SimpMessagingTemplate messagingTemplate) {
         this.dao = dao;
@@ -85,6 +91,40 @@ public class BlindChatService {
         if (voteSeconds > 0) {
             this.voteSeconds = voteSeconds;
         }
+    }
+
+    public int getDailyMatchLimit() {
+        return dailyMatchLimit;
+    }
+
+    public void setDailyMatchLimit(int dailyMatchLimit) {
+        if (dailyMatchLimit >= 0) {
+            this.dailyMatchLimit = dailyMatchLimit;
+        }
+    }
+
+    // =========================================================
+    // 매칭 제한 및 이용권 상태 확인
+    // =========================================================
+    public MatchLimitStatusDTO checkMatchLimit(String loginId) {
+        long memberSeq = getMemberSeq(loginId);
+        int todayMatches = dao.countTodayMatches(memberSeq);
+        int todayTicketsUsed = dao.countTodayMatchTicketUse(memberSeq);
+
+        // 오늘 사용한 무료 매칭 수 = 전체 매칭 수 중 티켓 차감으로 진행한 횟수를 제외
+        int freeMatchesUsed = Math.max(0, todayMatches - todayTicketsUsed);
+        int remainingFree = Math.max(0, dailyMatchLimit - freeMatchesUsed);
+
+        int ticketBalance = 0;
+        if (ticketDAO != null) {
+            ticketBalance = ticketDAO.selectLatestTicketBalance(memberSeq);
+        }
+
+        return new MatchLimitStatusDTO(dailyMatchLimit, todayMatches, remainingFree, ticketBalance);
+    }
+
+    public void resetTodayMatchesForTest() {
+        dao.resetTodayMatchesForTest();
     }
 
     // =========================================================

@@ -20,6 +20,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.app.silhouette.chatbot.AiCaller;
+
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -65,6 +67,7 @@ public class BlindAiService {
             """;
 
     private final ObjectProvider<ChatModel> chatModelProvider;
+    private final ObjectProvider<AiCaller> aiCallerProvider;
     private final BlindDAO dao;
     private final BlindChatService chatService;
     private final JsonMapper json = JsonMapper.builder().build();
@@ -80,23 +83,29 @@ public class BlindAiService {
     @Value("${spring.ai.google.genai.chat.options.model:gemini}")
     private String modelName;
 
-    public BlindAiService(ObjectProvider<ChatModel> chatModelProvider, BlindDAO dao, BlindChatService chatService) {
+    @org.springframework.beans.factory.annotation.Autowired
+    public BlindAiService(ObjectProvider<ChatModel> chatModelProvider,
+                          ObjectProvider<AiCaller> aiCallerProvider,
+                          BlindDAO dao, BlindChatService chatService) {
         this.chatModelProvider = chatModelProvider;
+        this.aiCallerProvider = aiCallerProvider;
         this.dao = dao;
         this.chatService = chatService;
     }
 
     // API 키가 설정돼 있는지 (화면에서 버튼 활성화 여부 판단)
     public boolean isAvailable() {
-        return chatModelProvider.getIfAvailable() != null;
+        return (aiCallerProvider != null && aiCallerProvider.getIfAvailable() != null)
+                || (chatModelProvider != null && chatModelProvider.getIfAvailable() != null);
     }
 
     // =========================================================
     // 추천 생성
     // =========================================================
     public List<BlindSuggestionDTO> suggest(String loginId, long roomSeq) {
-        ChatModel chatModel = chatModelProvider.getIfAvailable();
-        if (chatModel == null) {
+        ChatModel chatModel = chatModelProvider != null ? chatModelProvider.getIfAvailable() : null;
+        boolean hasAiCaller = aiCallerProvider != null && aiCallerProvider.getIfAvailable() != null;
+        if (chatModel == null && !hasAiCaller) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "AI 추천은 준비 중이에요.");
         }
 
@@ -176,6 +185,17 @@ public class BlindAiService {
     }
 
     private String callModel(ChatModel chatModel, String conversation) {
+        if (aiCallerProvider != null && aiCallerProvider.getIfAvailable() != null) {
+            try {
+                return aiCallerProvider.getIfAvailable().call(SYSTEM_PROMPT, conversation);
+            } catch (Exception e) {
+                log.warn("AiCaller 호출 실패, chatModel로 시도: {}", e.getMessage());
+                if (chatModel == null) {
+                    String reason = friendlyErrorMessage(e);
+                    throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, reason);
+                }
+            }
+        }
         long startedAt = System.currentTimeMillis();
         CompletableFuture<String> future = CompletableFuture
                 .supplyAsync(() -> chatModel.call(new SystemMessage(SYSTEM_PROMPT), new UserMessage(conversation)));
@@ -194,11 +214,44 @@ public class BlindAiService {
             throw new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT, "AI 응답이 늦어요. 다시 시도해주세요.");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "추천을 불러오지 못했어요.");
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "추천 요청이 중단되었어요. 다시 시도해주세요.");
         } catch (Exception e) {
             log.warn("AI 추천 호출 실패", e);
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "추천을 불러오지 못했어요.");
+            String reason = friendlyErrorMessage(e);
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, reason);
         }
+    }
+
+    private String friendlyErrorMessage(Throwable t) {
+        String msg = allMessages(t);
+        if (msg.contains("PerDay") || msg.contains("quota")) {
+            return "오늘 AI 일일 사용량이 모두 소진되었어요. 내일 다시 시도해주세요.";
+        }
+        if (msg.contains("429") || msg.contains("RESOURCE_EXHAUSTED")) {
+            return "현재 AI 호출량이 많아 잠시 지연되고 있어요. 1분 뒤에 다시 시도해주세요.";
+        }
+        if (msg.contains("API key") || msg.contains("401") || msg.contains("403")) {
+            return "AI API 인증 키 설정에 문제가 있어요. 관리자에게 문의해주세요.";
+        }
+        if (msg.contains("Model") || msg.contains("not found")) {
+            return "AI 모델 설정에 문제가 있어요. 모델명을 확인해주세요.";
+        }
+        return "답장 추천을 불러오지 못했어요. 잠시 후 다시 시도해주세요.";
+    }
+
+    private String allMessages(Throwable t) {
+        StringBuilder sb = new StringBuilder();
+        Throwable cur = t;
+        int depth = 0;
+        while (cur != null && depth < 10) {
+            if (cur.getMessage() != null) {
+                sb.append(cur.getMessage()).append(' ');
+            }
+            if (cur.getCause() == cur) break;
+            cur = cur.getCause();
+            depth++;
+        }
+        return sb.toString();
     }
 
     // AI 응답(JSON 배열) → 추천 목록 (코드블록이 붙어 와도 처리, 최대 3개)

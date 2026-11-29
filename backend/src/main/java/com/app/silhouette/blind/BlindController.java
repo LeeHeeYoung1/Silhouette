@@ -30,10 +30,37 @@ public class BlindController {
     private final BlindChatService chatService;
     private final BlindAiService aiService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.app.silhouette.ticket.TicketService ticketService;
+
     public BlindController(BlindService blindService, BlindChatService chatService, BlindAiService aiService) {
         this.blindService = blindService;
         this.chatService = chatService;
         this.aiService = aiService;
+    }
+
+    // ===================== 매칭 제한 및 이용권 확인 =====================
+
+    @GetMapping("/match/status")
+    public MatchLimitStatusDTO checkMatchLimit(@RequestAttribute("id") String loginId) {
+        return chatService.checkMatchLimit(loginId);
+    }
+
+    @PostMapping("/match/use-ticket")
+    public ResponseEntity<?> useTicketForMatch(@RequestAttribute("id") String loginId) {
+        if (ticketService == null) {
+            throw new ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "이용권 서비스를 이용할 수 없습니다.");
+        }
+        long memberSeq = chatService.getMemberSeq(loginId);
+        com.app.silhouette.ticket.MemberWalletDTO wallet = ticketService.useTicket(memberSeq, "매칭 1회 이용권 차감");
+        return ResponseEntity.ok(wallet);
+    }
+
+    // 테스트용: 오늘 매칭 카운트 즉시 초기화
+    @PostMapping("/match/reset-today")
+    public ResponseEntity<Map<String, Object>> resetTodayMatches() {
+        chatService.resetTodayMatchesForTest();
+        return ResponseEntity.ok(Map.of("message", "오늘 매칭 카운트가 0으로 초기화되었습니다."));
     }
 
     // ===================== 매칭 대기열 (STOMP) =====================

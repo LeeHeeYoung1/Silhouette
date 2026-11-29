@@ -155,4 +155,23 @@ public class BlindDAO {
         param.put("editedYn", edited ? "Y" : "N");
         return mybatis.update(NS + "updateSuggestionSelected", param);
     }
+
+    // 오늘 매칭 성사 횟수 (블라인드 + 이상형)
+    public int countTodayMatches(long memberSeq) {
+        Integer n = mybatis.selectOne(NS + "countTodayMatches", memberSeq);
+        return n != null ? n : 0;
+    }
+
+    // 오늘 추가 매칭을 위해 사용한 이용권 개수
+    public int countTodayMatchTicketUse(long memberSeq) {
+        Integer n = mybatis.selectOne(NS + "countTodayMatchTicketUse", memberSeq);
+        return n != null ? n : 0;
+    }
+
+    // 테스트용: 오늘 매칭 이력 및 티켓 사용 일시 초기화
+    public void resetTodayMatchesForTest() {
+        mybatis.update(NS + "resetTodayMatchesForTest");
+        mybatis.update(NS + "resetTodayIdealMatchesForTest");
+        mybatis.update(NS + "resetTodayTicketUseForTest");
+    }
 }
