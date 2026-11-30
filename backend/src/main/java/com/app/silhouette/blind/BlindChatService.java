@@ -67,6 +67,9 @@ public class BlindChatService {
     @Value("${blind.daily-match-limit:3}")
     private volatile int dailyMatchLimit = 3;
 
+    @Value("${ideal.daily-match-limit:3}")
+    private volatile int idealDailyLimit = 3;
+
     @Value("${blind.matching-enabled:true}")
     private volatile boolean matchingEnabled = true;
 
@@ -94,11 +97,14 @@ public class BlindChatService {
                 if (dbConfig.containsKey("BLIND_DAILY_FREE")) {
                     dailyMatchLimit = Integer.parseInt(dbConfig.get("BLIND_DAILY_FREE"));
                 }
+                if (dbConfig.containsKey("IDEAL_DAILY_FREE")) {
+                    idealDailyLimit = Integer.parseInt(dbConfig.get("IDEAL_DAILY_FREE"));
+                }
                 if (dbConfig.containsKey("BLIND_MATCHING_ENABLED")) {
                     matchingEnabled = Boolean.parseBoolean(dbConfig.get("BLIND_MATCHING_ENABLED"));
                 }
-                log.info("SYS_MATCHING_CONFIG에서 블라인드 설정 로드 완료: timeLimit={}, voteSec={}, dailyLimit={}, enabled={}",
-                        timeLimitMin, voteSeconds, dailyMatchLimit, matchingEnabled);
+                log.info("SYS_MATCHING_CONFIG에서 매칭 설정 로드 완료: timeLimit={}, voteSec={}, blindDailyLimit={}, idealDailyLimit={}, enabled={}",
+                        timeLimitMin, voteSeconds, dailyMatchLimit, idealDailyLimit, matchingEnabled);
             }
         } catch (Exception e) {
             log.warn("SYS_MATCHING_CONFIG 로드 실패 (기본값 사용): {}", e.getMessage());
@@ -111,8 +117,10 @@ public class BlindChatService {
             dao.upsertConfig("BLIND_VOTE_SECONDS", String.valueOf(voteSeconds));
             dao.upsertConfig("BLIND_DAILY_FREE", String.valueOf(dailyMatchLimit));
             dao.upsertConfig("BLIND_MATCHING_ENABLED", String.valueOf(matchingEnabled));
+            dao.upsertConfig("IDEAL_DAILY_FREE", String.valueOf(idealDailyLimit));
         } catch (Exception e) {
-            log.warn("SYS_MATCHING_CONFIG 저장 실패: {}", e.getMessage());
+            log.error("SYS_MATCHING_CONFIG 저장 실패: {}", e.getMessage(), e);
+            throw new RuntimeException("매칭 설정 DB 저장 실패: " + e.getMessage(), e);
         }
     }
 
@@ -146,6 +154,16 @@ public class BlindChatService {
     public void setDailyMatchLimit(int dailyMatchLimit) {
         if (dailyMatchLimit >= 0) {
             this.dailyMatchLimit = dailyMatchLimit;
+        }
+    }
+
+    public int getIdealDailyLimit() {
+        return idealDailyLimit;
+    }
+
+    public void setIdealDailyLimit(int idealDailyLimit) {
+        if (idealDailyLimit >= 0) {
+            this.idealDailyLimit = idealDailyLimit;
         }
     }
 

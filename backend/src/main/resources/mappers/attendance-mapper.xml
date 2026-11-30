@@ -4,15 +4,30 @@
 
 <mapper namespace="AttendanceMapper">
 
+    <select id="selectMemberSeqByLoginId" parameterType="string" resultType="long">
+        SELECT MEMBER_SEQ
+        FROM MEMBER
+        WHERE LOGIN_ID = #{loginId}
+          AND MEMBER_STATUS = 'ACTIVE'
+    </select>
+
+    <!-- 동시성(더블 클릭) 방어용 회원 행 잠금 -->
+    <select id="lockMemberForUpdate" parameterType="long" resultType="long">
+        SELECT MEMBER_SEQ
+        FROM MEMBER
+        WHERE MEMBER_SEQ = #{memberSeq}
+        FOR UPDATE
+    </select>
+
     <select id="selectWeeklyAttendance" parameterType="map" resultType="com.app.silhouette.attendance.AttendanceDTO">
         SELECT
-            ATTENDANCE_SEQ  AS attendanceSeq,
-            MEMBER_SEQ      AS memberSeq,
-            ATTEND_DATE     AS attendDate,
-            CONTINUOUS_DAYS AS continuousDays,
-            REWARD_YN       AS rewardYn,
-            REWARD_MILEAGE  AS rewardMileage,
-            REWARD_TICKET   AS rewardTicket
+            ATTENDANCE_SEQ,
+            MEMBER_SEQ,
+            ATTEND_DATE,
+            CONTINUOUS_DAYS,
+            REWARD_YN,
+            REWARD_MILEAGE,
+            REWARD_TICKET
         FROM ATTENDANCE
         WHERE MEMBER_SEQ = #{memberSeq}
           AND TRUNC(ATTEND_DATE) BETWEEN #{startDate, jdbcType=DATE} AND #{endDate, jdbcType=DATE}
@@ -21,13 +36,13 @@
 
     <select id="selectAttendanceByDate" parameterType="map" resultType="com.app.silhouette.attendance.AttendanceDTO">
         SELECT
-            ATTENDANCE_SEQ  AS attendanceSeq,
-            MEMBER_SEQ      AS memberSeq,
-            ATTEND_DATE     AS attendDate,
-            CONTINUOUS_DAYS AS continuousDays,
-            REWARD_YN       AS rewardYn,
-            REWARD_MILEAGE  AS rewardMileage,
-            REWARD_TICKET   AS rewardTicket
+            ATTENDANCE_SEQ,
+            MEMBER_SEQ,
+            ATTEND_DATE,
+            CONTINUOUS_DAYS,
+            REWARD_YN,
+            REWARD_MILEAGE,
+            REWARD_TICKET
         FROM ATTENDANCE
         WHERE MEMBER_SEQ = #{memberSeq}
           AND TRUNC(ATTEND_DATE) = #{targetDate, jdbcType=DATE}

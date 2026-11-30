@@ -3,83 +3,58 @@ package com.app.silhouette.event;
 import java.time.LocalDateTime;
 
 public class LoveValueTestResultDTO {
-	private Long loveValueTestResultSeq;
-    private Long memberSeq;
-    private String resultType;
-    private String resultTitle;
-    private String resultEmoji;
+    // DB 컬럼 매핑용 (CONVENTION.md 6-4)
+    private Long love_value_test_result_seq;
+    private Long member_seq;
+    private String result_type;
+    private String result_title;
+    private String result_emoji;
     private String tags;
-    private String idealMatchDesc;
+    private String ideal_match_desc;
     private String answers;
-    private LocalDateTime createdAt;
-    
-    public LoveValueTestResultDTO () {}
-    
-	public LoveValueTestResultDTO(Long loveValueTestResultSeq, Long memberSeq, String resultType, String resultTitle,
-			String resultEmoji, String tags, String idealMatchDesc, String answers, LocalDateTime createdAt) {
-		super();
-		this.loveValueTestResultSeq = loveValueTestResultSeq;
-		this.memberSeq = memberSeq;
-		this.resultType = resultType;
-		this.resultTitle = resultTitle;
-		this.resultEmoji = resultEmoji;
-		this.tags = tags;
-		this.idealMatchDesc = idealMatchDesc;
-		this.answers = answers;
-		this.createdAt = createdAt;
-	}
-	public Long getLoveValueTestResultSeq() {
-		return loveValueTestResultSeq;
-	}
-	public void setLoveValueTestResultSeq(Long loveValueTestResultSeq) {
-		this.loveValueTestResultSeq = loveValueTestResultSeq;
-	}
-	public Long getMemberSeq() {
-		return memberSeq;
-	}
-	public void setMemberSeq(Long memberSeq) {
-		this.memberSeq = memberSeq;
-	}
-	public String getResultType() {
-		return resultType;
-	}
-	public void setResultType(String resultType) {
-		this.resultType = resultType;
-	}
-	public String getResultTitle() {
-		return resultTitle;
-	}
-	public void setResultTitle(String resultTitle) {
-		this.resultTitle = resultTitle;
-	}
-	public String getResultEmoji() {
-		return resultEmoji;
-	}
-	public void setResultEmoji(String resultEmoji) {
-		this.resultEmoji = resultEmoji;
-	}
-	public String getTags() {
-		return tags;
-	}
-	public void setTags(String tags) {
-		this.tags = tags;
-	}
-	public String getIdealMatchDesc() {
-		return idealMatchDesc;
-	}
-	public void setIdealMatchDesc(String idealMatchDesc) {
-		this.idealMatchDesc = idealMatchDesc;
-	}
-	public String getAnswers() {
-		return answers;
-	}
-	public void setAnswers(String answers) {
-		this.answers = answers;
-	}
-	public LocalDateTime getCreatedAt() {
-		return createdAt;
-	}
-	public void setCreatedAt(LocalDateTime createdAt) {
-		this.createdAt = createdAt;
-	}
+    private LocalDateTime created_at;
+
+    public LoveValueTestResultDTO() {}
+
+    public LoveValueTestResultDTO(Long love_value_test_result_seq, Long member_seq, String result_type,
+            String result_title, String result_emoji, String tags, String ideal_match_desc, String answers,
+            LocalDateTime created_at) {
+        this.love_value_test_result_seq = love_value_test_result_seq;
+        this.member_seq = member_seq;
+        this.result_type = result_type;
+        this.result_title = result_title;
+        this.result_emoji = result_emoji;
+        this.tags = tags;
+        this.ideal_match_desc = ideal_match_desc;
+        this.answers = answers;
+        this.created_at = created_at;
+    }
+
+    // camelCase getters/setters (CONVENTION.md 6-4)
+    public Long getLoveValueTestResultSeq() { return love_value_test_result_seq; }
+    public void setLoveValueTestResultSeq(Long love_value_test_result_seq) { this.love_value_test_result_seq = love_value_test_result_seq; }
+
+    public Long getMemberSeq() { return member_seq; }
+    public void setMemberSeq(Long member_seq) { this.member_seq = member_seq; }
+
+    public String getResultType() { return result_type; }
+    public void setResultType(String result_type) { this.result_type = result_type; }
+
+    public String getResultTitle() { return result_title; }
+    public void setResultTitle(String result_title) { this.result_title = result_title; }
+
+    public String getResultEmoji() { return result_emoji; }
+    public void setResultEmoji(String result_emoji) { this.result_emoji = result_emoji; }
+
+    public String getTags() { return tags; }
+    public void setTags(String tags) { this.tags = tags; }
+
+    public String getIdealMatchDesc() { return ideal_match_desc; }
+    public void setIdealMatchDesc(String ideal_match_desc) { this.ideal_match_desc = ideal_match_desc; }
+
+    public String getAnswers() { return answers; }
+    public void setAnswers(String answers) { this.answers = answers; }
+
+    public LocalDateTime getCreatedAt() { return created_at; }
+    public void setCreatedAt(LocalDateTime created_at) { this.created_at = created_at; }
 }
