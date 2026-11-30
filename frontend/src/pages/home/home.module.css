@@ -1919,3 +1919,62 @@
     font-size: 13px;
   }
 }
+/* ===== 이상형 매칭 잔여 매칭권 ===== */
+.ticketBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 14px;
+  padding: 12px 16px;
+  border: 1px solid rgba(244, 114, 182, 0.3);
+  border-radius: 16px;
+  background: rgba(244, 114, 182, 0.06);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.ticketBarTitle {
+  font-weight: 800;
+}
+
+.ticketChip {
+  padding: 4px 12px;
+  border-radius: 9999px;
+  background: rgba(244, 114, 182, 0.12);
+  font-weight: 600;
+}
+
+.ticketChip strong {
+  color: #db2777;
+  font-size: 14px;
+}
+
+.ticketHint {
+  flex: 1 1 200px;
+  color: var(--text-sub);
+  font-size: 12px;
+}
+
+.ticketBuyBtn {
+  margin-left: auto;
+  padding: 7px 16px;
+  border: none;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #f472b6, #ec4899);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ticketBuyBtn:hover {
+  filter: brightness(1.05);
+}
+
+@media (max-width: 768px) {
+  .ticketHint {
+    flex-basis: 100%;
+    order: 5;
+  }
+}
