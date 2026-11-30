@@ -132,22 +132,6 @@ function Layout() {
     }
   };
 
-  // 회원탈퇴 처리
-  const handleWithdraw = async () => {
-    const confirmed = window.confirm(
-      '정말 회원 탈퇴를 진행하시겠습니까?\n탈퇴 시 계정 정보 및 매칭 데이터가 모두 삭제되며 복구할 수 없습니다.'
-    );
-    if (!confirmed) return;
-
-    try {
-      const resp = await Client.post('/members/withdraw');
-      alert(resp.data?.message || '회원 탈퇴가 완료되었습니다. 그동안 실루엣을 이용해 주셔서 감사합니다.');
-      logout();
-      navigate('/');
-    } catch (error) {
-      alert(error.response?.data?.message || error.response?.data || '회원 탈퇴 처리에 실패했습니다.');
-    }
-  };
 
   // 알림 목록과 읽지 않은 개수를 서버에서 다시 가져옵니다.
   const refreshNotifications = useCallback(async () => {
@@ -520,7 +504,7 @@ function Layout() {
               )}
             </div>
 
-            {/* 마이페이지, 회원탈퇴, 로그아웃 버튼 */}
+            {/* 마이페이지, 로그아웃 버튼 */}
             <div className={styles.userButtonGroup}>
               <button
                 type="button"
@@ -528,14 +512,6 @@ function Layout() {
                 onClick={() => navigate('/mypage')}
               >
                 마이페이지
-              </button>
-
-              <button
-                type="button"
-                className={`${styles.userActionBtn} ${styles.withdrawBtn}`}
-                onClick={handleWithdraw}
-              >
-                회원탈퇴
               </button>
 
               <button

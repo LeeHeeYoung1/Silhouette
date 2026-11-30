@@ -85,13 +85,13 @@
 .userBar {
   position: relative;
   z-index: 10;
-  flex: 0 0 340px;
-  width: 340px;
+  flex: 0 0 auto;
+  width: fit-content;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 10px 14px;
+  padding: 8px 14px;
   background: var(--header-bg);
   backdrop-filter: blur(28px);
   -webkit-backdrop-filter: blur(28px);
@@ -108,7 +108,7 @@
   cursor: pointer;
   padding: 3px 6px;
   border-radius: 20px;
-  min-width: 0;
+  flex-shrink: 0;
   transition: background 0.2s ease;
 }
 
@@ -131,9 +131,6 @@
   font-weight: 700;
   color: var(--text-main);
   letter-spacing: -0.2px;
-  max-width: 68px;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -658,16 +655,14 @@
 }
 
 .userBar {
-  flex: 0 0 340px;
-  width: 340px;
-  min-width: 340px;
-  max-width: 340px;
+  flex: 0 0 auto;
+  width: fit-content;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 6px 10px;
+  padding: 6px 14px;
   border: 1px solid var(--hairline);
   border-radius: 9999px;
   background: var(--sand);
@@ -682,13 +677,12 @@
   cursor: pointer;
   padding: 3px 5px;
   border-radius: 20px;
-  min-width: 0;
-  flex-shrink: 1;
+  flex-shrink: 0;
   transition: background 0.2s ease;
 }
 .userProfileGroup:hover { background: rgba(255, 255, 255, 0.65); }
 .userAvatar { border: 0; box-shadow: none; width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
-.userNickname { font-weight: 800; font-size: 13px; max-width: 65px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.userNickname { font-weight: 800; font-size: 13px; white-space: nowrap; }
 .userButtonGroup {
   display: flex;
   align-items: center;
@@ -710,8 +704,6 @@
   white-space: nowrap;
 }
 .userActionBtn:hover { background: var(--sand); color: var(--ink); border: 0; transform: none; }
-.withdrawBtn { color: var(--text-sub); font-size: 11px; padding: 5px 5px; }
-.withdrawBtn:hover { background: rgba(239, 68, 68, 0.12); color: #ef4444; border: 0; }
 .logoutBtn { color: var(--text-sub); font-size: 11px; padding: 5px 5px; }
 .logoutBtn:hover { background: linear-gradient(135deg, #fbcfe8, #f9a8d4); color: #ffffff; border: 0; }
 
@@ -727,7 +719,7 @@
 }
 
 .userBar .notificationArea {
-  position: relative;
+  position: static;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -735,8 +727,16 @@
 }
 
 .userBar .notificationDropdown {
-  top: calc(100% + 14px);
-  right: -100px;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  width: 100%;
+  min-width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  border-radius: 20px;
+  border: 1px solid var(--hairline);
+  box-shadow: 0 12px 32px rgba(34, 32, 30, 0.1);
 }
 
 /* ==========================================================================
@@ -766,8 +766,8 @@
   }
 
   .userBar {
-    width: 100% !important;
-    max-width: 520px !important;
+    width: fit-content !important;
+    max-width: none !important;
     min-width: 0 !important;
     flex: none !important;
     display: flex !important;
@@ -778,13 +778,13 @@
     box-shadow: 0 6px 20px rgba(244, 114, 182, 0.1);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    padding: 6px 16px;
+    padding: 6px 14px;
     gap: 8px !important;
     margin: 0 auto;
   }
 
   .userNickname {
-    max-width: 90px;
+    max-width: none !important;
   }
 
   .userActionBtn {
@@ -803,14 +803,13 @@
     gap: 3px;
   }
   .userNickname {
-    max-width: 50px;
+    max-width: none !important;
     font-size: 11.5px;
   }
   .userActionBtn {
     font-size: 11px;
     padding: 4px 5px;
   }
-  .withdrawBtn,
   .logoutBtn {
     font-size: 10.5px;
   }
