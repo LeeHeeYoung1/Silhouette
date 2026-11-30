@@ -209,6 +209,9 @@ function MatchLoaderButton({ label, variant, onClick }) {
 
 
 // 홈 화면
+// 이 개수 이상일 때만 라이브 방송 목록을 흐르게(마퀴) 표시, 적으면 반복 없이 고정 표시
+const LIVE_MARQUEE_MIN = 5;
+
 // 이상형 매칭에서 비어 있으면 불리한 내 프로필 항목
 // 상대가 이 항목에 조건을 걸었으면 '조건에 안 맞음'으로 계산됨 (체형은 비어 있으면 점수에서 빠져서 제외)
 const getEmptyMatchingItems = (basic, profile) => {
@@ -919,17 +922,47 @@ function Home() {
     return repeated;
   }, [locationProfiles]);
 
-  const marqueeLiveList = useMemo(() => {
-    if (liveRooms.length === 0) return [];
-    if (liveRooms.length < 5) {
-      let repeated = [...liveRooms];
-      while (repeated.length < 6) {
-        repeated = [...repeated, ...liveRooms];
-      }
-      return repeated;
-    }
-    return liveRooms;
-  }, [liveRooms]);
+  // 방송이 적으면(LIVE_MARQUEE_MIN개 미만) 같은 방송을 반복하지 않고 한 번씩만 고정 표시
+  const isLiveMarquee = liveRooms.length >= LIVE_MARQUEE_MIN;
+
+  // 방송 카드 한 장 (흐르는 목록·고정 목록 공통)
+  const renderLiveCard = (room, key) => (
+    <article
+      key={key}
+      className={`${styles.flowCard} ${styles.liveCard}`}
+      onClick={() => navi('/live')}
+    >
+      <div className={styles.liveThumbnailBox}>
+        {room.thumbnailUrl ? (
+          <img src={room.thumbnailUrl} alt={room.title} className={styles.liveThumbnail} />
+        ) : (
+          <div className={styles.liveThumbnailFallback}>
+            <svg viewBox="0 0 24 24" fill="currentColor" className={styles.liveCameraSvg}>
+              <path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z" />
+            </svg>
+            <span>LIVE</span>
+          </div>
+        )}
+        <div className={styles.liveOverlayShade} />
+
+        <div className={styles.liveBadgeRow}>
+          <span className={styles.liveBadge}>LIVE</span>
+          <span className={styles.viewerBadge}>
+            👁 {(room.viewerCount || 0).toLocaleString()}명
+          </span>
+        </div>
+
+        {room.category && (
+          <span className={styles.liveCategoryBadge}>{room.category}</span>
+        )}
+      </div>
+
+      <div className={styles.liveInfoBox}>
+        <h3 className={styles.liveTitle}>{room.title}</h3>
+        <p className={styles.liveHostNick}>{room.hostNickname}</p>
+      </div>
+    </article>
+  );
 
   return (
     <div className={styles.page}>
@@ -1276,89 +1309,22 @@ function Home() {
               </div>
             )}
 
-            {liveRooms.length > 0 && (
+            {/* 방송이 적을 때: 반복 없이 한 번씩만 고정 표시 */}
+            {liveRooms.length > 0 && !isLiveMarquee && (
+              <div className={styles.liveStaticRow}>
+                {liveRooms.map((room) => renderLiveCard(room, `live-${room.liveRoomSeq}`))}
+              </div>
+            )}
+
+            {/* 방송이 많을 때: 흐르는 목록 (원본 + 끊김 방지 복제본) */}
+            {isLiveMarquee && (
               <MarqueeSlider paused={isMarqueeStopped}>
-                  {/* 원본 리스트 */}
-                  <div className={styles.marqueeGroup}>
-                    {marqueeLiveList.map((room, idx) => (
-                      <article
-                        key={`live-1-${room.liveRoomSeq}-${idx}`}
-                        className={`${styles.flowCard} ${styles.liveCard}`}
-                        onClick={() => navi('/live')}
-                      >
-                        <div className={styles.liveThumbnailBox}>
-                          {room.thumbnailUrl ? (
-                            <img src={room.thumbnailUrl} alt={room.title} className={styles.liveThumbnail} />
-                          ) : (
-                            <div className={styles.liveThumbnailFallback}>
-                              <svg viewBox="0 0 24 24" fill="currentColor" className={styles.liveCameraSvg}>
-                                <path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z" />
-                              </svg>
-                              <span>LIVE</span>
-                            </div>
-                          )}
-                          <div className={styles.liveOverlayShade} />
-
-                          <div className={styles.liveBadgeRow}>
-                            <span className={styles.liveBadge}>LIVE</span>
-                            <span className={styles.viewerBadge}>
-                              👁 {(room.viewerCount || 0).toLocaleString()}명
-                            </span>
-                          </div>
-
-                          {room.category && (
-                            <span className={styles.liveCategoryBadge}>{room.category}</span>
-                          )}
-                        </div>
-
-                        <div className={styles.liveInfoBox}>
-                          <h3 className={styles.liveTitle}>{room.title}</h3>
-                          <p className={styles.liveHostNick}>{room.hostNickname}</p>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-
-                  {/* 끊김 방지 복제본 리스트 */}
-                  <div className={styles.marqueeGroup} aria-hidden="true">
-                    {marqueeLiveList.map((room, idx) => (
-                      <article
-                        key={`live-2-${room.liveRoomSeq}-${idx}`}
-                        className={`${styles.flowCard} ${styles.liveCard}`}
-                        onClick={() => navi('/live')}
-                      >
-                        <div className={styles.liveThumbnailBox}>
-                          {room.thumbnailUrl ? (
-                            <img src={room.thumbnailUrl} alt={room.title} className={styles.liveThumbnail} />
-                          ) : (
-                            <div className={styles.liveThumbnailFallback}>
-                              <svg viewBox="0 0 24 24" fill="currentColor" className={styles.liveCameraSvg}>
-                                <path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z" />
-                              </svg>
-                              <span>LIVE</span>
-                            </div>
-                          )}
-                          <div className={styles.liveOverlayShade} />
-
-                          <div className={styles.liveBadgeRow}>
-                            <span className={styles.liveBadge}>LIVE</span>
-                            <span className={styles.viewerBadge}>
-                              👁 {(room.viewerCount || 0).toLocaleString()}명
-                            </span>
-                          </div>
-
-                          {room.category && (
-                            <span className={styles.liveCategoryBadge}>{room.category}</span>
-                          )}
-                        </div>
-
-                        <div className={styles.liveInfoBox}>
-                          <h3 className={styles.liveTitle}>{room.title}</h3>
-                          <p className={styles.liveHostNick}>{room.hostNickname}</p>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
+                <div className={styles.marqueeGroup}>
+                  {liveRooms.map((room) => renderLiveCard(room, `live-1-${room.liveRoomSeq}`))}
+                </div>
+                <div className={styles.marqueeGroup} aria-hidden="true">
+                  {liveRooms.map((room) => renderLiveCard(room, `live-2-${room.liveRoomSeq}`))}
+                </div>
               </MarqueeSlider>
             )}
           </section>
