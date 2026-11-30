@@ -33,6 +33,7 @@ public class MatchLimitStatusDTO {
 
     public int getRemainingFreeCount() { return remainingFreeCount; }
     public void setRemainingFreeCount(int remainingFreeCount) { this.remainingFreeCount = remainingFreeCount; }
+    public int getRemainingFreeMatches() { return remainingFreeCount; }
 
     public int getTicketBalance() { return ticketBalance; }
     public void setTicketBalance(int ticketBalance) { this.ticketBalance = ticketBalance; }

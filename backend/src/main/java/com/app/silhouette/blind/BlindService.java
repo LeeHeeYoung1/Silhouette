@@ -52,6 +52,14 @@ public class BlindService {
             return;
         }
 
+        // 블라인드 매칭 일일 무료 횟수 및 이용권 잔여 서버 검증
+        MatchLimitStatusDTO limit = chatService.checkMatchLimit(loginId);
+        if (limit.getRemainingFreeCount() <= 0 && limit.getTicketBalance() <= 0) {
+            messagingTemplate.convertAndSend("/sub/user/" + loginId + "/match",
+                    Map.of("status", "NO_TICKET", "message", "오늘 무료 매칭을 모두 사용했습니다. 이용권을 구매해 주세요."));
+            return;
+        }
+
         BlindQueueMemberDTO member = dao.selectQueueMember(loginId);
         if (member == null) {
             return;

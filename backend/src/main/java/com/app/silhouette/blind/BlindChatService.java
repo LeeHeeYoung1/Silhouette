@@ -14,6 +14,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.app.silhouette.profile.ProfileDAO;
+import com.app.silhouette.ticket.TicketDAO;
+import com.app.silhouette.ticket.TicketService;
+
+import jakarta.annotation.PostConstruct;
+
 /*
  * 블라인드 채팅방: 상태 조회 / 메시지 / GO·STOP
  *
@@ -48,12 +54,9 @@ public class BlindChatService {
     private final BlindDAO dao;
     private final TransactionTemplate tx;
     private final SimpMessagingTemplate messagingTemplate;
-
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.app.silhouette.profile.ProfileDAO profileDAO;
-
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.app.silhouette.ticket.TicketDAO ticketDAO;
+    private final ProfileDAO profileDAO;
+    private final TicketDAO ticketDAO;
+    private final TicketService ticketService;
 
     @Value("${blind.time-limit-min:15}")
     private int timeLimitMin;
@@ -67,10 +70,50 @@ public class BlindChatService {
     @Value("${blind.matching-enabled:true}")
     private volatile boolean matchingEnabled = true;
 
-    public BlindChatService(BlindDAO dao, TransactionTemplate tx, SimpMessagingTemplate messagingTemplate) {
+    public BlindChatService(BlindDAO dao, TransactionTemplate tx, SimpMessagingTemplate messagingTemplate,
+            ProfileDAO profileDAO, TicketDAO ticketDAO, TicketService ticketService) {
         this.dao = dao;
         this.tx = tx;
         this.messagingTemplate = messagingTemplate;
+        this.profileDAO = profileDAO;
+        this.ticketDAO = ticketDAO;
+        this.ticketService = ticketService;
+    }
+
+    @PostConstruct
+    public void initFromDb() {
+        try {
+            Map<String, String> dbConfig = dao.selectBlindConfig();
+            if (dbConfig != null && !dbConfig.isEmpty()) {
+                if (dbConfig.containsKey("BLIND_TIME_LIMIT_MIN")) {
+                    timeLimitMin = Integer.parseInt(dbConfig.get("BLIND_TIME_LIMIT_MIN"));
+                }
+                if (dbConfig.containsKey("BLIND_VOTE_SECONDS")) {
+                    voteSeconds = Integer.parseInt(dbConfig.get("BLIND_VOTE_SECONDS"));
+                }
+                if (dbConfig.containsKey("BLIND_DAILY_FREE")) {
+                    dailyMatchLimit = Integer.parseInt(dbConfig.get("BLIND_DAILY_FREE"));
+                }
+                if (dbConfig.containsKey("BLIND_MATCHING_ENABLED")) {
+                    matchingEnabled = Boolean.parseBoolean(dbConfig.get("BLIND_MATCHING_ENABLED"));
+                }
+                log.info("SYS_MATCHING_CONFIG에서 블라인드 설정 로드 완료: timeLimit={}, voteSec={}, dailyLimit={}, enabled={}",
+                        timeLimitMin, voteSeconds, dailyMatchLimit, matchingEnabled);
+            }
+        } catch (Exception e) {
+            log.warn("SYS_MATCHING_CONFIG 로드 실패 (기본값 사용): {}", e.getMessage());
+        }
+    }
+
+    public void persistBlindConfig() {
+        try {
+            dao.upsertConfig("BLIND_TIME_LIMIT_MIN", String.valueOf(timeLimitMin));
+            dao.upsertConfig("BLIND_VOTE_SECONDS", String.valueOf(voteSeconds));
+            dao.upsertConfig("BLIND_DAILY_FREE", String.valueOf(dailyMatchLimit));
+            dao.upsertConfig("BLIND_MATCHING_ENABLED", String.valueOf(matchingEnabled));
+        } catch (Exception e) {
+            log.warn("SYS_MATCHING_CONFIG 저장 실패: {}", e.getMessage());
+        }
     }
 
     // =========================================================
@@ -122,10 +165,10 @@ public class BlindChatService {
             return new MatchLimitStatusDTO(dailyMatchLimit, 0, dailyMatchLimit, 0, matchingEnabled);
         }
         long memberSeq = getMemberSeq(loginId);
-        int todayMatches = dao.countTodayMatches(memberSeq);
-        int todayTicketsUsed = dao.countTodayMatchTicketUse(memberSeq);
+        int todayMatches = dao.countTodayBlindMatches(memberSeq);
+        int todayTicketsUsed = dao.countTodayBlindTicketUse(memberSeq);
 
-        // 오늘 사용한 무료 매칭 수 = 전체 매칭 수 중 티켓 차감으로 진행한 횟수를 제외
+        // 오늘 사용한 무료 매칭 수 = 전체 블라인드 매칭 수 중 티켓 차감으로 진행한 횟수를 제외
         int freeMatchesUsed = Math.max(0, todayMatches - todayTicketsUsed);
         int remainingFree = Math.max(0, dailyMatchLimit - freeMatchesUsed);
 
@@ -137,15 +180,15 @@ public class BlindChatService {
         return new MatchLimitStatusDTO(dailyMatchLimit, todayMatches, remainingFree, ticketBalance, matchingEnabled);
     }
 
-    public void resetTodayMatchesForTest() {
-        dao.resetTodayMatchesForTest();
-    }
-
     // =========================================================
-    // 방 생성 (매칭 성공 시 BlindMatchService가 호출)
+    // 방 생성 (매칭 성공 시 BlindService가 호출)
     // =========================================================
     public BlindRoomDTO createRoom(long memberSeq1, long memberSeq2) {
         return tx.execute(status -> {
+            // 회원 1, 2의 오늘 무료 횟수 소진 여부 확인 후 이용권 차감 (트랜잭션 내)
+            consumeTicketIfNecessary(memberSeq1);
+            consumeTicketIfNecessary(memberSeq2);
+
             BlindRoomDTO room = new BlindRoomDTO();
             room.setMemberSeq1(memberSeq1);
             room.setMemberSeq2(memberSeq2);
@@ -154,6 +197,18 @@ public class BlindChatService {
             dao.insertRoom(room);       // blindChatRoomSeq 채워짐
             return room;
         });
+    }
+
+    private void consumeTicketIfNecessary(long memberSeq) {
+        int todayMatches = dao.countTodayBlindMatches(memberSeq);
+        int todayTicketsUsed = dao.countTodayBlindTicketUse(memberSeq);
+        int freeMatchesUsed = Math.max(0, todayMatches - todayTicketsUsed);
+
+        if (freeMatchesUsed >= dailyMatchLimit) {
+            if (ticketService != null) {
+                ticketService.useTicket(memberSeq, "BLIND_MATCH", "블라인드 매칭 성사 이용권 차감");
+            }
+        }
     }
 
     // =========================================================

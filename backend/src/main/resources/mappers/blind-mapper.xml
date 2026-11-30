@@ -276,51 +276,44 @@
     </update>
 
     <!-- ===================================================== -->
-    <!-- 일일 매칭 한도 및 이용권 차감 조회                        -->
+    <!-- 일일 매칭 한도 및 이용권 차감 조회 (블라인드 전용)           -->
     <!-- ===================================================== -->
 
-    <!-- 오늘 매칭 성사 횟수 (블라인드 + 이상형) -->
-    <select id="countTodayMatches" parameterType="long" resultType="int">
-        SELECT
-            (SELECT COUNT(*) FROM BLIND_MATCHING
-             WHERE (MEMBER_SEQ_1 = #{memberSeq} OR MEMBER_SEQ_2 = #{memberSeq})
-               AND TRUNC(MATCHED_AT) = TRUNC(SYSDATE))
-            +
-            (SELECT COUNT(*) FROM IDEAL_MATCHING
-             WHERE (MEMBER_SEQ_1 = #{memberSeq} OR MEMBER_SEQ_2 = #{memberSeq})
-               AND TRUNC(MATCHED_AT) = TRUNC(SYSDATE))
-        FROM DUAL
+    <!-- 오늘 블라인드 매칭 성사 횟수 (블라인드 매칭만 집계) -->
+    <select id="countTodayBlindMatches" parameterType="long" resultType="int">
+        SELECT COUNT(*)
+        FROM BLIND_MATCHING
+        WHERE (MEMBER_SEQ_1 = #{memberSeq} OR MEMBER_SEQ_2 = #{memberSeq})
+          AND TRUNC(MATCHED_AT) = TRUNC(SYSDATE)
     </select>
 
-    <!-- 오늘 추가 매칭을 위해 사용한 이용권 개수 -->
-    <select id="countTodayMatchTicketUse" parameterType="long" resultType="int">
-        SELECT COUNT(*)
+    <!-- 오늘 블라인드 매칭을 위해 사용한 구매 이용권 개수 -->
+    <select id="countTodayBlindTicketUse" parameterType="long" resultType="int">
+        SELECT NVL(SUM(-CHANGE_AMOUNT), 0)
         FROM TICKET_LEDGER
         WHERE MEMBER_SEQ = #{memberSeq}
-          AND SOURCE_TYPE = 'MATCH_USE'
+          AND SOURCE_TYPE IN ('BLIND_MATCH', 'MATCH_USE')
           AND TRUNC(CREATED_AT) = TRUNC(SYSDATE)
     </select>
 
     <!-- ===================================================== -->
-    <!-- 테스트용: 오늘 매칭 이력 및 티켓 사용 일시 초기화        -->
+    <!-- 관리자 설정 DB 영속화 (SYS_MATCHING_CONFIG 연동)          -->
     <!-- ===================================================== -->
-    <update id="resetTodayMatchesForTest">
-        UPDATE BLIND_MATCHING
-        SET MATCHED_AT = MATCHED_AT - INTERVAL '1' DAY
-        WHERE TRUNC(MATCHED_AT) = TRUNC(SYSDATE)
-    </update>
 
-    <update id="resetTodayIdealMatchesForTest">
-        UPDATE IDEAL_MATCHING
-        SET MATCHED_AT = MATCHED_AT - INTERVAL '1' DAY
-        WHERE TRUNC(MATCHED_AT) = TRUNC(SYSDATE)
-    </update>
+    <select id="selectBlindConfig" resultType="map">
+        SELECT CONFIG_KEY, CONFIG_VALUE
+        FROM SYS_MATCHING_CONFIG
+        WHERE CONFIG_KEY IN ('BLIND_TIME_LIMIT_MIN', 'BLIND_VOTE_SECONDS', 'BLIND_DAILY_FREE', 'BLIND_MATCHING_ENABLED')
+    </select>
 
-    <update id="resetTodayTicketUseForTest">
-        UPDATE TICKET_LEDGER
-        SET CREATED_AT = CREATED_AT - 1
-        WHERE SOURCE_TYPE = 'MATCH_USE'
-          AND TRUNC(CREATED_AT) = TRUNC(SYSDATE)
+    <update id="upsertConfigValue" parameterType="map">
+        MERGE INTO SYS_MATCHING_CONFIG c
+        USING (SELECT #{configKey} AS CONFIG_KEY, #{configValue} AS CONFIG_VALUE FROM DUAL) src
+        ON (c.CONFIG_KEY = src.CONFIG_KEY)
+        WHEN MATCHED THEN
+            UPDATE SET c.CONFIG_VALUE = src.CONFIG_VALUE
+        WHEN NOT MATCHED THEN
+            INSERT (CONFIG_KEY, CONFIG_VALUE) VALUES (src.CONFIG_KEY, src.CONFIG_VALUE)
     </update>
 
 </mapper>

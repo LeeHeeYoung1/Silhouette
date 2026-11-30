@@ -309,6 +309,14 @@ public class TicketService {
      */
     @Transactional
     public MemberWalletDTO useTicket(Long memberSeq, String description) {
+        return useTicket(memberSeq, "MATCH_USE", description);
+    }
+
+    /**
+     * 매칭 성사 시 또는 추가 매칭을 위해 보유 이용권 1장을 특정 SourceType으로 차감
+     */
+    @Transactional
+    public MemberWalletDTO useTicket(Long memberSeq, String sourceType, String description) {
         MemberWalletDTO wallet = lockAndReadBalances(memberSeq);
         if (wallet.getTicketBalance() <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "보유 중인 이용권이 없습니다.");
@@ -318,7 +326,7 @@ public class TicketService {
 
         TicketLedgerDTO ticketLedger = new TicketLedgerDTO();
         ticketLedger.setMemberSeq(memberSeq);
-        ticketLedger.setSourceType("MATCH_USE");
+        ticketLedger.setSourceType(sourceType != null ? sourceType : "MATCH_USE");
         ticketLedger.setChangeAmount(-1);
         ticketLedger.setBalanceAfter(nextBalance);
         ticketLedger.setDescription(description != null ? description : "매칭 추가 이용권 사용");

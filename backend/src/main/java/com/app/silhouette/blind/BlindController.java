@@ -16,6 +16,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.app.silhouette.ticket.MemberWalletDTO;
+import com.app.silhouette.ticket.TicketService;
+
 /*
  * 블라인드 매칭 / 채팅
  *  - 매칭 대기열: STOMP  /pub/match/join, /pub/match/cancel  (회원은 웹소켓 연결 시 토큰으로 확인한 값 사용)
@@ -29,14 +32,14 @@ public class BlindController {
     private final BlindService blindService;
     private final BlindChatService chatService;
     private final BlindAiService aiService;
+    private final TicketService ticketService;
 
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.app.silhouette.ticket.TicketService ticketService;
-
-    public BlindController(BlindService blindService, BlindChatService chatService, BlindAiService aiService) {
+    public BlindController(BlindService blindService, BlindChatService chatService, BlindAiService aiService,
+            TicketService ticketService) {
         this.blindService = blindService;
         this.chatService = chatService;
         this.aiService = aiService;
+        this.ticketService = ticketService;
     }
 
     // ===================== 매칭 제한 및 이용권 확인 =====================
@@ -52,15 +55,8 @@ public class BlindController {
             throw new ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "이용권 서비스를 이용할 수 없습니다.");
         }
         long memberSeq = chatService.getMemberSeq(loginId);
-        com.app.silhouette.ticket.MemberWalletDTO wallet = ticketService.useTicket(memberSeq, "매칭 1회 이용권 차감");
+        MemberWalletDTO wallet = ticketService.useTicket(memberSeq, "BLIND_MATCH", "블라인드 매칭 1회 이용권 차감");
         return ResponseEntity.ok(wallet);
-    }
-
-    // 테스트용: 오늘 매칭 카운트 즉시 초기화
-    @PostMapping("/match/reset-today")
-    public ResponseEntity<Map<String, Object>> resetTodayMatches() {
-        chatService.resetTodayMatchesForTest();
-        return ResponseEntity.ok(Map.of("message", "오늘 매칭 카운트가 0으로 초기화되었습니다."));
     }
 
     // ===================== 매칭 대기열 (STOMP) =====================
