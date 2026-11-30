@@ -82,7 +82,7 @@ public class LiveService {
 		room.setTitle(validateTitle(req.getTitle()));
 		room.setDescription(validateDescription(req.getDescription()));
 		room.setCategory(validateCategory(req.getCategory()));
-		room.setThumbnailUrl(validateThumbnail(req.getThumbnailUrl()));
+		room.setThumbnailUrl(validateThumbnail(req.getThumbnailUrl(), null));
 		List<String> tags = normalizeHashtags(req.getHashtags());
 
 		// 이전 방송이 제대로 안 끝났으면(창 닫기 등) 정리
@@ -233,7 +233,7 @@ public class LiveService {
 		room.setTitle(validateTitle(req.getTitle()));
 		room.setDescription(validateDescription(req.getDescription()));
 		room.setCategory(validateCategory(req.getCategory()));
-		room.setThumbnailUrl(validateThumbnail(req.getThumbnailUrl()));
+		room.setThumbnailUrl(validateThumbnail(req.getThumbnailUrl(), before.getThumbnailUrl()));
 		List<String> tags = normalizeHashtags(req.getHashtags());
 
 		tx.executeWithoutResult(status -> {
@@ -651,12 +651,18 @@ public class LiveService {
 	}
 
 	// 우리 버킷의 썸네일 폴더 주소만 허용
-	private String validateThumbnail(String url) {
+	// + 다른 방송이 쓰고 있는(썼던) 주소는 거부: 방송이 끝나거나 썸네일을 바꿀 때 파일을 지우므로
+	//   남의 썸네일 주소를 넣으면 그 사람의 파일이 지워질 수 있음
+	// current: 이 방송이 지금 쓰는 썸네일 (수정할 때 그대로 두는 경우 허용, 방송 시작이면 null)
+	private String validateThumbnail(String url, String current) {
 		if (url == null || url.isBlank()) {
 			return null;
 		}
-		if (!url.startsWith(thumbnailPrefix())) {
+		if (!url.startsWith(thumbnailPrefix()) || url.contains("..")) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "올바르지 않은 썸네일 주소예요.");
+		}
+		if (!url.equals(current) && dao.isThumbnailUsed(url)) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "다른 방송의 썸네일은 사용할 수 없어요. 이미지를 새로 올려주세요.");
 		}
 		return url;
 	}

@@ -149,6 +149,12 @@ public class LiveDAO {
                 Map.of("liveRoomSeq", liveRoomSeq, "memberSeq", memberSeq));
     }
 
+    // 이 썸네일 주소를 이미 쓰는 방송이 있는지 (상태 무관)
+    public boolean isThumbnailUsed(String thumbnailUrl) {
+        int cnt = mybatis.selectOne(NS + "countThumbnailUsed", thumbnailUrl);
+        return cnt > 0;
+    }
+
     // ===== 차단 =====
 
     public boolean existsMember(long memberSeq) {

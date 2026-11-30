@@ -98,6 +98,13 @@
         WHERE RN &gt; #{startRow}
     </select>
 
+    <!-- 이 썸네일 주소를 쓰는 방송 수 (다른 방송의 썸네일을 가져다 쓰는 것 방지) -->
+    <select id="countThumbnailUsed" resultType="int">
+        SELECT COUNT(*)
+        FROM LIVE_ROOM
+        WHERE THUMBNAIL_URL = #{thumbnailUrl}
+    </select>
+
     <!-- 방송 시작 -->
     <insert id="insertLiveRoom" parameterType="com.app.silhouette.live.LiveRoomDTO">
         <selectKey keyProperty="liveRoomSeq" resultType="long" order="BEFORE">

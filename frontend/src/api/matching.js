@@ -5,7 +5,13 @@ import Client from './client';
 export const startIdealMatch = () => Client.post('/matching/ideal/start');
 
 // 매칭 상태 확인 (대기 중일 때 주기적으로 호출) → status: 'WAITING' | 'MATCHED' | 'IDLE'(대기열에 없음)
+//   | 'NO_TICKET'(대기 중 매칭권이 없어져 대기 종료)
+// 매칭 신청 시 매칭권이 없으면 402
 export const getIdealMatchStatus = () => Client.get('/matching/ideal/status');
+
+// 잔여 매칭권 → { dailyLimit, dailyUsed, dailyRemaining, paidTickets }
+// 하루 무료 3회(0시 초기화) + 구매 매칭권, 매칭이 성사될 때 무료부터 차감
+export const getIdealTicket = () => Client.get('/matching/ideal/ticket');
 
 // 대기 취소
 export const cancelIdealMatch = () => Client.post('/matching/ideal/cancel');

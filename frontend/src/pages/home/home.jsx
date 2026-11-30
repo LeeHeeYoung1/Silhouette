@@ -7,6 +7,7 @@ import {
   startIdealMatch,
   getIdealMatchStatus,
   cancelIdealMatch,
+  getIdealTicket,
   getNearbyMembers
 } from '../../api/matching';
 import { getLiveList } from '../../api/live';
@@ -121,6 +122,14 @@ function Home() {
   const [waitingBlindUsers, setWaitingBlindUsers] = useState(1004);
   const [isIdealMatching, setIsIdealMatching] = useState(false);
   const [waitingIdealUsers, setWaitingIdealUsers] = useState(556);
+
+  // 이상형 매칭 잔여 매칭권 { dailyLimit, dailyUsed, dailyRemaining, paidTickets }
+  const [idealTicket, setIdealTicket] = useState(null);
+  const loadIdealTicket = useCallback(() => {
+    getIdealTicket()
+      .then(({ data }) => setIdealTicket(data))
+      .catch(() => setIdealTicket(null));
+  }, []);
 
   // 주소지 기반 추천 목록
   const [locationProfiles, setLocationProfiles] = useState([]);
@@ -239,19 +248,8 @@ function Home() {
             imagePath = friend.profile_image || friend.profileImage;
           }
 
-          // 이미지 경로가 아직 없으면 회원 프로필 API 조회 시도
-          if (!imagePath) {
-            try {
-              const res = await Client.get(`/api/profile/member/${seq}`);
-              const imgs = res.data?.images;
-              if (imgs && imgs.length > 0) {
-                const sorted = [...imgs].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
-                imagePath = sorted[0]?.fileUrl || sorted[0]?.file_url;
-              }
-            } catch {
-              // 권한 제한(비친구 403 등) 시 조용히 넘어감
-            }
-          }
+          // 사진이 없으면(심사 통과 사진 없음) 기본 이미지로 표시
+          // ※ 회원 프로필 API로 다시 찾지 않음: 심사 전·반려 사진이 섞여 나올 수 있음
 
           if (!imagePath) {
             return [seq, null];
@@ -336,6 +334,23 @@ function Home() {
   // 블라인드 매칭 대기 중인지 확인
   const isBlindWaitingRef = useRef(false);
 
+  // 메인 화면 진입 시 잔여 매칭권 조회
+  useEffect(() => {
+    if (!token) return;
+    loadIdealTicket();
+  }, [token, loadIdealTicket]);
+
+  // 매칭권이 없을 때 안내 + 구매 페이지 이동
+  const askBuyTicket = useCallback(
+    (message) => {
+      loadIdealTicket();
+      if (window.confirm(`${message}\n\n매칭권 구매 페이지로 이동할까요?`)) {
+        navi('/ticket');
+      }
+    },
+    [loadIdealTicket, navi]
+  );
+
   // 이상형 매칭 성공
   const handleIdealMatched = useCallback(
     (result) => {
@@ -364,6 +379,14 @@ function Home() {
           ? data
           : data?.message || '매칭 신청 중 오류가 발생했어요.';
       toast.error(message);
+
+      // 402: 오늘 무료 횟수와 구매 매칭권을 모두 사용함
+      if (error.response?.status === 402) {
+        askBuyTicket(message);
+        return;
+      }
+      alert(message);
+
     }
   };
 
@@ -503,12 +526,20 @@ function Home() {
           stopped = true;
           clearInterval(timer);
           handleIdealMatched(data);
+        } else if (data.status === 'NO_TICKET') {
+          stopped = true;
+          clearInterval(timer);
+          isIdealWaitingRef.current = false;
+          setIsIdealMatching(false);
+          askBuyTicket('매칭권이 없어 매칭 대기가 종료됐어요.');
         } else if (data.status === 'IDLE') {
           stopped = true;
           clearInterval(timer);
           isIdealWaitingRef.current = false;
           setIsIdealMatching(false);
           toast.warning('연결이 오래 끊겨 매칭 대기가 취소됐어요. 다시 신청해 주세요.');
+          loadIdealTicket();
+          alert('매칭 대기가 종료됐어요. 잔여 매칭권을 확인하고 다시 신청해 주세요.');
         }
       } catch {
         // 일시적인 오류는 다음 주기에 다시 확인
@@ -519,7 +550,7 @@ function Home() {
       stopped = true;
       clearInterval(timer);
     };
-  }, [isIdealMatching, handleIdealMatched]);
+  }, [isIdealMatching, handleIdealMatched, askBuyTicket, loadIdealTicket]);
 
   // 대기 중에 창을 닫거나 새로고침하면 대기 취소
   useEffect(() => {
@@ -806,6 +837,23 @@ function Home() {
               <MatchLoaderButton label="BLIND MATCHING" variant="blind" onClick={handleBlindMatching} />
               <MatchLoaderButton label="IDEAL MATCHING" variant="ideal" onClick={handleIdealStart} />
             </div>
+
+            {/* 이상형 매칭 잔여 매칭권 (하루 무료 + 구매 매칭권) */}
+            {idealTicket && (
+              <div className={styles.ticketBar}>
+                <span className={styles.ticketBarTitle}>💗 이상형 매칭권</span>
+                <span className={styles.ticketChip}>
+                  오늘 무료 <strong>{idealTicket.dailyRemaining}</strong> / {idealTicket.dailyLimit}회
+                </span>
+                <span className={styles.ticketChip}>
+                  구매 매칭권 <strong>{idealTicket.paidTickets}</strong>장
+                </span>
+                <span className={styles.ticketHint}>매칭이 성사될 때 무료 횟수부터 차감돼요 · 매일 0시 초기화</span>
+                <button type="button" className={styles.ticketBuyBtn} onClick={() => navi('/ticket')}>
+                  매칭권 구매
+                </button>
+              </div>
+            )}
           </section>
 
           {/* 3. 내 주변 가까운 매칭 (물 흐르듯 연속 롤링 마퀴) */}
