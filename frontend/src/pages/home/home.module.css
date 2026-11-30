@@ -1763,15 +1763,15 @@
 }
 
 /* 9조각: 가운데가 크고 양옆으로 갈수록 작아짐 (--w = 문구 길이, JS에서 자동 계산) */
-.mlText:nth-child(1) { clip-path: polygon(0% 0%, 11.11% 0%, 11.11% 100%, 0% 100%);         font-size: calc(var(--main-size) / 20); margin-left: calc(var(--w) * -0.4682); opacity: 0.6; }
-.mlText:nth-child(2) { clip-path: polygon(11.11% 0%, 22.22% 0%, 22.22% 100%, 11.11% 100%); font-size: calc(var(--main-size) / 16); margin-left: calc(var(--w) * -0.219);  opacity: 0.7; }
-.mlText:nth-child(3) { clip-path: polygon(22.22% 0%, 33.33% 0%, 33.33% 100%, 22.22% 100%); font-size: calc(var(--main-size) / 13); margin-left: calc(var(--w) * -0.0738); opacity: 0.8; }
-.mlText:nth-child(4) { clip-path: polygon(33.33% 0%, 44.44% 0%, 44.44% 100%, 33.33% 100%); font-size: calc(var(--main-size) / 11); margin-left: calc(var(--w) * -0.0112); opacity: 0.9; }
+.mlText:nth-child(1) { clip-path: polygon(0% 0%, 11.11% 0%, 11.11% 100%, 0% 100%);         font-size: calc(var(--main-size) / 20); margin-left: calc(var(--w) * -0.4682); opacity: 0.75; }
+.mlText:nth-child(2) { clip-path: polygon(11.11% 0%, 22.22% 0%, 22.22% 100%, 11.11% 100%); font-size: calc(var(--main-size) / 16); margin-left: calc(var(--w) * -0.219);  opacity: 0.82; }
+.mlText:nth-child(3) { clip-path: polygon(22.22% 0%, 33.33% 0%, 33.33% 100%, 22.22% 100%); font-size: calc(var(--main-size) / 13); margin-left: calc(var(--w) * -0.0738); opacity: 0.88; }
+.mlText:nth-child(4) { clip-path: polygon(33.33% 0%, 44.44% 0%, 44.44% 100%, 33.33% 100%); font-size: calc(var(--main-size) / 11); margin-left: calc(var(--w) * -0.0112); opacity: 0.95; }
 .mlText:nth-child(5) { clip-path: polygon(44.44% 0%, 55.55% 0%, 55.55% 100%, 44.44% 100%); font-size: calc(var(--main-size) / 10); margin-left: 0;                          opacity: 1; }
-.mlText:nth-child(6) { clip-path: polygon(55.55% 0%, 66.66% 0%, 66.66% 100%, 55.55% 100%); font-size: calc(var(--main-size) / 11); margin-left: calc(var(--w) * 0.0112);  opacity: 0.9; }
-.mlText:nth-child(7) { clip-path: polygon(66.66% 0%, 77.77% 0%, 77.77% 100%, 66.66% 100%); font-size: calc(var(--main-size) / 13); margin-left: calc(var(--w) * 0.0738);  opacity: 0.8; }
-.mlText:nth-child(8) { clip-path: polygon(77.77% 0%, 88.88% 0%, 88.88% 100%, 77.77% 100%); font-size: calc(var(--main-size) / 16); margin-left: calc(var(--w) * 0.219);   opacity: 0.7; }
-.mlText:nth-child(9) { clip-path: polygon(88.88% 0%, 100% 0%, 100% 100%, 88.88% 100%);     font-size: calc(var(--main-size) / 20); margin-left: calc(var(--w) * 0.4682);  opacity: 0.6; }
+.mlText:nth-child(6) { clip-path: polygon(55.55% 0%, 66.66% 0%, 66.66% 100%, 55.55% 100%); font-size: calc(var(--main-size) / 11); margin-left: calc(var(--w) * 0.0112);  opacity: 0.95; }
+.mlText:nth-child(7) { clip-path: polygon(66.66% 0%, 77.77% 0%, 77.77% 100%, 66.66% 100%); font-size: calc(var(--main-size) / 13); margin-left: calc(var(--w) * 0.0738);  opacity: 0.88; }
+.mlText:nth-child(8) { clip-path: polygon(77.77% 0%, 88.88% 0%, 88.88% 100%, 77.77% 100%); font-size: calc(var(--main-size) / 16); margin-left: calc(var(--w) * 0.219);   opacity: 0.82; }
+.mlText:nth-child(9) { clip-path: polygon(88.88% 0%, 100% 0%, 100% 100%, 88.88% 100%);     font-size: calc(var(--main-size) / 20); margin-left: calc(var(--w) * 0.4682);  opacity: 0.75; }
 
 .mlSpan {
   display: inline-flex;
@@ -1779,9 +1779,7 @@
   justify-content: center;
   will-change: transform;
   transform-style: preserve-3d;
-  animation:
-    mlScroll 3.6s cubic-bezier(0.12, 0.65, 0.35, 1) infinite,
-    mlShadow 3.6s cubic-bezier(0.12, 0.65, 0.35, 1) infinite;
+  animation: mlScroll 2.5s linear infinite;
 }
 
 /* BLIND / IDEAL 중앙 3D 입체 팝 강조 (글자별 dnilb / laedi 순서 순차 확대) */
@@ -1795,8 +1793,8 @@
   display: inline-block;
   will-change: transform, filter, text-shadow;
   transform-style: preserve-3d;
-  animation: mlCharPop 3.6s cubic-bezier(0.2, 0.75, 0.35, 1) infinite;
-  animation-delay: calc(var(--char-rev) * 0.12s);
+  animation: mlCharPop 2.5s linear infinite;
+  animation-delay: calc(var(--char-rev) * 0.08s);
 }
 
 @keyframes mlCharPop {
@@ -1833,7 +1831,7 @@
   letter-spacing: 0.02em;
 }
 
-/* 조각별 명암 그라데이션 */
+/* 조각별 명암 (연속 루프 시에도 모든 글자가 선명하게 보이도록 유지) */
 .mlText:nth-child(1) .mlSpan,
 .mlText:nth-child(2) .mlSpan,
 .mlText:nth-child(3) .mlSpan,
@@ -1842,20 +1840,8 @@
 .mlText:nth-child(7) .mlSpan,
 .mlText:nth-child(8) .mlSpan,
 .mlText:nth-child(9) .mlSpan {
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--text-color);
 }
-
-.mlText:nth-child(1) .mlSpan { background-image: linear-gradient(to right, var(--text-color) 4%,  var(--shadow-color) 7%); }
-.mlText:nth-child(2) .mlSpan { background-image: linear-gradient(to right, var(--text-color) 9%,  var(--shadow-color) 13%); }
-.mlText:nth-child(3) .mlSpan { background-image: linear-gradient(to right, var(--text-color) 15%, var(--shadow-color) 18%); }
-.mlText:nth-child(4) .mlSpan { background-image: linear-gradient(to right, var(--text-color) 20%, var(--shadow-color) 23%); }
-.mlText:nth-child(6) .mlSpan { background-image: linear-gradient(to right, var(--shadow-color) 29%, var(--text-color) 32%); }
-.mlText:nth-child(7) .mlSpan { background-image: linear-gradient(to right, var(--shadow-color) 34%, var(--text-color) 37%); }
-.mlText:nth-child(8) .mlSpan { background-image: linear-gradient(to right, var(--shadow-color) 39%, var(--text-color) 42%); }
-.mlText:nth-child(9) .mlSpan { background-image: linear-gradient(to right, var(--shadow-color) 45%, var(--text-color) 48%); }
 
 /* 아래 막대 */
 .mlLine {
@@ -1887,7 +1873,7 @@
   border-radius: 0.05em;
   background-color: var(--text-color);
   transform: translateX(-90%);
-  animation: mlWobble 3.6s cubic-bezier(0.5, 0.8, 0.5, 0.2) infinite;
+  animation: mlWobble 2.5s cubic-bezier(0.5, 0.8, 0.5, 0.2) infinite;
 }
 
 @keyframes mlWobble {
@@ -1899,11 +1885,6 @@
 @keyframes mlScroll {
   0%   { transform: translateX(-100%); }
   100% { transform: translateX(100%); }
-}
-
-@keyframes mlShadow {
-  0%   { background-position: -98% 0; }
-  100% { background-position: 102% 0; }
 }
 
 @media (max-width: 480px) {

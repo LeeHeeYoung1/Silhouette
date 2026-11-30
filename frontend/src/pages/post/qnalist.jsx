@@ -113,11 +113,11 @@ function QnaList() {
                 <table className={styles.table}>
                     <thead>
                         <tr>
-                            <th style={{ width: 70 }}>번호</th>
-                            <th style={{ width: 100 }}>상태</th>
+                            <th style={{ width: '80px', textAlign: 'center' }}>번호</th>
+                            <th style={{ width: '100px' }}>상태</th>
                             <th>제목</th>
-                            <th style={{ width: 130 }}>작성자</th>
-                            <th style={{ width: 140 }}>등록일</th>
+                            <th style={{ width: '130px' }}>작성자</th>
+                            <th style={{ width: '140px' }}>등록일</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -134,8 +134,8 @@ function QnaList() {
                         )}
                         {!loading && !error && list.map((q, index) => (
                             <tr key={q.qnaSeq} className={styles.row} onClick={() => navigate(`/post/qna/${q.qnaSeq}`)}>
-                                <td className={styles.center}>{displayNo(index)}</td>
-                                <td className={styles.center}>
+                                <td style={{ textAlign: 'center' }}>{displayNo(index)}</td>
+                                <td>
                                     {q.answerStatus === 'DONE'
                                         ? <span className={styles.statusDone}>답변완료</span>
                                         : <span className={styles.statusWait}>답변대기</span>}

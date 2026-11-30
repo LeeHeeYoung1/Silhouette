@@ -14,15 +14,18 @@ import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.app.silhouette.blind.BlindService;
+
 // 이상형 매칭: 대기 중 상태 확인 때 재탐색 + 대기 시간 전달 (DB 없이 가짜로 대체)
 class IdealMatchingServiceTest {
-    IdealMatchingDAO dao; IdealMatchingService service; IdealTicketService tickets; TransactionTemplate tx;
+    IdealMatchingDAO dao; IdealMatchingService service; IdealTicketService tickets; TransactionTemplate tx; BlindService blind;
 
     @BeforeEach void setUp() {
         dao = mock(IdealMatchingDAO.class);
         tickets = mock(IdealTicketService.class);
         tx = mock(TransactionTemplate.class);
-        service = new IdealMatchingService(dao, tx, tickets);
+        blind = mock(BlindService.class);
+        service = new IdealMatchingService(dao, tx, tickets, blind);
         when(tickets.summary(anyInt())).thenReturn(new IdealTicketDTO(3, 0, 0));   // 기본: 무료 3회 남음
         when(dao.selectMemberSeqByLoginId("a")).thenReturn(1);
         when(dao.countProfile(1)).thenReturn(1);
@@ -172,5 +175,24 @@ class IdealMatchingServiceTest {
 
         assertEquals("MATCHED", service.status("a").getStatus());
         verify(tx, times(2)).execute(any());
+    }
+
+    // ----- 블라인드 매칭과 동시 진행 막기 -----
+
+    @Test void startWhileBlindWaitingIsRejected() {
+        when(dao.selectQueueStatus(1)).thenReturn(null);
+        when(blind.isWaiting(1)).thenReturn(true);
+        ResponseStatusException e = assertThrows(ResponseStatusException.class, () -> service.start("a"));
+        assertEquals(HttpStatus.CONFLICT, e.getStatusCode());
+        verify(dao, never()).insertQueue(anyInt());
+    }
+
+    @Test void blindJoinedRightAfterRegisterUndoesIdealQueue() {
+        when(dao.selectQueueStatus(1)).thenReturn(null);
+        when(blind.isWaiting(1)).thenReturn(false, true);   // 등록 직후 블라인드 대기에 들어감
+        ResponseStatusException e = assertThrows(ResponseStatusException.class, () -> service.start("a"));
+        assertEquals(HttpStatus.CONFLICT, e.getStatusCode());
+        verify(dao).insertQueue(1);
+        verify(dao).deleteWaitingQueue(1);
     }
 }

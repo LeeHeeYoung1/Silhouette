@@ -314,7 +314,7 @@ function PageHeader({ icon, title, desc, children }) {
         <div className={cx('page-header')}>
             <div>
                 <h1 className={cx('page-title')}>
-                    <i className={cx('fa-solid', icon, 'page-title-icon')}></i> {title}
+                    <span className={cx('page-title-icon')}><i className={cx('fa-solid', icon)}></i></span> {title}
                 </h1>
                 <p className={cx('page-subdesc')}>{desc}</p>
             </div>
@@ -502,7 +502,7 @@ function MyPage({ initialView }) {
     const [photoPreview, setPhotoPreview] = useState(null);   // 업로드하는 동안 미리보기
     const [uploading, setUploading] = useState(false);
     const fileInputRef = useRef(null);
-    const avatarSrc = useAuthImage(member?.profileImageUrl, photoVersion);
+    const avatarSrc = useAuthImage(member?.profileImageUrl ?? member?.profile_image_url, photoVersion);
     const photoSrc = photoPreview || avatarSrc;
 
     // 기본 정보 수정
@@ -610,13 +610,14 @@ function MyPage({ initialView }) {
 
     /* ===================== 기본 정보 수정 ===================== */
     const startEdit = () => {
+        if (!member) return;
         setEditForm({
-            nickname: member.nickname || '',
-            phone: member.phone || '',
-            email: member.email || '',
-            zipcode: member.zipcode || '',
-            address1: member.address1 || '',
-            address2: member.address2 === NO_DETAIL ? '' : member.address2 || '',
+            nickname: member.nickname ?? '',
+            phone: member.phone ?? '',
+            email: member.email ?? '',
+            zipcode: member.zipcode ?? '',
+            address1: member.address1 ?? '',
+            address2: member.address2 === NO_DETAIL ? '' : (member.address2 ?? ''),
         });
         setNickChecked(true);
         setNickMessage('');
@@ -632,14 +633,14 @@ function MyPage({ initialView }) {
     const handleEditChange = (e) => {
         const { name, value } = e.target;
         if (name === 'phone') {
-            setEditForm((prev) => ({ ...prev, phone: formatPhone(value) }));
+            setEditForm((prev) => ({ ...(prev || {}), phone: formatPhone(value) }));
             return;
         }
         if (name === 'nickname') {
-            setNickChecked(value.trim() === member.nickname);
+            setNickChecked(value.trim() === (member?.nickname ?? ''));
             setNickMessage('');
         }
-        setEditForm((prev) => ({ ...prev, [name]: value }));
+        setEditForm((prev) => ({ ...(prev || {}), [name]: value }));
     };
 
     const handleCheckNickname = async () => {
@@ -706,30 +707,52 @@ function MyPage({ initialView }) {
 
     const handleSave = async () => {
         const f = editForm;
-        if (!REGEX_NICKNAME.test(f.nickname.trim())) return alert('닉네임은 영문, 숫자, 한글로 2~20자리 입력해 주세요.');
-        if (f.nickname.toLowerCase().includes('admin') || f.nickname.includes('관리자')) {
+        if (!f) return;
+        const nextNickname = (f.nickname ?? '').trim();
+        const nextPhone = (f.phone ?? '').trim();
+        const nextEmail = (f.email ?? '').trim();
+        const nextZipcode = (f.zipcode ?? '').trim();
+        const nextAddress1 = (f.address1 ?? '').trim();
+        const nextAddress2 = (f.address2 ?? '').trim();
+
+        if (!REGEX_NICKNAME.test(nextNickname)) return alert('닉네임은 영문, 숫자, 한글로 2~20자리 입력해 주세요.');
+        if (nextNickname.toLowerCase().includes('admin') || nextNickname.includes('관리자')) {
             return alert("닉네임에 'admin' 또는 '관리자'는 포함할 수 없습니다.");
         }
         if (!nickChecked) return alert('닉네임 중복 확인을 해 주세요.');
-        if (!REGEX_PHONE.test(f.phone)) return alert('핸드폰 번호를 010-XXXX-XXXX 양식으로 입력해 주세요.');
-        if (!REGEX_EMAIL.test(f.email.trim())) return alert('올바른 이메일 양식을 입력해 주세요.');
-        if (!f.zipcode || !f.address1) return alert('주소 검색을 통해 주소를 입력해 주세요.');
+        if (!REGEX_PHONE.test(nextPhone)) return alert('핸드폰 번호를 010-XXXX-XXXX 양식으로 입력해 주세요.');
+        if (!REGEX_EMAIL.test(nextEmail)) return alert('올바른 이메일 양식을 입력해 주세요.');
+        if (!nextZipcode || !nextAddress1) return alert('주소 검색을 통해 주소를 입력해 주세요.');
         if (saving) return;
 
         setSaving(true);
         try {
-            const res = await Client.put('/api/mypage/me', {
-                nickname: f.nickname.trim(),
-                phone: f.phone,
-                email: f.email.trim(),
-                zipcode: f.zipcode,
-                address1: f.address1,
-                address2: f.address2.trim(),
-            });
-            setMember(res.data);
+            const payload = {
+                nickname: nextNickname,
+                phone: nextPhone,
+                email: nextEmail,
+                zipcode: nextZipcode,
+                address1: nextAddress1,
+                address2: nextAddress2,
+            };
+            const res = await Client.put('/api/mypage/me', payload);
+            // 서버 응답이 비어있거나 일부 필드가 누락되어도 즉시 화면에 반영되도록 병합 + 재조회 보장
+            if (res?.data && typeof res.data === 'object' && (res.data.nickname || res.data.loginId || res.data.login_id)) {
+                setMember((prev) => ({ ...(prev || {}), ...res.data }));
+            } else {
+                setMember((prev) => ({
+                    ...(prev || {}),
+                    ...payload,
+                    address2: nextAddress2 || NO_DETAIL,
+                }));
+                await loadMember().catch(() => {});
+            }
             setEditing(false);
             setEditForm(null);
+            setNickMessage('');
             loadMyProfile();   // 온보딩 화면의 닉네임도 맞추기
+            window.dispatchEvent(new Event('silhouette-profile-updated'));
+            window.dispatchEvent(new Event('profileUpdated'));
             showToast('기본 정보가 수정되었습니다.');
         } catch (err) {
             console.error(err);
@@ -1165,7 +1188,7 @@ function MyPage({ initialView }) {
         );
     }
 
-    const age = calcAge(member.birthDate);
+    const age = calcAge(member.birthDate ?? member.birth_date);
     const region = regionOf(member.address1);
     const pBasic = myProfile?.basic ?? {};
     const pData = myProfile?.profile ?? null;
@@ -1215,7 +1238,7 @@ function MyPage({ initialView }) {
                             <div className={cx('side-asset-item')} onClick={() => switchView('payment')} style={{ cursor: 'pointer' }} title="결제 내역 보기">
                                 <span className={cx('side-asset-label')}>보유 마일리지</span>
                                 <span className={cx('side-asset-val')} style={{ color: '#f472b6' }}>
-                                    {wallet ? `${wallet.mileageBalance.toLocaleString()}P` : '-'}
+                                    {wallet ? `${Number(wallet.mileageBalance ?? 0).toLocaleString()}P` : '-'}
                                 </span>
                             </div>
                         </div>
@@ -1248,15 +1271,15 @@ function MyPage({ initialView }) {
                                     : '회원가입 때 등록한 기본 정보입니다.'}
                             >
                                 {editing ? (
-                                    <>
-                                        <button className={cx('btn-secondary')} style={{ padding: '10px 18px' }} onClick={cancelEdit}>취소</button>
-                                        <button className={cx('btn-primary-gradient')} style={{ padding: '10px 22px' }} onClick={handleSave} disabled={saving}>
+                                    <div key="basic-editing-btns" style={{ display: 'flex', gap: 8 }}>
+                                        <button type="button" className={cx('btn-secondary')} style={{ padding: '10px 18px' }} onClick={cancelEdit}>취소</button>
+                                        <button type="button" className={cx('btn-primary-gradient')} style={{ padding: '10px 22px' }} onClick={handleSave} disabled={saving}>
                                             {saving ? '저장 중...' : '저장하기'}
                                         </button>
-                                    </>
+                                    </div>
                                 ) : (
-                                    <button className={cx('btn-secondary')} style={{ padding: '10px 18px' }} onClick={startEdit}>
-                                        <i className={cx('fa-solid', 'fa-pen')}></i> 수정
+                                    <button key="basic-view-btn" type="button" className={cx('btn-secondary')} style={{ padding: '10px 18px' }} onClick={startEdit}>
+                                        <span><i className={cx('fa-solid', 'fa-pen')}></i></span> 수정
                                     </button>
                                 )}
                             </PageHeader>
@@ -1267,19 +1290,19 @@ function MyPage({ initialView }) {
                                         <i className={cx('fa-solid', 'fa-circle-user')}></i> 회원 정보
                                     </div>
                                     <span style={{ fontSize: '0.8rem', color: 'var(--text-dim)' }}>
-                                        가입 일자: {dash(toDateText(member.createdAt))}
+                                        가입 일자: {dash(toDateText(member.createdAt ?? member.created_at))}
                                     </span>
                                 </div>
 
-                                {!editing ? (
-                                    <div className={cx('info-table', 'info-table-single')}>
-                                        <InfoCell label="아이디" value={dash(member.loginId)} />
+                                {!editing || !editForm ? (
+                                    <div key="basic-view-table" className={cx('info-table', 'info-table-single')}>
+                                        <InfoCell label="아이디" value={dash(member.loginId ?? member.login_id)} />
                                         <InfoCell label="이름" value={dash(member.name)} />
                                         <InfoCell label="닉네임" value={dash(member.nickname)} />
                                         <InfoCell label="성별" value={genderLabel(member.gender)} />
                                         <InfoCell
                                             label="생년월일 / 나이"
-                                            value={`${dash(toDateText(member.birthDate))}${age !== null ? ` (만 ${age}세)` : ''}`}
+                                            value={`${dash(toDateText(member.birthDate ?? member.birth_date))}${age !== null ? ` (만 ${age}세)` : ''}`}
                                         />
                                         <InfoCell label="휴대전화 번호" value={dash(member.phone)} />
                                         <InfoCell label="이메일 주소" value={dash(member.email)} />
@@ -1292,20 +1315,20 @@ function MyPage({ initialView }) {
                                         />
                                     </div>
                                 ) : (
-                                    <div className={cx('form-grid-web')}>
+                                    <div key="basic-edit-form" className={cx('form-grid-web')}>
                                         <div className={cx('form-group-web')}>
                                             <label className={cx('web-label')}>아이디 (변경 불가)</label>
-                                            <input type="text" className={cx('web-input')} value={member.loginId} disabled />
+                                            <input type="text" className={cx('web-input')} value={member.loginId ?? member.login_id ?? ''} disabled readOnly />
                                         </div>
                                         <div className={cx('form-group-web')}>
                                             <label className={cx('web-label')}>이름 (변경 불가)</label>
-                                            <input type="text" className={cx('web-input')} value={member.name} disabled />
+                                            <input type="text" className={cx('web-input')} value={member.name ?? ''} disabled readOnly />
                                         </div>
 
                                         <div className={cx('form-group-web', 'full')}>
                                             <label className={cx('web-label')}>닉네임</label>
                                             <div className={cx('input-row')}>
-                                                <input type="text" name="nickname" className={cx('web-input')} value={editForm.nickname}
+                                                <input type="text" name="nickname" className={cx('web-input')} value={editForm.nickname ?? ''}
                                                     onChange={handleEditChange} maxLength={20} placeholder="영문, 숫자, 한글 2~20자" />
                                                 <button type="button" className={cx('btn-secondary')} onClick={handleCheckNickname}>중복확인</button>
                                             </div>
@@ -1316,25 +1339,25 @@ function MyPage({ initialView }) {
 
                                         <div className={cx('form-group-web')}>
                                             <label className={cx('web-label')}>휴대전화 번호</label>
-                                            <input type="tel" name="phone" className={cx('web-input')} value={editForm.phone}
+                                            <input type="tel" name="phone" className={cx('web-input')} value={editForm.phone ?? ''}
                                                 onChange={handleEditChange} maxLength={13} placeholder="010-1234-5678" />
                                         </div>
                                         <div className={cx('form-group-web')}>
                                             <label className={cx('web-label')}>이메일 주소</label>
-                                            <input type="email" name="email" className={cx('web-input')} value={editForm.email}
+                                            <input type="email" name="email" className={cx('web-input')} value={editForm.email ?? ''}
                                                 onChange={handleEditChange} placeholder="example@silhouette.com" />
                                         </div>
 
                                         <div className={cx('form-group-web', 'full')}>
                                             <label className={cx('web-label')}>주소</label>
                                             <div className={cx('input-row')}>
-                                                <input type="text" className={cx('web-input')} style={{ maxWidth: 130 }} value={editForm.zipcode}
+                                                <input type="text" className={cx('web-input')} style={{ maxWidth: 130 }} value={editForm.zipcode ?? ''}
                                                     placeholder="우편번호" onClick={handleOpenPostcode} readOnly />
-                                                <input type="text" className={cx('web-input')} value={editForm.address1}
+                                                <input type="text" className={cx('web-input')} value={editForm.address1 ?? ''}
                                                     placeholder="주소 검색을 눌러 주세요" onClick={handleOpenPostcode} readOnly />
                                                 <button type="button" className={cx('btn-secondary')} onClick={handleOpenPostcode}>🔍 주소 검색</button>
                                             </div>
-                                            <input id="mp-address2" type="text" name="address2" className={cx('web-input')} value={editForm.address2}
+                                            <input id="mp-address2" type="text" name="address2" className={cx('web-input')} value={editForm.address2 ?? ''}
                                                 onChange={handleEditChange} placeholder="상세주소를 입력해 주세요" />
                                         </div>
                                     </div>
@@ -1348,8 +1371,8 @@ function MyPage({ initialView }) {
                         <div className={cx('view-section', 'active')}>
                             <PageHeader icon="fa-user-pen" title="내 정보 (온보딩)" desc="온보딩에서 등록한 프로필 사진과 나의 정보입니다.">
                                 {pData && pEditing !== 'onboarding' && (
-                                    <button className={cx('btn-secondary')} style={{ padding: '10px 18px' }} onClick={() => startProfileEdit('onboarding')}>
-                                        <i className={cx('fa-solid', 'fa-pen')}></i> 수정
+                                    <button key="ob-edit-btn" type="button" className={cx('btn-secondary')} style={{ padding: '10px 18px' }} onClick={() => startProfileEdit('onboarding')}>
+                                        <span><i className={cx('fa-solid', 'fa-pen')}></i></span> 수정
                                     </button>
                                 )}
                             </PageHeader>
@@ -1514,8 +1537,8 @@ function MyPage({ initialView }) {
                         <div className={cx('view-section', 'active')}>
                             <PageHeader icon="fa-heart-circle-check" title="이상형 (온보딩)" desc="입력한 이상형은 매칭과 오늘의 추천에 반영됩니다.">
                                 {pData && pEditing !== 'ideal' && (
-                                    <button className={cx('btn-secondary')} style={{ padding: '10px 18px' }} onClick={() => startProfileEdit('ideal')}>
-                                        <i className={cx('fa-solid', 'fa-pen')}></i> {pIdeal ? '수정' : '이상형 입력'}
+                                    <button key="ideal-edit-btn" type="button" className={cx('btn-secondary')} style={{ padding: '10px 18px' }} onClick={() => startProfileEdit('ideal')}>
+                                        <span><i className={cx('fa-solid', 'fa-pen')}></i></span> {pIdeal ? '수정' : '이상형 입력'}
                                     </button>
                                 )}
                             </PageHeader>

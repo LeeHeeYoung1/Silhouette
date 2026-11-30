@@ -298,17 +298,18 @@
 /* ==========================================================================
    BUMBLE STYLE POSTWRITE OVERRIDES
    ========================================================================== */
-.writeCard { border: 0; box-shadow: none; border-radius: 32px; }
+.writeCard { border: 1px solid rgba(46, 35, 41, 0.32); box-shadow: none; border-radius: 32px; }
+.writeCardHeader { border-bottom: 1px solid rgba(46, 35, 41, 0.28); }
 .writeCardHeader h2 { color: var(--ink); font-weight: 900; }
-.selectBox, .writeInput, .writeTextarea { color: var(--ink); border-radius: 18px; }
+.selectBox, .writeInput, .writeTextarea { color: var(--ink); border: 1px solid rgba(46, 35, 41, 0.32); border-radius: 18px; }
 .writeInput:focus, .writeTextarea:focus { border-color: var(--honey); box-shadow: 0 0 0 2px var(--honey); }
-.writeBtn { background: var(--ink); color: var(--cream); border-radius: 9999px; box-shadow: none; font-weight: 800; }
-.writeBtn:hover { background: var(--honey); color: var(--ink); opacity: 1; }
-.cancelBtn { background: #ffffff; border: 0; border-radius: 9999px; color: var(--ink); font-weight: 800; }
-.cancelBtn:hover { background: var(--sand-hover); color: var(--ink); }
+.writeBtn { background: var(--ink); color: var(--cream); border: 1px solid var(--ink); border-radius: 9999px; box-shadow: none; font-weight: 800; }
+.writeBtn:hover { background: var(--honey); color: var(--ink); border-color: var(--ink); opacity: 1; }
+.cancelBtn { background: #ffffff; border: 1px solid rgba(46, 35, 41, 0.32); border-radius: 9999px; color: var(--ink); font-weight: 800; }
+.cancelBtn:hover { background: var(--sand-hover); color: var(--ink); border-color: var(--ink); }
 .uploadZone {
     background: #ffffff;
-    border: 2px dashed #d9cfb5;
+    border: 1.5px dashed rgba(46, 35, 41, 0.38);
     border-radius: 22px;
 }
 .uploadZone:hover:not(:disabled) {
@@ -317,5 +318,5 @@
     box-shadow: none;
 }
 .uploadMain { color: var(--ink); }
-.fileItem { border-radius: 16px; }
+.fileItem { border-radius: 16px; border: 1px solid rgba(46, 35, 41, 0.28); }
 .fileIconBox { background: var(--honey); color: var(--ink); }
