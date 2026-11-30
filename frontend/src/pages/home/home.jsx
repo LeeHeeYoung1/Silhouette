@@ -385,8 +385,6 @@ function Home() {
         askBuyTicket(message);
         return;
       }
-      alert(message);
-
     }
   };
 
@@ -405,89 +403,49 @@ function Home() {
     }
   };
 
-  // 매칭 시작 전 일일 제한 및 이용권 확인
-  const initiateMatchingWithLimitCheck = async (target) => {
+  // 블라인드 매칭 시작 (서버 상태 확인 & 점검/이용권 체크 후 신청, 이용권은 매칭 성사 시 서버에서 차감)
+  const handleBlindStart = async () => {
     if (!token) {
       toast.warning('로그인이 필요한 서비스입니다.');
       navi('/login');
       return;
     }
 
-    if (target === 'BLIND' && isIdealMatching) {
+    if (isIdealMatching) {
       toast.warning('이미 이상형 매칭 대기열에 참가 중입니다. 먼저 매칭을 취소해 주세요.');
       return;
     }
-    if (target === 'IDEAL' && isBlindMatching) {
-      toast.warning('이미 블라인드 매칭 대기열에 참가 중입니다. 먼저 매칭을 취소해 주세요.');
-      return;
-    }
-    if (target === 'BLIND' && isBlindMatching) return;
-    if (target === 'IDEAL' && isIdealMatching) return;
+    if (isBlindMatching) return;
 
     try {
       const res = await Client.get('/api/blind/match/status');
       const { dailyMatchLimit, todayMatchCount, ticketBalance, hasTicket, canMatchFree, matchingEnabled } = res.data;
 
       // 블라인드 매칭 시스템 긴급 점검 상태 체크
-      if (target === 'BLIND' && matchingEnabled === false) {
+      if (matchingEnabled === false) {
         toast.error('현재 블라인드 매칭 시스템 긴급 점검 중입니다.\n잠시 후 다시 시도해 주세요.');
         return;
       }
 
-      if (canMatchFree) {
-        if (target === 'BLIND') {
-          executeBlindMatch();
-        } else {
-          executeIdealMatch();
+      // 무료 매칭이 남아있거나 보유 이용권이 있는 경우에만 매칭 시작
+      if (canMatchFree || (hasTicket && ticketBalance > 0)) {
+        if (!canMatchFree) {
+          toast.info('오늘 무료 매칭 횟수가 소진되어, 매칭 성사 시 보유 이용권 1장이 차감됩니다.');
         }
-      } else {
-        // 무료 매칭 소진됨
-        if (hasTicket && ticketBalance > 0) {
-          setMatchLimitModal({
-            isOpen: true,
-            type: 'USE_TICKET',
-            target,
-            dailyMatchLimit,
-            todayMatchCount,
-            ticketBalance
-          });
-        } else {
-          setMatchLimitModal({
-            isOpen: true,
-            type: 'NO_TICKET',
-            target,
-            dailyMatchLimit,
-            todayMatchCount,
-            ticketBalance: 0
-          });
-        }
-      }
-    } catch (err) {
-      console.error('매칭 상태 확인 실패:', err);
-      // 예외 발생 시 fallback 실행
-      if (target === 'BLIND') {
         executeBlindMatch();
       } else {
-        executeIdealMatch();
-      }
-    }
-  };
-
-  // 이용권 사용 확인 모달에서 '사용' 승인 시
-  const handleConfirmUseTicket = async () => {
-    const target = matchLimitModal.target;
-    try {
-      await Client.post('/api/blind/match/use-ticket');
-      setMatchLimitModal((prev) => ({ ...prev, isOpen: false }));
-      if (target === 'BLIND') {
-        executeBlindMatch();
-      } else {
-        executeIdealMatch();
+        // 무료 및 이용권 없음 -> 이용권 구매 모달 안내
+        setMatchLimitModal({
+          isOpen: true,
+          type: 'NO_TICKET',
+          target: 'BLIND',
+          dailyMatchLimit,
+          todayMatchCount,
+          ticketBalance: 0
+        });
       }
     } catch (err) {
-      const msg = err.response?.data?.message || err.response?.data || '이용권 사용에 실패했습니다.';
-      toast.error(typeof msg === 'string' ? msg : '이용권 사용에 실패했습니다.');
-      setMatchLimitModal((prev) => ({ ...prev, isOpen: false }));
+      toast.error('블라인드 매칭 상태를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.');
     }
   };
 
@@ -505,9 +463,21 @@ function Home() {
     navi('/ticket');
   };
 
-  // 이상형 매칭 신청 버튼 클릭
+  // 이상형 매칭 신청 버튼 클릭 (#98: 매칭 성사 시 서버에서 자동 차감)
   const handleIdealStart = () => {
-    initiateMatchingWithLimitCheck('IDEAL');
+    if (!token) {
+      toast.warning('로그인이 필요한 서비스입니다.');
+      navi('/login');
+      return;
+    }
+
+    if (isBlindMatching) {
+      toast.warning('이미 블라인드 매칭 대기열에 참가 중입니다. 먼저 매칭을 취소해 주세요.');
+      return;
+    }
+    if (isIdealMatching) return;
+
+    executeIdealMatch();
   };
 
   // 대기 중일 때 3초마다 매칭 여부 확인
@@ -537,9 +507,8 @@ function Home() {
           clearInterval(timer);
           isIdealWaitingRef.current = false;
           setIsIdealMatching(false);
-          toast.warning('연결이 오래 끊겨 매칭 대기가 취소됐어요. 다시 신청해 주세요.');
           loadIdealTicket();
-          alert('매칭 대기가 종료됐어요. 잔여 매칭권을 확인하고 다시 신청해 주세요.');
+          toast.warning('연결이 오래 끊겨 매칭 대기가 취소됐어요. 다시 신청해 주세요.');
         }
       } catch {
         // 일시적인 오류는 다음 주기에 다시 확인
@@ -638,6 +607,16 @@ function Home() {
                 isBlindWaitingRef.current = false;
                 setIsBlindMatching(false);
                 toast.error(response.message || '현재 블라인드 매칭 시스템 점검 중입니다.');
+              } else if (response.status === 'NO_TICKET') {
+                isBlindWaitingRef.current = false;
+                setIsBlindMatching(false);
+                toast.error(response.message || '오늘 무료 매칭을 모두 사용했습니다. 이용권을 구매해 주세요.');
+                setMatchLimitModal({
+                  isOpen: true,
+                  type: 'NO_TICKET',
+                  target: 'BLIND',
+                  ticketBalance: 0
+                });
               }
             } catch (err) {
               console.error('응답 메시지 파싱 에러:', err);
@@ -670,7 +649,7 @@ function Home() {
 
   // 블라인드 매칭 신청 버튼 클릭
   const handleBlindMatching = () => {
-    initiateMatchingWithLimitCheck('BLIND');
+    handleBlindStart();
   };
 
   // 블라인드 매칭 취소
@@ -1447,9 +1426,12 @@ function Home() {
                 <button
                   type="button"
                   className={styles.ticketBtnPrimary}
-                  onClick={handleConfirmUseTicket}
+                  onClick={() => {
+                    setMatchLimitModal((prev) => ({ ...prev, isOpen: false }));
+                    executeBlindMatch();
+                  }}
                 >
-                  이용권 1장 사용 후 매칭
+                  매칭 시작하기 (성사 시 1장 사용)
                 </button>
               ) : (
                 <button

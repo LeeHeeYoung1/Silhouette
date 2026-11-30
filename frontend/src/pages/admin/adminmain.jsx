@@ -178,13 +178,6 @@ function AdminMain() {
       .catch((err) => toast.error(err.message || '블라인드 채팅 설정 저장에 실패했습니다.'));
   };
 
-  const handleResetTodayMatches = () => {
-    if (!window.confirm('오늘 진행된 모든 매칭 이력과 티켓 사용을 초기화하여 카운트를 0회로 만드시겠습니까?')) return;
-    Client.post('/api/admin/blind-config/reset-today')
-      .then((res) => toast.success(res.data?.message || '오늘 매칭 카운트가 초기화되었습니다.'))
-      .catch((err) => toast.error(err.message || '오늘 매칭 카운트 초기화에 실패했습니다.'));
-  };
-
   // ========================================================
   // 관리자 권한 확인 (useAuthStore의 role로 즉시 확인)
   // ========================================================
@@ -585,26 +578,6 @@ function AdminMain() {
             >
               설정 저장하기
             </button>
-
-            <div style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px solid #33333f' }}>
-              <button
-                type="button"
-                onClick={handleResetTodayMatches}
-                style={{
-                  width: '100%',
-                  padding: '9px 12px',
-                  background: '#2e2e38',
-                  border: '1px solid #444455',
-                  color: '#ffd34e',
-                  borderRadius: '6px',
-                  fontSize: '0.85rem',
-                  fontWeight: 'bold',
-                  cursor: 'pointer'
-                }}
-              >
-                🔄 [테스트용] 오늘 매칭 카운트 전체 초기화 (0회로 리셋)
-              </button>
-            </div>
           </form>
         </div>
       )}
