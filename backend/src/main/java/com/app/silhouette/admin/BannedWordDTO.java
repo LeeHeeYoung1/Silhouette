@@ -63,14 +63,6 @@ public class BannedWordDTO {
 		this.use_yn = use_yn;
 	}
 
-	public String getUse_yn() {
-		return use_yn;
-	}
-
-	public void setUse_yn(String use_yn) {
-		this.use_yn = use_yn;
-	}
-
 	public LocalDateTime getCreatedAt() {
 		return created_at;
 	}

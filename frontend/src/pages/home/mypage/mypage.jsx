@@ -1877,7 +1877,7 @@ function MyPage({ initialView }) {
                                 <p className={cx('withdraw-p')}>
                                     1. 회원 탈퇴 시 현재 보유 중인 <strong>채팅 이용권</strong> 및 <strong>마일리지</strong>는 즉시 소멸되며 환불 및 복구가 불가합니다.<br />
                                     2. 기존에 참여했던 1:1 채팅방 및 매칭 기록은 모두 파기 처리됩니다.<br />
-                                    3. 작성하신 자유게시판 게시글은 회원 탈퇴 후에도 삭제되지 않으므로, 삭제를 원하시는 경우 탈퇴 전에 직접 삭제해 주시기 바랍니다.
+                                    3. 작성하신 게시글(첨부파일·댓글·대댓글 포함), 댓글 및 AI 외모 등급 테스트 결과는 회원 탈퇴 시 모두 즉시 삭제되며 복구할 수 없습니다.
                                 </p>
                                 <div className={cx('form-group-web')} style={{ marginBottom: 20 }}>
                                     <label className={cx('web-label')} style={{ cursor: 'pointer' }}>

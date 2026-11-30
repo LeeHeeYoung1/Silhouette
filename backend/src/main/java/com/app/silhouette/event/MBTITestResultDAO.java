@@ -12,6 +12,10 @@ public class MBTITestResultDAO {
 	public MBTITestResultDAO(SqlSessionTemplate mybatis) {
 		this.mybatis = mybatis;
 	}
+
+	public Long selectMemberSeqByLoginId(String loginId) {
+		return mybatis.selectOne(NAMESPACE + ".selectMemberSeqByLoginId", loginId);
+	}
 	
 	public int insertMBTITestResult(MBTITestResultDTO mBTITestResultDto) {
 		return mybatis.insert(NAMESPACE + ".insertMbtiTestResult", mBTITestResultDto);

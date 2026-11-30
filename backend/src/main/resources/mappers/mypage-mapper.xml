@@ -59,4 +59,144 @@
 		   set member_status = 'WITHDRAWN'
 		 where member_seq = #{memberSeq}
 	</update>
+
+	<!-- ===================== 회원 탈퇴 시 게시글 · 댓글 · 외모 테스트 등 연관 데이터 전체 삭제 ===================== -->
+
+	<!-- 1. 탈퇴 회원의 게시글에 첨부된 GCS 파일 저장명 조회 (GCS 삭제용) -->
+	<select id="selectPostFileStoredNamesByMember" parameterType="long" resultType="string">
+		select f.stored_name
+		  from post_file f
+		  join post p on p.post_seq = f.post_seq
+		 where p.member_seq = #{memberSeq}
+	</select>
+
+	<!-- 2. 탈퇴 회원이 작성한 댓글에 달린 대댓글 삭제 (자기 참조 FK 먼저 해제) -->
+	<delete id="deleteChildCommentsOfMemberComments" parameterType="long">
+		delete from post_comment
+		 where parent_post_comment_seq in (
+		       select post_comment_seq
+		         from post_comment
+		        where member_seq = #{memberSeq}
+		 )
+	</delete>
+
+	<!-- 3. 탈퇴 회원의 게시글에 달린 대댓글 삭제 (자기 참조 FK 먼저 해제) -->
+	<delete id="deleteChildCommentsOnMemberPosts" parameterType="long">
+		delete from post_comment
+		 where post_seq in (
+		       select post_seq
+		         from post
+		        where member_seq = #{memberSeq}
+		 )
+		   and parent_post_comment_seq is not null
+	</delete>
+
+	<!-- 4. 탈퇴 회원의 게시글에 달린 모든 댓글 삭제 -->
+	<delete id="deleteCommentsOnMemberPosts" parameterType="long">
+		delete from post_comment
+		 where post_seq in (
+		       select post_seq
+		         from post
+		        where member_seq = #{memberSeq}
+		 )
+	</delete>
+
+	<!-- 5. 탈퇴 회원이 다른 게시글에 작성한 댓글·대댓글 삭제 -->
+	<delete id="deleteCommentsByMember" parameterType="long">
+		delete from post_comment
+		 where member_seq = #{memberSeq}
+	</delete>
+
+	<!-- 6. 탈퇴 회원의 게시글에 달린 추천(좋아요) 삭제 -->
+	<delete id="deleteRecommendsOnMemberPosts" parameterType="long">
+		delete from post_recommend
+		 where post_seq in (
+		       select post_seq
+		         from post
+		        where member_seq = #{memberSeq}
+		 )
+	</delete>
+
+	<!-- 7. 탈퇴 회원이 누른 추천(좋아요) 삭제 -->
+	<delete id="deleteRecommendsByMember" parameterType="long">
+		delete from post_recommend
+		 where member_seq = #{memberSeq}
+	</delete>
+
+	<!-- 8. 탈퇴 회원의 게시글에 대한 북마크 삭제 -->
+	<delete id="deleteBookmarksOnMemberPosts" parameterType="long">
+		delete from post_bookmark
+		 where post_seq in (
+		       select post_seq
+		         from post
+		        where member_seq = #{memberSeq}
+		 )
+	</delete>
+
+	<!-- 9. 탈퇴 회원이 저장한 북마크 삭제 -->
+	<delete id="deleteBookmarksByMember" parameterType="long">
+		delete from post_bookmark
+		 where member_seq = #{memberSeq}
+	</delete>
+
+	<!-- 10. 탈퇴 회원의 게시글 첨부파일(DB) 삭제 -->
+	<delete id="deletePostFilesOnMemberPosts" parameterType="long">
+		delete from post_file
+		 where post_seq in (
+		       select post_seq
+		         from post
+		        where member_seq = #{memberSeq}
+		 )
+	</delete>
+
+	<!-- 11. 탈퇴 회원이 작성한 모든 게시글(자유/익명) 삭제 -->
+	<delete id="deletePostsByMember" parameterType="long">
+		delete from post
+		 where member_seq = #{memberSeq}
+	</delete>
+
+	<!-- 12. 남은 게시글의 댓글 수·추천 수 정합성 재계산 -->
+	<update id="recountAllPostCounts">
+		update post p
+		   set p.comment_count = (
+		           select count(*)
+		             from post_comment c
+		            where c.post_seq = p.post_seq
+		              and c.is_deleted = 'N'
+		       ),
+		       p.recommend_count = (
+		           select count(*)
+		             from post_recommend r
+		            where r.post_seq = p.post_seq
+		       )
+		 where p.is_deleted = 'N'
+	</update>
+
+	<!-- 13. 탈퇴 회원이 작성한 1:1 QnA에 달린 답변 삭제 -->
+	<delete id="deleteQnaAnswersOnMemberQna" parameterType="long">
+		delete from qna_answer
+		 where qna_seq in (
+		       select qna_seq
+		         from qna
+		        where member_seq = #{memberSeq}
+		 )
+	</delete>
+
+	<!-- 14. 탈퇴 회원이 작성한 1:1 QnA 삭제 -->
+	<delete id="deleteQnaByMember" parameterType="long">
+		delete from qna
+		 where member_seq = #{memberSeq}
+	</delete>
+
+	<!-- 15. 탈퇴 회원의 AI 외모 등급 테스트 결과 전체 삭제 -->
+	<delete id="deleteBeautyTestsByMember" parameterType="long">
+		delete from beauty_test
+		 where member_seq = #{memberSeq}
+	</delete>
+	<!-- 16. 이미 탈퇴된(WITHDRAWN) 회원의 번호 목록 조회 (과거 잔존 데이터 정리용) -->
+	<select id="selectWithdrawnMemberSeqs" resultType="long">
+		select member_seq
+		  from member
+		 where member_status = 'WITHDRAWN'
+	</select>
 </mapper>

@@ -150,7 +150,15 @@ export default function MatchQueueOverlay({
     <>
       {/* 1. 메인 모달 오버레이 (최소화 상태가 아닐 때 렌더링) */}
       {!isMinimized && (
-        <div className={`${styles.overlay} ${isBlindMatching ? styles.overlayBlind : ''}`}>
+        <div
+          className={`${styles.overlay} ${isBlindMatching ? styles.overlayBlind : ''}`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setIsMinimized(true);
+              showToast('우측 하단에서 매칭 큐가 계속 진행됩니다.');
+            }
+          }}
+        >
           <div className={`${styles.modalBox} ${isBlindMatching ? styles.modalBoxBlind : ''}`}>
             {/* =========================================================
                 블라인드 매칭 큐: SUTERA 스타일 아키텍처 다이어그램 + 중앙 홀로그램 카드
@@ -194,6 +202,17 @@ export default function MatchQueueOverlay({
                     <div className={styles.suteraTopRight}>
                       <span>실시간 대기 인원 · {waitingBlindUsers.toLocaleString()}명</span>
                       <span className={styles.suteraTimerMono}>경과 {formatTime(matchSeconds)}</span>
+                      <button
+                        type="button"
+                        className={styles.suteraMinimizeBtn}
+                        onClick={() => {
+                          setIsMinimized(true);
+                          showToast('우측 하단에서 매칭 큐가 계속 진행됩니다.');
+                        }}
+                        title="둘러보며 대기하기 (화면 축소)"
+                      >
+                        <IconMinimize className={styles.iconSm} />
+                      </button>
                     </div>
                   </header>
 

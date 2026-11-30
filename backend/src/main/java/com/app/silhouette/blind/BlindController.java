@@ -49,16 +49,6 @@ public class BlindController {
         return chatService.checkMatchLimit(loginId);
     }
 
-    @PostMapping("/match/use-ticket")
-    public ResponseEntity<?> useTicketForMatch(@RequestAttribute("id") String loginId) {
-        if (ticketService == null) {
-            throw new ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "이용권 서비스를 이용할 수 없습니다.");
-        }
-        long memberSeq = chatService.getMemberSeq(loginId);
-        MemberWalletDTO wallet = ticketService.useTicket(memberSeq, "BLIND_MATCH", "블라인드 매칭 1회 이용권 차감");
-        return ResponseEntity.ok(wallet);
-    }
-
     // ===================== 매칭 대기열 (STOMP) =====================
 
     @MessageMapping("/match/join")
