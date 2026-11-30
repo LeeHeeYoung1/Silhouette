@@ -10,10 +10,10 @@
 }
 
 /* ==========================================================================
-   1. HERO: 엔진 스타트 스타일 매칭 버튼 / 3D 카드 스택
+1. HERO: 엔진 스타트 스타일 매칭 버튼 / 3D 카드 스택
    ========================================================================== */
 /* ==========================================================================
-   1. HERO: 인위적인 div 테두리 선 없이 손으로 파스텔을 칠한 듯한 구름 배경 & 몽글몽글 워드마크
+1. HERO: 인위적인 div 테두리 선 없이 손으로 파스텔을 칠한 듯한 구름 배경 & 몽글몽글 워드마크
    ========================================================================== */
 .hero {
   position: relative;
@@ -31,16 +31,6 @@
   border-radius: 0;
 }
 
-@media (max-width: 1100px) {
-  .hero {
-    min-height: auto;
-    padding: 0 20px 20px;
-  }
-  .heroStage {
-    min-height: auto;
-  }
-}
-
 /* 히어로 중앙 자연스러운 파스텔 핑크·화이트 구름 소프트 글로우 워시 */
 .heroStage {
   position: relative;
@@ -51,6 +41,16 @@
   justify-content: center;
   z-index: 2;
   background: transparent;
+}
+
+@media (max-width: 1100px) {
+  .hero {
+    min-height: auto;
+    padding: 0 20px 20px;
+  }
+  .heroStage {
+    min-height: auto;
+  }
 }
 
 .heroLayout {
@@ -373,15 +373,9 @@
 .matchingGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 20px;
+  gap: 28px;
   width: 100%;
   box-sizing: border-box;
-}
-
-@media (max-width: 768px) {
-  .matchingGrid {
-    grid-template-columns: 1fr;
-  }
 }
 
 .matchingGrid .heroEngineBtn {
@@ -885,7 +879,7 @@
 }
 
 /* ==========================================================================
-   3. 내 주변 추천 카드 스타일
+3. 내 주변 추천 카드 스타일
    ========================================================================== */
 .flowCard {
   width: 270px;
@@ -1062,7 +1056,7 @@
 }
 
 /* ==========================================================================
-   4. 실시간 라이브 방송 카드 스타일
+4. 실시간 라이브 방송 카드 스타일
    ========================================================================== */
 .liveCard {
   cursor: pointer;
@@ -1253,7 +1247,7 @@
 }
 
 /* ==========================================================================
-   2. 노란 히어로 아래 2단 그리드 & Sticky 친구·채팅 사이드바
+2. 노란 히어로 아래 2단 그리드 & Sticky 친구·채팅 사이드바
    ========================================================================== */
 .mainColumns {
   width: 100%;
@@ -1338,7 +1332,7 @@
 }
 
 /* ==========================================================================
-   2. 친구 · 채팅 플로팅 버튼 및 팝업 윈도우 (모바일/태블릿용 fallback)
+2. 친구 · 채팅 플로팅 버튼 및 팝업 윈도우 (모바일/태블릿용 fallback)
    ========================================================================== */
 
 @keyframes popUpChat {
@@ -1569,7 +1563,7 @@
 }
 
 /* ==========================================================================
-   반응형 모바일 미디어 쿼리 (1024px, 768px, 480px / 390px 지원)
+   반응형 모바일 미디어 쿼리 (1024px, 900px, 768px, 480px / 390px 지원)
    ========================================================================== */
 @media (max-width: 1024px) {
   /* 1024px 이하: 1단으로 변경하고 오른쪽 사이드바 숨김, 플로팅 버튼/팝업 복구 */
@@ -1586,10 +1580,6 @@
   .rightSidebarCol {
     display: none;
   }
-
-  
-
-  
 }
 
 @media (max-width: 900px) {
@@ -1611,18 +1601,21 @@
     max-width: 100%;
     flex: none;
   }
-
-  
-
-  
-
-  
 }
 
 @media (max-width: 768px) {
   .topNav {
     margin-top: 18px;
     padding: 0 12px;
+  }
+
+  .matchingGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .ticketHint {
+    flex-basis: 100%;
+    order: 5;
   }
 }
 
@@ -1677,12 +1670,14 @@
   .flowPhoto {
     height: 210px;
   }
-}
-/* ===== 매칭 버튼: 9조각 글자 흐름 로더 스타일 ===== */
-.matchingGrid {
-  gap: 28px;
+
+  .mlBtn {
+    height: 110px;
+    font-size: 13px;
+  }
 }
 
+/* ===== 매칭 버튼: 9조각 글자 흐름 로더 스타일 ===== */
 .mlBtn {
   --main-size: 5em;
   position: relative;
@@ -1895,13 +1890,6 @@
 @keyframes mlScroll {
   0%   { transform: translateX(-100%); }
   100% { transform: translateX(100%); }
-}
-
-@media (max-width: 480px) {
-  .mlBtn {
-    height: 110px;
-    font-size: 13px;
-  }
 }
 
 /* ==========================================================================
@@ -2246,12 +2234,6 @@
   transform: translateY(-1px);
 }
 
-@media (max-width: 480px) {
-  .mlBtn {
-    height: 110px;
-    font-size: 13px;
-  }
-}
 /* ===== 이상형 매칭 잔여 매칭권 ===== */
 .ticketBar {
   display: flex;
@@ -2303,11 +2285,4 @@
 
 .ticketBuyBtn:hover {
   filter: brightness(1.05);
-}
-
-@media (max-width: 768px) {
-  .ticketHint {
-    flex-basis: 100%;
-    order: 5;
-  }
 }
