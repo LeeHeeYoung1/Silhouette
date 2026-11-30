@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import Client from '../../api/client';
 import styles from './ticket.module.css';
 import * as PortOne from '@portone/browser-sdk/v2';
@@ -29,6 +29,39 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
   // 결제 진행 / 완료 상태
   const [isProcessing, setIsProcessing] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+
+  // 토스트 알림 상태 (결제 취소 / 오류 / 안내)
+  const [toast, setToast] = useState({
+    show: false,
+    title: '',
+    message: '',
+    type: 'warning' // 'warning' | 'error' | 'info'
+  });
+  const toastTimerRef = useRef(null);
+
+  const showToast = (message, title = '결제가 취소되었습니다', type = 'warning') => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast({
+      show: true,
+      title,
+      message,
+      type
+    });
+    toastTimerRef.current = setTimeout(() => {
+      setToast((prev) => ({ ...prev, show: false }));
+    }, 3500);
+  };
+
+  const closeToast = () => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast((prev) => ({ ...prev, show: false }));
+  };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   // 필수 약관 동의 상태
   const [agreeAll, setAgreeAll] = useState(true);
@@ -141,22 +174,22 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
   // [결제하기] 클릭 -> 주문 생성 -> PortOne 결제창 -> 서버 검증
   const handlePayment = async () => {
     if (!selectedProduct) {
-      alert('구매할 이용권을 선택해 주세요.');
+      showToast('구매할 이용권을 선택해 주세요.', '이용권 미선택', 'info');
       return;
     }
     if (!agreeTerms || !agreePrivacy || !agreeConfirm) {
-      alert('주문 진행을 위해 필수 약관에 모두 동의해 주세요.');
+      showToast('주문 진행을 위해 필수 약관에 모두 동의해 주세요.', '약관 동의 필요', 'info');
       return;
     }
     if (finalPrice <= 0) {
-      alert('결제 금액이 0원인 주문은 결제할 수 없습니다.');
+      showToast('결제 금액이 0원인 주문은 결제할 수 없습니다.', '결제 금액 오류', 'info');
       return;
     }
 
     const storeId = import.meta.env.VITE_PORTONE_STORE_ID;
     const channelKey = import.meta.env.VITE_PORTONE_CHANNEL_KEY;
     if (!storeId || !channelKey) {
-      alert('frontend/.env.local에 PortOne Store ID와 Channel Key를 설정해 주세요.');
+      showToast('frontend/.env.local에 PortOne Store ID와 Channel Key를 설정해 주세요.', '설정 확인 필요', 'error');
       return;
     }
 
@@ -186,10 +219,13 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
       });
 
       if (payRequest?.code) {
-        alert(payRequest.message || '결제가 취소되었거나 실패했습니다.');
+        showToast(
+          '결제가 취소되었습니다. 다시 결제를 진행할 수 있습니다.',
+          '결제 취소',
+          'warning'
+        );
         return;
       }
-
       const completeRes = await Client.post('/api/ticket/complete', {
         pgTransactionId: order.pgTransactionId,
         paymentMethod: 'card'
@@ -209,7 +245,11 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
       setMileageInput('');
     } catch (err) {
       console.error('결제 오류:', err);
-      alert(err.response?.data?.message || err.message || '결제 처리 중 오류가 발생했습니다.');
+      showToast(
+        err.response?.data?.message || err.message || '결제 처리 중 오류가 발생했습니다.',
+        '결제 처리 오류',
+        'error'
+      );
     } finally {
       setIsProcessing(false);
     }
@@ -459,6 +499,31 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
               onClick={() => setShowSuccessModal(false)}
             >
               확인
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 토스트 알림 (결제 취소 / 오류 / 안내) */}
+      {toast.show && (
+        <div className={styles.toastContainer}>
+          <div className={`${styles.toastItem} ${styles[toast.type] || styles.warning}`}>
+            <div className={styles.toastIconWrap}>
+              {toast.type === 'error' && <i className="fa-solid fa-circle-xmark" />}
+              {toast.type === 'info' && <i className="fa-solid fa-circle-info" />}
+              {toast.type === 'warning' && <i className="fa-solid fa-circle-exclamation" />}
+            </div>
+            <div className={styles.toastContent}>
+              <div className={styles.toastTitle}>{toast.title}</div>
+              <div className={styles.toastMessage}>{toast.message}</div>
+            </div>
+            <button
+              type="button"
+              className={styles.toastCloseBtn}
+              onClick={closeToast}
+              aria-label="닫기"
+            >
+              <i className="fa-solid fa-xmark" />
             </button>
           </div>
         </div>
