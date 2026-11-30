@@ -1046,17 +1046,28 @@ const Chatting = ({ embedded = false, roomId: roomIdProp, onBack }) => {
           </h1>
  
           <div className={styles.headerRight}>
-            <button type="button" className={styles.menuButton}
-              onClick={() => setShowSearch((prev) => !prev)} title="채팅 검색">🔍</button>
-            <span
-              className={
-                isConnected
-                  ? styles.statusOnline
-                  : styles.statusOffline
-              }
+            <button
+              type="button"
+              className={styles.menuButton}
+              onClick={() => setShowSearch((prev) => !prev)}
+              title="채팅 검색"
+              aria-label="채팅 검색"
             >
-              {isConnected ? 'Connected' : 'Disconnected'}
-            </span>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+            </button>
+
  
             <button
               type="button"
@@ -1079,13 +1090,20 @@ const Chatting = ({ embedded = false, roomId: roomIdProp, onBack }) => {
                 setSearchKeyword(e.target.value);
                 lastSearchKeywordRef.current = '';
                 setSearchIndex(-1);
+                setSearchResults([]);
               }}
               onKeyDown={(e) => { if (e.key === 'Enter') searchNextMessage(); }}
               placeholder="채팅 내용 검색"
               autoFocus
             />
             <button type="button" onClick={searchNextMessage}>검색</button>
-            <span>{searchResults.length > 0 ? `${searchIndex + 1}/${searchResults.length}` : ''}</span>
+            <span
+              className={`${styles.searchResultCount} ${
+                searchResults.length > 0 ? styles.searchResultVisible : ''
+              }`}
+            >
+              {searchResults.length > 0 ? `${searchIndex + 1}/${searchResults.length}` : ''}
+            </span>
           </div>
         )}
 
