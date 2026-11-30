@@ -1,7 +1,5 @@
 package com.app.silhouette.nearby;
 
-import java.util.List;
-
 import org.springframework.stereotype.Service;
 
 @Service
@@ -16,12 +14,12 @@ public class NearbyService {
         this.dao = dao;
     }
 
+    // 같은 동네(1) → 같은 지역(2) 순으로 채우고, 모자라면 다른 지역 회원(3)으로 MAX_COUNT명까지 채운다
+    // 주소가 없으면 지역 비교 없이 모두 다른 지역(3)으로 추천
     public NearbyResultDTO findNearby(String loginId) {
         String myRegion = dao.selectMyRegion(loginId);
-
-        // 주소가 없으면 비교 기준이 없으므로 빈 목록
-        if (myRegion == null || myRegion.isBlank()) {
-            return new NearbyResultDTO(null, List.of());
+        if (myRegion != null && myRegion.isBlank()) {
+            myRegion = null;
         }
 
         return new NearbyResultDTO(myRegion, dao.selectNearbyMembers(loginId, MAX_COUNT));

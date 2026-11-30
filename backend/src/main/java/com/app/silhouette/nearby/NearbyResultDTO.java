@@ -6,7 +6,7 @@ import java.util.List;
 public class NearbyResultDTO {
 
     private String my_region;                 // 내 지역 (주소가 없으면 null)
-    private List<NearbyMemberDTO> members;   // 최대 10명
+    private List<NearbyMemberDTO> members;   // 최대 10명 (근처 회원이 모자라면 다른 지역 회원으로 채움)
 
     public NearbyResultDTO() {
     }
