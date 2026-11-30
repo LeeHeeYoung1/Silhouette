@@ -8,8 +8,8 @@ import styles from './FloatingDock.module.css';
 
 const CHATBOT_QUICK_CHIPS = [
   '📍 강남 맛집 2곳 추천해 줘',
-  '🍖 강남 고깃집 추천해 줘',
-  '🐟 홍대 횟집 추천해 줘',
+  '🎭 블라인드 채팅은 어떤식으로 진행하는 거야?',
+  '🔮 알고리즘 채팅은 어떤식으로 진행하는거야?',
   '☕ 성수 데이트 장소 추천해 줘'
 ];
 
