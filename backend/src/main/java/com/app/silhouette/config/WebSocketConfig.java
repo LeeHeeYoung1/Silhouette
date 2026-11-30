@@ -1,6 +1,7 @@
 
 package com.app.silhouette.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.ChannelRegistration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
@@ -15,9 +16,13 @@ import com.app.silhouette.interceptors.JwtChannelInterceptor;
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     private final JwtChannelInterceptor jci;
+    private final String[] allowedOrigins;
 
-    public WebSocketConfig(JwtChannelInterceptor jci) {
+    // 허용 주소는 REST(CORSConfig)와 같은 설정값을 사용
+    public WebSocketConfig(JwtChannelInterceptor jci,
+            @Value("${app.cors.allowed-origins:" + CORSConfig.DEFAULT_ALLOWED_ORIGINS + "}") String[] allowedOrigins) {
         this.jci = jci;
+        this.allowedOrigins = allowedOrigins;
     }
 
     @Override
@@ -29,7 +34,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/chat", "/blind", "/live")
-                .setAllowedOriginPatterns("http://localhost:5173", "http://localhost", "http://127.0.0.1:5173");
+                .setAllowedOriginPatterns(allowedOrigins);
     }
 
     @Override

@@ -1,7 +1,18 @@
 import axios from "axios";
 
+// REST 서버 주소 (CONVENTION 6-5: 서버 주소를 코드에 직접 쓰지 않고 여기서만 만든다)
+// - 개발: Vite(5173)로 열었으면 같은 PC(호스트)의 백엔드 80 포트로 요청
+//   → localhost로 열면 http://localhost, 팀원이 IP로 열면 http://10.5.4.15 처럼 그 IP로 요청
+// - 배포: 페이지를 연 주소(호스트·포트)를 그대로 사용
+const apiBaseUrl = () => {
+    const { protocol, hostname, port } = window.location;
+    const host = hostname || "localhost";
+    const apiPort = port === "5173" ? "" : (port ? `:${port}` : "");
+    return `${protocol}//${host}${apiPort}`;
+};
+
 const Client = axios.create({
-    baseURL: "http://localhost"
+    baseURL: apiBaseUrl()
 });
 
 Client.interceptors.request.use((config) => {
