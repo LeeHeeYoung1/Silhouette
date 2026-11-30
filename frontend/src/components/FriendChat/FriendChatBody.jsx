@@ -130,7 +130,6 @@ export default function FriendChatBody({ onOpenProfile, onOpenRoom, hidden = fal
 
       if (accept) {
         await refreshRooms();
-        openChatRoom(invitation.chat_room_seq);
       }
     } catch (error) {
       console.error('초대 처리 실패:', error);
