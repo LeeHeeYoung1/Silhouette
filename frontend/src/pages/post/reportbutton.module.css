@@ -5,7 +5,7 @@
     gap: 4px;
     padding: 8px 14px;
     border-radius: 9999px;
-    border: 0;
+    border: 1px solid rgba(180, 35, 24, 0.35);
     background: #fdecea;
     color: #b42318;
     font-size: 0.85rem;
@@ -13,9 +13,9 @@
     cursor: pointer;
     white-space: nowrap;
 }
-.reportBtn:hover { background: #f9d7d3; }
+.reportBtn:hover { background: #f9d7d3; border-color: #b42318; }
 .small { padding: 4px 10px; font-size: 0.75rem; }
-.done { background: var(--sand); color: var(--text-muted); cursor: default; }
+.done { background: var(--sand); color: var(--text-muted); border-color: rgba(46, 35, 41, 0.25); cursor: default; }
 
 .overlay {
     position: fixed;
@@ -34,7 +34,7 @@
     max-width: 440px;
     padding: 28px;
     border-radius: 28px;
-    border: 1px solid var(--hairline);
+    border: 1px solid rgba(46, 35, 41, 0.32);
     background: var(--cream);
     color: var(--ink);
     box-shadow: 0 25px 60px rgba(34, 32, 30, 0.3);
@@ -50,22 +50,22 @@
     gap: 10px;
     padding: 12px 16px;
     border-radius: 16px;
-    border: 0;
+    border: 1px solid rgba(46, 35, 41, 0.28);
     background: var(--sand);
     font-size: 0.92rem;
     font-weight: 700;
     cursor: pointer;
 }
-.reason:hover { background: var(--sand-hover); }
+.reason:hover { background: var(--sand-hover); border-color: var(--ink); }
 .reason input { width: 16px; height: 16px; accent-color: var(--ink); }
-.reasonActive { background: var(--honey); }
+.reasonActive { background: var(--honey); border-color: var(--ink); }
 
 .textarea {
     width: 100%;
     box-sizing: border-box;
     padding: 12px 14px;
     border-radius: 16px;
-    border: 1px solid var(--hairline);
+    border: 1px solid rgba(46, 35, 41, 0.32);
     background: #ffffff;
     color: var(--ink);
     font-size: 0.9rem;

@@ -18,7 +18,7 @@ const HEIGHT_MIN = 100;                     // 키 최소 (내 키, 이상형 �
 const HEIGHT_MAX = 250;                     // 키 최대
 const WEIGHT_MIN = 30;                      // 몸무게 최소
 const WEIGHT_MAX = 200;                     // 몸무게 최대
-const IDEAL_AGE_MIN = 14;                   // ✅ [권형석] 이상형 나이: 만 14세 이상 (최대 제한 없음)
+const IDEAL_AGE_MIN = 20;                   // ✅ [권형석] 이상형 나이: 만 20세 이상 (최대 제한 없음)
 // ✅ [권형석] 병역: 만 18세 미만 남성은 병역 의무 나이가 아니라서 '미필'로 자동 등록 + 변경 불가
 const MILITARY_MIN_AGE = 18;
 const MILITARY_UNDERAGE_VALUE = '미필';
@@ -314,7 +314,7 @@ function Onboarding() {
       const hMin = toNum(ideal.minHeight);
       const hMax = toNum(ideal.maxHeight);
 
-      // ✅ [권형석] 나이는 만 14세 이상만 (최대 제한 없음)
+      // ✅ [권형석] 나이는 만20세 이상만 (최대 제한 없음)
       if (aMin !== null && aMin < IDEAL_AGE_MIN) {
         return `이상형 최소 나이는 만 ${IDEAL_AGE_MIN}세 이상이어야 해요. (지금 ${aMin}세)`;
       }
@@ -612,7 +612,7 @@ function Onboarding() {
               이상형은 선택 사항이에요. 입력하지 않으면 매칭 확률이 낮아질 수 있어요.
             </p>
 
-            {/* ✅ [권형석] 나이: 만 14세 이상 (최대 제한 없음), 범위를 벗어나면 안내 */}
+            {/* ✅ [권형석] 나이: 만 20세 이상 (최대 제한 없음), 범위를 벗어나면 안내 */}
             <div className={styles.row}>
               <Field label={`나이 (최소, 만 ${IDEAL_AGE_MIN}세 이상)`}>
                 <NumberText value={ideal.ageMin} min={IDEAL_AGE_MIN} unit="세" placeholder="예: 25"
