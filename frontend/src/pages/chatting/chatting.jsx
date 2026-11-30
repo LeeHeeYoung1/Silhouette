@@ -1378,7 +1378,7 @@ const Chatting = ({ embedded = false, roomId: roomIdProp, onBack }) => {
               type="text"
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
-              placeholder={editingMessageSeq ? "수정할 메시지를 입력하세요..." : "어둠 속에 메시지를 남기세요..."}
+              placeholder={editingMessageSeq ? "수정할 메시지를 입력하세요..." : "메세지를 남겨보세요..."}
               className={styles.textInput}
               disabled={!isConnected}
             />
