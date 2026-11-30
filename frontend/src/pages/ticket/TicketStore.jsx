@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 import Client from '../../api/client';
 import styles from './ticket.module.css';
@@ -54,9 +55,11 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
     const promises = [
       Client.get('/api/ticket/products')
     ];
+
     if (!propWallet) {
       promises.push(Client.get('/api/ticket/wallet'));
     }
+
     if (!propMember) {
       promises.push(Client.get('/api/mypage/me'));
     }
@@ -64,13 +67,16 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
     Promise.all(promises)
       .then(([productRes, walletRes, memberRes]) => {
         setTicketProducts(productRes.data);
+
         if (productRes.data.length > 0) {
           setSelectedTicketId(productRes.data[0].ticketProductSeq);
         }
+
         if (walletRes?.data) {
           setMyTicketCount(walletRes.data.ticketBalance);
           setMyMileage(walletRes.data.mileageBalance);
         }
+
         if (memberRes?.data) {
           setMember(memberRes.data);
         }
@@ -85,6 +91,7 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
   const selectedProduct = ticketProducts.find(
     (p) => p.ticketProductSeq === selectedTicketId
   ) || null;
+
   const orderPrice = selectedProduct?.price || 0;
   const finalPrice = Math.max(0, orderPrice - usedMileage);
   const expectedRewardPoint = Math.floor(finalPrice * 0.01);
@@ -93,6 +100,7 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
   const handleMileageChange = (e) => {
     const raw = e.target.value.replace(/[^0-9]/g, '');
     const num = Number(raw) || 0;
+
     if (num > myMileage) {
       setUsedMileage(myMileage);
       setMileageInput(String(myMileage));
@@ -112,7 +120,7 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
     setMileageInput(String(maxVal));
   };
 
-  // 마일리지 적용 되돌리기 (0원으로 초기화)
+  // 마일리지 적용 되돌리기
   const handleResetMileage = () => {
     setUsedMileage(0);
     setMileageInput('');
@@ -129,26 +137,32 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
 
   // 개별 약관 토글
   const handleToggleAgreement = (type) => {
-    let t = agreeTerms, p = agreePrivacy, c = agreeConfirm;
+    let t = agreeTerms;
+    let p = agreePrivacy;
+    let c = agreeConfirm;
+
     if (type === 'terms') t = !t;
     if (type === 'privacy') p = !p;
     if (type === 'confirm') c = !c;
+
     setAgreeTerms(t);
     setAgreePrivacy(p);
     setAgreeConfirm(c);
     setAgreeAll(t && p && c);
   };
 
-  // [결제하기] 클릭 -> 주문 생성 -> PortOne 결제창 -> 서버 검증
+  // 결제하기 클릭 -> 주문 생성 -> PortOne 결제창 -> 서버 검증
   const handlePayment = async () => {
     if (!selectedProduct) {
       toast.warning('구매할 이용권을 선택해 주세요.');
       return;
     }
+
     if (!agreeTerms || !agreePrivacy || !agreeConfirm) {
       toast.warning('주문 진행을 위해 필수 약관에 모두 동의해 주세요.');
       return;
     }
+
     if (finalPrice <= 0) {
       toast.warning('결제 금액이 0원인 주문은 결제할 수 없습니다.');
       return;
@@ -156,22 +170,26 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
 
     const storeId = import.meta.env.VITE_PORTONE_STORE_ID;
     const channelKey = import.meta.env.VITE_PORTONE_CHANNEL_KEY;
+
     if (!storeId || !channelKey) {
       toast.error('PortOne 결제 환경설정(Store ID / Channel Key)을 확인해 주세요.');
       return;
     }
 
     setIsProcessing(true);
+
     try {
       const prepareRes = await Client.post('/api/ticket/prepare', {
         ticketProductSeq: selectedProduct.ticketProductSeq,
         mileageUsed: usedMileage
       });
+
       const order = prepareRes.data;
 
       const customer = {
         fullName: member?.name || member?.nickname || 'Silhouette Member',
       };
+
       if (member?.phone) customer.phoneNumber = member.phone;
       if (member?.email) customer.email = member.email;
 
@@ -187,7 +205,7 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
       });
 
       if (payRequest?.code) {
-        toast.error(payRequest.message || '결제가 취소되었거나 실패했습니다.');
+        toast.warning('결제가 취소되었습니다. 다시 결제를 진행할 수 있습니다.');
         return;
       }
 
@@ -201,8 +219,12 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
 
       setMyTicketCount(newTicketCount);
       setMyMileage(newMileage);
+
       if (onWalletUpdate) {
-        onWalletUpdate({ ticketBalance: newTicketCount, mileageBalance: newMileage });
+        onWalletUpdate({
+          ticketBalance: newTicketCount,
+          mileageBalance: newMileage
+        });
       }
 
       toast.success('이용권 결제가 완료되었습니다!');
@@ -211,7 +233,12 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
       setMileageInput('');
     } catch (err) {
       console.error('결제 오류:', err);
-      toast.error(err.response?.data?.message || err.message || '결제 처리 중 오류가 발생했습니다.');
+
+      toast.error(
+        err.response?.data?.message ||
+        err.message ||
+        '결제 처리 중 오류가 발생했습니다.'
+      );
     } finally {
       setIsProcessing(false);
     }
@@ -270,8 +297,10 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
           <div className={styles.ticketGrid}>
             {loading && <p>이용권 상품을 불러오는 중입니다.</p>}
             {!loading && ticketProducts.length === 0 && <p>판매 중인 이용권 상품이 없습니다.</p>}
+
             {ticketProducts.map((pkg) => {
               const isSelected = selectedTicketId === pkg.ticketProductSeq;
+
               return (
                 <div
                   key={pkg.ticketProductSeq}
@@ -281,6 +310,7 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
                   {pkg.ticketCount === 12 && (
                     <span className={`${styles.cardTag} ${styles.best}`}>추천 BEST</span>
                   )}
+
                   {pkg.ticketCount === 120 && (
                     <span className={`${styles.cardTag} ${styles.vip}`}>VIP 대용량</span>
                   )}
@@ -325,6 +355,7 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
               </span>
               <span>(1P = 1원 즉시 차감)</span>
             </div>
+
             <div className={styles.mileageInputGroup}>
               <input
                 type="text"
@@ -333,9 +364,11 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
                 value={mileageInput}
                 onChange={handleMileageChange}
               />
+
               <button type="button" className={styles.btnAllUse} onClick={handleUseAllMileage}>
                 전액 사용
               </button>
+
               <button
                 type="button"
                 className={styles.btnResetMileage}
@@ -352,6 +385,7 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
             <div className={styles.guideTitle}>
               <i className="fa-solid fa-circle-info" /> 이용권 구매 및 환불 안내
             </div>
+
             <ul className={styles.guideList}>
               <li>구매한 채팅 이용권은 결제 즉시 계정으로 지급되며 유효기간은 1년입니다.</li>
               <li>미사용 이용권은 전자상거래법에 따라 결제 후 7일 이내 전액 환불이 가능합니다.</li>
@@ -369,14 +403,17 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
               <span>선택 패키지</span>
               <span>채팅 이용권 {selectedProduct?.ticketCount || 0}개</span>
             </div>
+
             <div className={styles.summaryRow}>
               <span>상품 정가</span>
               <span>{orderPrice.toLocaleString()}원</span>
             </div>
+
             <div className={`${styles.summaryRow} ${styles.discount}`}>
               <span>마일리지 할인</span>
               <span>-{usedMileage.toLocaleString()}원</span>
             </div>
+
             <div className={styles.summaryTotalRow}>
               <span className={styles.summaryTotalLabel}>최종 결제 금액</span>
               <span className={styles.summaryTotalPrice}>{finalPrice.toLocaleString()}원</span>
@@ -399,6 +436,7 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
               />
               <span>주문 내용 확인 및 전체 동의</span>
             </label>
+
             <label className={styles.termLabel}>
               <input
                 type="checkbox"
@@ -408,6 +446,7 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
               />
               <span>[필수] 전자금융거래 이용약관 동의</span>
             </label>
+
             <label className={styles.termLabel}>
               <input
                 type="checkbox"
@@ -417,6 +456,7 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
               />
               <span>[필수] 개인정보 제3자 제공 동의</span>
             </label>
+
             <label className={styles.termLabel}>
               <input
                 type="checkbox"
@@ -450,11 +490,14 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
             <div className={styles.successIconCircle}>
               <i className="fa-solid fa-check" />
             </div>
+
             <h3 className={styles.successTitle}>이용권 충전 완료!</h3>
+
             <p className={styles.successDesc}>
               채팅 이용권 <strong>{selectedProduct?.ticketCount || 0}개</strong>가 성공적으로 충전되었습니다.<br />
               현재 보유 이용권: <strong>{myTicketCount}개</strong>
             </p>
+
             <button
               type="button"
               className={styles.modalActionBtn}

@@ -1138,3 +1138,171 @@
 .successDesc strong {
   color: var(--ink);
 }
+
+/* ==========================================================================
+   토스트 알림 (결제 취소 / 오류 / 안내)
+   ========================================================================== */
+.toastContainer {
+  position: fixed;
+  top: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.toastItem {
+  pointer-events: auto;
+  min-width: 320px;
+  max-width: 460px;
+  width: 90vw;
+  background: var(--ink);
+  color: #ffffff;
+  border-radius: 18px;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  border: 1.5px solid rgba(255, 211, 78, 0.4);
+  animation: toastDropIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes toastDropIn {
+  from {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.toastItem.warning {
+  border-color: rgba(255, 211, 78, 0.6);
+}
+
+.toastItem.error {
+  border-color: rgba(248, 113, 113, 0.6);
+}
+
+.toastItem.info {
+  border-color: rgba(96, 165, 250, 0.6);
+}
+
+.toastIconWrap {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.toastItem.warning .toastIconWrap {
+  background: rgba(255, 211, 78, 0.15);
+  color: var(--honey);
+}
+
+.toastItem.error .toastIconWrap {
+  background: rgba(248, 113, 113, 0.15);
+  color: #f87171;
+}
+
+.toastItem.info .toastIconWrap {
+  background: rgba(96, 165, 250, 0.15);
+  color: #60a5fa;
+}
+
+.toastContent {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+
+.toastTitle {
+  font-size: 14px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+
+.toastMessage {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.75);
+  line-height: 1.4;
+  word-break: keep-all;
+}
+
+.toastCloseBtn {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 8px;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.toastCloseBtn:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* ==========================================================================
+   결제 취소 / 실패 모달
+   ========================================================================== */
+.cancelModal {
+  width: 100%;
+  max-width: 420px;
+  background: var(--cream);
+  border-radius: 32px;
+  padding: 38px 30px;
+  text-align: center;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+  animation: modalPop 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.cancelIconCircle {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #fee2e2;
+  color: #ef4444;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  margin: 0 auto 20px;
+  box-shadow: 0 10px 24px rgba(239, 68, 68, 0.2);
+}
+
+.cancelTitle {
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin: 0 0 8px 0;
+}
+
+.cancelDesc {
+  font-size: 14px;
+  color: var(--text-sub);
+  line-height: 1.6;
+  margin: 0 0 24px 0;
+  white-space: pre-line;
+}
+

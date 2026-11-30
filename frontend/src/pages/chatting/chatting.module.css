@@ -78,16 +78,6 @@
   gap: 14px;
 }
 
-/* 연결 상태 */
-.statusOnline {
-  color: #75b995;
-  font-size: 0.7rem;
-}
-
-.statusOffline {
-  color: #b87979;
-  font-size: 0.7rem;
-}
 
 /* 햄버거 버튼 */
 .menuButton {
@@ -100,6 +90,9 @@
   font-size: 1.6rem;
   cursor: pointer;
   transition: color 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .menuButton:hover {
@@ -952,21 +945,31 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 14px;
+  padding: 10px 16px;
   border-bottom: 1px solid var(--border-color, #ddd);
 }
 
 .chatSearchBar input {
   min-width: 0;
   flex: 1;
-  padding: 9px 11px;
+  padding: 9px 14px;
   border: 1px solid var(--border-color, #ddd);
   border-radius: 8px;
   background: var(--input-bg, #fff);
   color: var(--text-color, #222);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.chatSearchBar button,
+.chatSearchBar button {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+
 .messageContextMenu button {
   padding: 8px 12px;
   border: 0;
@@ -974,10 +977,28 @@
   cursor: pointer;
 }
 
-.chatSearchBar span {
-  min-width: 42px;
+.searchResultCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 0;
+  opacity: 0;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
   font-size: 12px;
-  text-align: center;
+  font-weight: 700;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+.searchResultVisible {
+  max-width: 80px;
+  opacity: 1;
+  padding: 6px 12px;
+  margin-left: 4px;
 }
 
 .searchHighlight {
@@ -1077,8 +1098,6 @@
   text-shadow: none;
 }
 
-.statusOnline { color: #1f9d6b; font-weight: 800; }
-.statusOffline { color: #b42318; font-weight: 800; }
 
 .menuPanel {
   background: var(--cream);
@@ -1284,18 +1303,36 @@
   font-weight: 600;
 }
 .chatSearchBar {
-  background: #fff1c2;
+  background: var(--cream, #fff8fb);
   border-bottom: 1px solid var(--hairline);
+  box-shadow: 0 4px 12px rgba(244, 114, 182, 0.08);
 }
 .chatSearchBar input {
   border-radius: 9999px;
-  border: 0;
+  border: 1px solid var(--hairline);
+  background: #ffffff;
+  color: var(--ink);
+  outline: none;
+}
+.chatSearchBar input:focus {
+  border-color: var(--honey);
+  box-shadow: 0 0 0 2px rgba(249, 168, 212, 0.25);
 }
 .chatSearchBar button {
   background: var(--ink);
   color: var(--cream);
   border-radius: 9999px;
   font-weight: 700;
+  transition: background 0.2s, transform 0.1s;
+}
+.chatSearchBar button:hover {
+  background: var(--ink-hover);
+}
+.searchResultCount {
+  background: var(--honey-bright, #fbcfe8);
+  color: var(--ink, #2e2329);
+  border-radius: 9999px;
+  box-shadow: 0 2px 6px rgba(244, 114, 182, 0.18);
 }
 .addFriendBtn {
   background: var(--honey);
