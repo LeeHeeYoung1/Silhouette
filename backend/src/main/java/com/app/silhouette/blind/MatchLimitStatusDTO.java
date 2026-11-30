@@ -1,49 +1,50 @@
 package com.app.silhouette.blind;
 
 public class MatchLimitStatusDTO {
-    private int dailyMatchLimit;     // 관리자가 설정한 1일 무료 매칭 한도 (예: 3)
-    private int todayMatchCount;     // 오늘 진행한 총 매칭 수
-    private int remainingFreeCount;  // 남은 무료 매칭 횟수
-    private int ticketBalance;       // 보유 중인 이용권 잔여 개수
-    private boolean hasTicket;       // ticketBalance > 0
-    private boolean canMatchFree;    // 무료 매칭 가능 여부 (remainingFreeCount > 0)
-    private boolean matchingEnabled = true; // 매칭 시스템 활성화 여부 (ON/OFF)
+    private int daily_match_limit;     // 관리자가 설정한 1일 무료 매칭 한도 (예: 3)
+    private int today_match_count;     // 오늘 진행한 총 매칭 수
+    private int remaining_free_count;  // 남은 무료 매칭 횟수
+    private int ticket_balance;       // 보유 중인 이용권 잔여 개수
+    private boolean has_ticket;       // ticketBalance > 0
+    private boolean can_match_free;    // 무료 매칭 가능 여부 (remainingFreeCount > 0)
+    private boolean matching_enabled = true; // 매칭 시스템 활성화 여부 (ON/OFF)
 
     public MatchLimitStatusDTO() {}
 
-    public MatchLimitStatusDTO(int dailyMatchLimit, int todayMatchCount, int remainingFreeCount, int ticketBalance) {
-        this(dailyMatchLimit, todayMatchCount, remainingFreeCount, ticketBalance, true);
+    public MatchLimitStatusDTO(int daily_match_limit, int today_match_count, int remaining_free_count, int ticket_balance) {
+        this(daily_match_limit, today_match_count, remaining_free_count, ticket_balance, true);
     }
 
-    public MatchLimitStatusDTO(int dailyMatchLimit, int todayMatchCount, int remainingFreeCount, int ticketBalance, boolean matchingEnabled) {
-        this.dailyMatchLimit = dailyMatchLimit;
-        this.todayMatchCount = todayMatchCount;
-        this.remainingFreeCount = remainingFreeCount;
-        this.ticketBalance = ticketBalance;
-        this.hasTicket = ticketBalance > 0;
-        this.canMatchFree = remainingFreeCount > 0;
-        this.matchingEnabled = matchingEnabled;
+    public MatchLimitStatusDTO(int daily_match_limit, int today_match_count, int remaining_free_count, int ticket_balance, boolean matching_enabled) {
+        this.daily_match_limit = daily_match_limit;
+        this.today_match_count = today_match_count;
+        this.remaining_free_count = remaining_free_count;
+        this.ticket_balance = ticket_balance;
+        this.has_ticket = ticket_balance > 0;
+        this.can_match_free = remaining_free_count > 0;
+        this.matching_enabled = matching_enabled;
     }
 
-    public int getDailyMatchLimit() { return dailyMatchLimit; }
-    public void setDailyMatchLimit(int dailyMatchLimit) { this.dailyMatchLimit = dailyMatchLimit; }
+    // camelCase getters/setters (CONVENTION.md 6-4)
+    public int getDailyMatchLimit() { return daily_match_limit; }
+    public void setDailyMatchLimit(int daily_match_limit) { this.daily_match_limit = daily_match_limit; }
 
-    public int getTodayMatchCount() { return todayMatchCount; }
-    public void setTodayMatchCount(int todayMatchCount) { this.todayMatchCount = todayMatchCount; }
+    public int getTodayMatchCount() { return today_match_count; }
+    public void setTodayMatchCount(int today_match_count) { this.today_match_count = today_match_count; }
 
-    public int getRemainingFreeCount() { return remainingFreeCount; }
-    public void setRemainingFreeCount(int remainingFreeCount) { this.remainingFreeCount = remainingFreeCount; }
-    public int getRemainingFreeMatches() { return remainingFreeCount; }
+    public int getRemainingFreeCount() { return remaining_free_count; }
+    public void setRemainingFreeCount(int remaining_free_count) { this.remaining_free_count = remaining_free_count; }
+    public int getRemainingFreeMatches() { return remaining_free_count; }
 
-    public int getTicketBalance() { return ticketBalance; }
-    public void setTicketBalance(int ticketBalance) { this.ticketBalance = ticketBalance; }
+    public int getTicketBalance() { return ticket_balance; }
+    public void setTicketBalance(int ticket_balance) { this.ticket_balance = ticket_balance; }
 
-    public boolean isHasTicket() { return hasTicket; }
-    public void setHasTicket(boolean hasTicket) { this.hasTicket = hasTicket; }
+    public boolean isHasTicket() { return has_ticket; }
+    public void setHasTicket(boolean has_ticket) { this.has_ticket = has_ticket; }
 
-    public boolean isCanMatchFree() { return canMatchFree; }
-    public void setCanMatchFree(boolean canMatchFree) { this.canMatchFree = canMatchFree; }
+    public boolean isCanMatchFree() { return can_match_free; }
+    public void setCanMatchFree(boolean can_match_free) { this.can_match_free = can_match_free; }
 
-    public boolean isMatchingEnabled() { return matchingEnabled; }
-    public void setMatchingEnabled(boolean matchingEnabled) { this.matchingEnabled = matchingEnabled; }
+    public boolean isMatchingEnabled() { return matching_enabled; }
+    public void setMatchingEnabled(boolean matching_enabled) { this.matching_enabled = matching_enabled; }
 }

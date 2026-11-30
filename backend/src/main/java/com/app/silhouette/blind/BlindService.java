@@ -91,12 +91,29 @@ public class BlindService {
                 notifyMatched(me.loginId(), room.getBlindChatRoomSeq());
                 log.info("블라인드 매칭 성공 - room {}", room.getBlindChatRoomSeq());
             } catch (RuntimeException e) {
-                // 방 생성 실패 → 두 사람 모두 대기열에 다시 넣어 다음 기회에 매칭
-                queue.put(partner.loginId(), partner);
-                queue.put(me.loginId(), me);
-                log.error("블라인드 방 생성 실패", e);
+                log.error("블라인드 방 생성 실패 - partner: {}, me: {}", partner.loginId(), me.loginId(), e);
+                // 이용권 부족 또는 부적격 회원 분리 처리 (무한 대기 루프 방지)
+                handleMatchFailure(partner);
+                handleMatchFailure(me);
             }
         }
+    }
+
+    // 매칭 실패 시 회원 상태를 점검하여 매칭권이 부족한 회원은 안내 후 대기열에서 제외, 자격이 있는 회원만 복귀
+    private void handleMatchFailure(Waiting w) {
+        if (w == null) return;
+        try {
+            MatchLimitStatusDTO limit = chatService.checkMatchLimit(w.loginId());
+            if (limit.getRemainingFreeCount() <= 0 && limit.getTicketBalance() <= 0) {
+                messagingTemplate.convertAndSend("/sub/user/" + w.loginId() + "/match",
+                        Map.of("status", "NO_TICKET", "message", "오늘 무료 매칭을 모두 사용했습니다. 이용권을 구매해 주세요."));
+                log.info("블라인드 매칭권 부족으로 대기열에서 제거: {}", w.loginId());
+                return;
+            }
+        } catch (Exception ex) {
+            log.warn("매칭 실패 후 한도 확인 중 오류 발생 (loginId={}): {}", w.loginId(), ex.getMessage());
+        }
+        queue.put(w.loginId(), w);
     }
 
     // 이성 + 차단 관계 아님 → 가장 먼저 온 사람

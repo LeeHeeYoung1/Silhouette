@@ -303,7 +303,7 @@
     <select id="selectBlindConfig" resultType="map">
         SELECT CONFIG_KEY, CONFIG_VALUE
         FROM SYS_MATCHING_CONFIG
-        WHERE CONFIG_KEY IN ('BLIND_TIME_LIMIT_MIN', 'BLIND_VOTE_SECONDS', 'BLIND_DAILY_FREE', 'BLIND_MATCHING_ENABLED')
+        WHERE CONFIG_KEY IN ('BLIND_TIME_LIMIT_MIN', 'BLIND_VOTE_SECONDS', 'BLIND_DAILY_FREE', 'BLIND_MATCHING_ENABLED', 'IDEAL_DAILY_FREE')
     </select>
 
     <update id="upsertConfigValue" parameterType="map">
