@@ -31,6 +31,16 @@
   border-radius: 0;
 }
 
+@media (max-width: 1100px) {
+  .hero {
+    min-height: auto;
+    padding: 0 20px 20px;
+  }
+  .heroStage {
+    min-height: auto;
+  }
+}
+
 /* 히어로 중앙 자연스러운 파스텔 핑크·화이트 구름 소프트 글로우 워시 */
 .heroStage {
   position: relative;
