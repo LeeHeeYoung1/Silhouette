@@ -849,7 +849,7 @@ function Home() {
                 <p className={styles.sectionSub}>
                   {myRegion
                     ? `회원님의 거주지(${myRegion}) 기준 같은 동네 우선 추천`
-                    : '회원정보에 주소를 등록하면 가까운 이웃을 추천해드려요'}
+                    : '회원정보에 주소를 등록하면 가까운 이웃을 먼저 추천해드려요'}
                 </p>
               </div>
 
@@ -866,9 +866,7 @@ function Home() {
 
             {!isLocationLoading && locationProfiles.length === 0 && (
               <p className={styles.locEmpty}>
-                {myRegion
-                  ? '아직 근처에 추천할 회원이 없어요. 잠시 후 다시 확인해보세요!'
-                  : '주소 정보가 없어 추천할 수 없어요.'}
+                아직 추천할 회원이 없어요. 잠시 후 다시 확인해보세요!
               </p>
             )}
 
@@ -919,9 +917,12 @@ function Home() {
                             <div className={styles.flowShade} />
 
                             <div className={styles.flowBadges}>
-                              <span className={styles.flowBadgeHoney}>
-                                {item.nearRank === 1 ? '같은 동네' : '같은 지역'}
-                              </span>
+                              {/* 다른 지역(3) 회원은 근처가 아니므로 태그 없이 표시 */}
+                              {(item.nearRank === 1 || item.nearRank === 2) && (
+                                <span className={styles.flowBadgeHoney}>
+                                  {item.nearRank === 1 ? '같은 동네' : '같은 지역'}
+                                </span>
+                              )}
                               {item.mbti && <span className={styles.flowBadgeDark}>{item.mbti}</span>}
                             </div>
 
@@ -1025,9 +1026,12 @@ function Home() {
                             <div className={styles.flowShade} />
 
                             <div className={styles.flowBadges}>
-                              <span className={styles.flowBadgeHoney}>
-                                {item.nearRank === 1 ? '같은 동네' : '같은 지역'}
-                              </span>
+                              {/* 다른 지역(3) 회원은 근처가 아니므로 태그 없이 표시 */}
+                              {(item.nearRank === 1 || item.nearRank === 2) && (
+                                <span className={styles.flowBadgeHoney}>
+                                  {item.nearRank === 1 ? '같은 동네' : '같은 지역'}
+                                </span>
+                              )}
                               {item.mbti && <span className={styles.flowBadgeDark}>{item.mbti}</span>}
                             </div>
 
