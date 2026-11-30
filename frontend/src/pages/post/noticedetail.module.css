@@ -6,7 +6,7 @@
     padding: 36px;
     border-radius: 32px;
     background: var(--sand);
-    border: 0;
+    border: 1px solid rgba(46, 35, 41, 0.32);
     color: var(--ink);
 }
 
@@ -18,7 +18,7 @@
     align-items: flex-start;
     gap: 16px;
     padding-bottom: 20px;
-    border-bottom: 1px solid var(--hairline);
+    border-bottom: 1px solid rgba(46, 35, 41, 0.28);
 }
 
 .headerInfo { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -78,7 +78,7 @@
     flex-wrap: wrap;
     gap: 12px;
     padding-top: 20px;
-    border-top: 1px solid var(--hairline);
+    border-top: 1px solid rgba(46, 35, 41, 0.28);
 }
 
 .adminButtons { display: flex; gap: 8px; }
@@ -94,15 +94,15 @@
     text-decoration: none;
     cursor: pointer;
     white-space: nowrap;
-    border: 0;
+    border: 1px solid rgba(46, 35, 41, 0.32);
 }
 
 .listBtn { background: #ffffff; color: var(--ink); }
-.listBtn:hover { background: var(--honey); }
-.editBtn { background: var(--honey); color: var(--ink); }
-.editBtn:hover { background: var(--honey-bright); }
-.deleteBtn { background: #fdecea; color: #b42318; }
-.deleteBtn:hover { background: #f9d7d3; }
+.listBtn:hover { background: var(--honey); border-color: var(--ink); }
+.editBtn { background: var(--honey); color: var(--ink); border-color: rgba(46, 35, 41, 0.32); }
+.editBtn:hover { background: var(--honey-bright); border-color: var(--ink); }
+.deleteBtn { background: #fdecea; color: #b42318; border-color: rgba(180, 35, 24, 0.35); }
+.deleteBtn:hover { background: #f9d7d3; border-color: #b42318; }
 
 .emptyState {
     display: flex;

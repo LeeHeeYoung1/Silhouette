@@ -28,6 +28,15 @@ public class AttendanceService {
     }
 
     @Transactional(readOnly = true)
+    public AttendanceDTO getWeeklyStatus(String loginId) {
+        Long memberSeq = attendanceDao.selectMemberSeqByLoginId(loginId);
+        if (memberSeq == null) {
+            throw new IllegalArgumentException("존재하지 않거나 비활성화된 회원입니다.");
+        }
+        return getWeeklyStatus(memberSeq);
+    }
+
+    @Transactional(readOnly = true)
     public AttendanceDTO getWeeklyStatus(Long memberSeq) {
         LocalDate today = LocalDate.now();
         LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
@@ -96,7 +105,19 @@ public class AttendanceService {
     }
 
     @Transactional
+    public AttendanceDTO checkInToday(String loginId) {
+        Long memberSeq = attendanceDao.selectMemberSeqByLoginId(loginId);
+        if (memberSeq == null) {
+            throw new IllegalArgumentException("존재하지 않거나 비활성화된 회원입니다.");
+        }
+        return checkInToday(memberSeq);
+    }
+
+    @Transactional
     public AttendanceDTO checkInToday(Long memberSeq) {
+        // 동시성(중복 클릭/연타) 방어: 회원 행 비관적 락 획득
+        attendanceDao.lockMemberForUpdate(memberSeq);
+
         LocalDate today = LocalDate.now();
         LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
 

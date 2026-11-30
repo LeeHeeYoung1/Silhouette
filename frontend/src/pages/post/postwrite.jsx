@@ -3,6 +3,7 @@ import { useNavigate, useParams, Link } from 'react-router-dom';
 import styles from './postwrite.module.css';
 import useAuthStore from '../../stores/useAuthStore';
 import Client from '../../api/client';
+import toast from '../../utils/toast';
 
 /* =========================================================
    실루엣 게시판 새글 작성 / 수정 (PostWrite) - 담당: 권형석
@@ -53,7 +54,7 @@ function PostWrite({ writeType = 'free' }) {
     // 로그인 안 했으면 로그인 페이지로
     useEffect(() => {
         if (!token) {
-            alert('로그인이 필요한 서비스입니다.');
+            toast.warning('로그인이 필요한 서비스입니다.');
             navigate('/login');
         }
     }, [token, navigate]);
@@ -65,7 +66,7 @@ function PostWrite({ writeType = 'free' }) {
         Client.get('/api/members/me/role')
             .then((res) => {
                 if (cancelled || res.data.admin) return;
-                alert('관리자만 공지사항을 작성할 수 있습니다.');
+                toast.error('관리자만 공지사항을 작성할 수 있습니다.');
                 navigate('/post/notice', { replace: true });
             })
             .catch(() => {
@@ -133,10 +134,10 @@ function PostWrite({ writeType = 'free' }) {
             .catch((err) => {
                 if (cancelled) return;
                 const status = err.response?.status;
-                if (status === 403) alert(isNotice ? '관리자만 수정할 수 있습니다.' : '본인 글만 수정할 수 있습니다.');
-                else if (status === 404) alert('게시글을 찾을 수 없습니다.');
-                else if (status === 401) alert('로그인이 필요합니다.');
-                else { console.error(err); alert('게시글을 불러오지 못했습니다.'); }
+                if (status === 403) toast.error(isNotice ? '관리자만 수정할 수 있습니다.' : '본인 글만 수정할 수 있습니다.');
+                else if (status === 404) toast.error('게시글을 찾을 수 없습니다.');
+                else if (status === 401) toast.error('로그인이 필요합니다.');
+                else { console.error(err); toast.error('게시글을 불러오지 못했습니다.'); }
                 navigate(isNotice ? `/post/notice/${postSeq}` : `/post/detail/${postSeq}`, { replace: true });
             })
             .finally(() => {
@@ -163,17 +164,17 @@ function PostWrite({ writeType = 'free' }) {
         e.target.value = '';
 
         if (files.length + selected.length > MAX_FILES) {
-            alert(`첨부파일은 최대 ${MAX_FILES}개까지 올릴 수 있습니다.`);
+            toast.warning(`첨부파일은 최대 ${MAX_FILES}개까지 올릴 수 있습니다.`);
             return;
         }
         const tooBig = selected.find((f) => f.size > MAX_FILE_SIZE);
         if (tooBig) {
-            alert(`"${tooBig.name}" 파일이 10MB를 넘습니다.`);
+            toast.warning(`"${tooBig.name}" 파일이 10MB를 넘습니다.`);
             return;
         }
         const total = [...files.map((f) => f.file), ...selected].reduce((sum, f) => sum + f.size, 0);
         if (total > MAX_TOTAL_SIZE) {
-            alert('첨부파일 전체 용량은 50MB를 넘을 수 없습니다.');
+            toast.warning('첨부파일 전체 용량은 50MB를 넘을 수 없습니다.');
             return;
         }
 
@@ -205,31 +206,31 @@ function PostWrite({ writeType = 'free' }) {
         try {
             if (isEdit) {
                 await Client.put(`/api/notices/${postSeq}`, body);
-                alert('공지사항이 수정되었습니다.');
+                toast.success('공지사항이 수정되었습니다!');
                 navigate(`/post/notice/${postSeq}`, { replace: true });
             } else {
                 const res = await Client.post('/api/notices', body);
-                alert('공지사항이 등록되었습니다.');
+                toast.success('공지사항이 등록되었습니다!');
                 navigate(`/post/notice/${res.data.noticeSeq}`, { replace: true });
             }
         } catch (err) {
             const status = err.response?.status;
-            if (status === 403) alert('관리자만 작성할 수 있습니다.');
-            else if (status === 401) { alert('로그인이 필요합니다.'); navigate('/login'); }
-            else if (status === 400) alert(`제목은 ${limit.title}자, 내용은 ${limit.content}자 이내로 입력해 주세요.`);
-            else if (status === 404) alert('공지사항을 찾을 수 없습니다.');
-            else { console.error(err); alert('공지사항 저장 중 오류가 발생하였습니다.'); }
+            if (status === 403) toast.error('관리자만 작성할 수 있습니다.');
+            else if (status === 401) { toast.error('로그인이 필요합니다.'); navigate('/login'); }
+            else if (status === 400) toast.error(`제목은 ${limit.title}자, 내용은 ${limit.content}자 이내로 입력해 주세요.`);
+            else if (status === 404) toast.error('공지사항을 찾을 수 없습니다.');
+            else { console.error(err); toast.error('공지사항 저장 중 오류가 발생하였습니다.'); }
         }
     };
 
     // 등록 / 수정
     const handleSave = async () => {
         if (!form.title.trim()) {
-            alert('제목을 입력해주세요.');
+            toast.warning('제목을 입력해주세요.');
             return;
         }
         if (!form.content.trim()) {
-            alert('내용을 입력해주세요.');
+            toast.warning('내용을 입력해주세요.');
             return;
         }
 
@@ -248,15 +249,15 @@ function PostWrite({ writeType = 'free' }) {
                     title: form.title.trim(),
                     content: form.content.trim()
                 });
-                alert('게시글이 수정되었습니다.');
+                toast.success('게시글이 수정되었습니다!');
                 navigate(`/post/detail/${postSeq}`, { replace: true });
             } catch (err) {
                 const status = err.response?.status;
-                if (status === 403) alert('본인 글만 수정할 수 있습니다.');
-                else if (status === 404) alert('게시글을 찾을 수 없습니다.');
-                else if (status === 400) alert('카테고리·제목·내용을 다시 확인해 주세요.');
-                else if (status === 401) { alert('로그인이 필요합니다.'); navigate('/login'); }
-                else { console.error(err); alert('게시글 수정 중 오류가 발생하였습니다.'); }
+                if (status === 403) toast.error('본인 글만 수정할 수 있습니다.');
+                else if (status === 404) toast.error('게시글을 찾을 수 없습니다.');
+                else if (status === 400) toast.error('카테고리·제목·내용을 다시 확인해 주세요.');
+                else if (status === 401) { toast.error('로그인이 필요합니다.'); navigate('/login'); }
+                else { console.error(err); toast.error('게시글 수정 중 오류가 발생하였습니다.'); }
             }
             return;
         }
@@ -273,24 +274,24 @@ function PostWrite({ writeType = 'free' }) {
 
             try {
                 const res = await Client.post('/api/posts', formData);
-                alert(`게시글이 등록되었습니다. (글 번호: ${res.data})`);
+                toast.success('게시글 작성 완료!');
                 navigate(isAnon ? '/post/anon' : '/post/free');
             } catch (err) {
                 console.error(err);
                 const status = err.response?.status;
                 if (status === 401) {
-                    alert('로그인 정보가 없습니다. 다시 로그인해 주세요.');
+                    toast.error('로그인 정보가 없습니다. 다시 로그인해 주세요.');
                     navigate('/login');
                 } else if (status === 400) {
-                    alert('카테고리·제목·내용을 다시 확인해 주세요.');
+                    toast.error('카테고리·제목·내용을 다시 확인해 주세요.');
                 } else {
-                    alert('게시글 등록 중 오류가 발생하였습니다.');
+                    toast.error('게시글 등록 중 오류가 발생하였습니다.');
                 }
             }
             return;
         }
 
-        alert('1:1 문의 등록은 준비 중입니다.');
+        toast.info('1:1 문의 등록은 준비 중입니다.');
     };
 
     // 취소하면 돌아갈 곳

@@ -39,7 +39,7 @@
 		   and is_deleted = 'N'
 	</select>
 
-	<!-- 글의 댓글 전체 (삭제된 댓글 포함: 대댓글이 남은 부모 댓글을 "삭제된 댓글입니다."로 보여주기 위해) -->
+	<!-- 글의 댓글 전체 (삭제된 댓글 포함: 대댓글이 남은 부모 댓글을 "삭제된 댓글입니다."로 보여주기 위해, 탈퇴 회원 댓글 제외) -->
 	<select id="selectComments" parameterType="long" resultType="com.app.silhouette.post.PostCommentDTO">
 		select c.post_comment_seq, c.post_seq, c.member_seq, c.parent_post_comment_seq,
 		       c.content, c.is_deleted, c.created_at, c.updated_at,
@@ -47,6 +47,7 @@
 		  from post_comment c
 		  join member m on c.member_seq = m.member_seq
 		 where c.post_seq = #{postSeq}
+		   and m.member_status &lt;&gt; 'WITHDRAWN'
 		 order by c.post_comment_seq asc
 	</select>
 

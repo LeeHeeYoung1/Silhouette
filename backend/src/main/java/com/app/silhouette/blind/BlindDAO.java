@@ -155,4 +155,38 @@ public class BlindDAO {
         param.put("editedYn", edited ? "Y" : "N");
         return mybatis.update(NS + "updateSuggestionSelected", param);
     }
+
+    // 오늘 블라인드 매칭 성사 횟수 (블라인드 전용)
+    public int countTodayBlindMatches(long memberSeq) {
+        Integer n = mybatis.selectOne(NS + "countTodayBlindMatches", memberSeq);
+        return n != null ? n : 0;
+    }
+
+    // 오늘 블라인드 매칭을 위해 사용한 이용권 개수
+    public int countTodayBlindTicketUse(long memberSeq) {
+        Integer n = mybatis.selectOne(NS + "countTodayBlindTicketUse", memberSeq);
+        return n != null ? n : 0;
+    }
+
+    // 관리자 동적 설정 조회 (SYS_MATCHING_CONFIG)
+    public Map<String, String> selectBlindConfig() {
+        java.util.List<Map<String, String>> list = mybatis.selectList(NS + "selectBlindConfig");
+        Map<String, String> map = new HashMap<>();
+        if (list != null) {
+            for (Map<String, String> row : list) {
+                if (row != null && row.get("CONFIG_KEY") != null) {
+                    map.put(String.valueOf(row.get("CONFIG_KEY")), String.valueOf(row.get("CONFIG_VALUE")));
+                }
+            }
+        }
+        return map;
+    }
+
+    // 관리자 동적 설정 저장 (SYS_MATCHING_CONFIG)
+    public void upsertConfig(String key, String value) {
+        Map<String, String> param = new HashMap<>();
+        param.put("configKey", key);
+        param.put("configValue", value);
+        mybatis.update(NS + "upsertConfigValue", param);
+    }
 }

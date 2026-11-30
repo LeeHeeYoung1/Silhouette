@@ -275,4 +275,45 @@
           AND SELECTED_YN = 'N'
     </update>
 
+    <!-- ===================================================== -->
+    <!-- 일일 매칭 한도 및 이용권 차감 조회 (블라인드 전용)           -->
+    <!-- ===================================================== -->
+
+    <!-- 오늘 블라인드 매칭 성사 횟수 (블라인드 매칭만 집계) -->
+    <select id="countTodayBlindMatches" parameterType="long" resultType="int">
+        SELECT COUNT(*)
+        FROM BLIND_MATCHING
+        WHERE (MEMBER_SEQ_1 = #{memberSeq} OR MEMBER_SEQ_2 = #{memberSeq})
+          AND TRUNC(MATCHED_AT) = TRUNC(SYSDATE)
+    </select>
+
+    <!-- 오늘 블라인드 매칭을 위해 사용한 구매 이용권 개수 -->
+    <select id="countTodayBlindTicketUse" parameterType="long" resultType="int">
+        SELECT NVL(SUM(-CHANGE_AMOUNT), 0)
+        FROM TICKET_LEDGER
+        WHERE MEMBER_SEQ = #{memberSeq}
+          AND SOURCE_TYPE IN ('BLIND_MATCH', 'MATCH_USE')
+          AND TRUNC(CREATED_AT) = TRUNC(SYSDATE)
+    </select>
+
+    <!-- ===================================================== -->
+    <!-- 관리자 설정 DB 영속화 (SYS_MATCHING_CONFIG 연동)          -->
+    <!-- ===================================================== -->
+
+    <select id="selectBlindConfig" resultType="map">
+        SELECT CONFIG_KEY, CONFIG_VALUE
+        FROM SYS_MATCHING_CONFIG
+        WHERE CONFIG_KEY IN ('BLIND_TIME_LIMIT_MIN', 'BLIND_VOTE_SECONDS', 'BLIND_DAILY_FREE', 'BLIND_MATCHING_ENABLED', 'IDEAL_DAILY_FREE')
+    </select>
+
+    <update id="upsertConfigValue" parameterType="map">
+        MERGE INTO SYS_MATCHING_CONFIG c
+        USING (SELECT #{configKey} AS CONFIG_KEY, #{configValue} AS CONFIG_VALUE FROM DUAL) src
+        ON (c.CONFIG_KEY = src.CONFIG_KEY)
+        WHEN MATCHED THEN
+            UPDATE SET c.CONFIG_VALUE = src.CONFIG_VALUE
+        WHEN NOT MATCHED THEN
+            INSERT (CONFIG_KEY, CONFIG_VALUE) VALUES (src.CONFIG_KEY, src.CONFIG_VALUE)
+    </update>
+
 </mapper>

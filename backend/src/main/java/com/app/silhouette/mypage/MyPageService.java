@@ -1,8 +1,12 @@
 package com.app.silhouette.mypage;
 
+import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -10,6 +14,8 @@ import com.app.silhouette.commons.AuthMemberDTO;
 import com.app.silhouette.commons.AuthMemberService;
 import com.app.silhouette.members.PhoneAuthService;
 import com.app.silhouette.utils.SHA512;
+import com.google.cloud.storage.BlobId;
+import com.google.cloud.storage.Storage;
 
 @Service
 public class MyPageService {
@@ -23,11 +29,36 @@ public class MyPageService {
 	private final MyPageDAO myPageDAO;
 	private final AuthMemberService authMemberService;
 	private final PhoneAuthService phoneAuthService;
+	private final Storage storage;
 
-	public MyPageService(MyPageDAO myPageDAO, AuthMemberService authMemberService, PhoneAuthService phoneAuthService) {
+	@Value("${gcp.bucket:}")
+	private String bucket;
+
+	public MyPageService(MyPageDAO myPageDAO, AuthMemberService authMemberService,
+			PhoneAuthService phoneAuthService, Storage storage) {
 		this.myPageDAO = myPageDAO;
 		this.authMemberService = authMemberService;
 		this.phoneAuthService = phoneAuthService;
+		this.storage = storage;
+	}
+
+	// 서버 시작 시 이미 탈퇴(WITHDRAWN) 처리된 회원의 잔존 게시글·댓글·외모 테스트 데이터 정리
+	@EventListener(ApplicationReadyEvent.class)
+	@Transactional
+	public void cleanupExistingWithdrawnMembersData() {
+		try {
+			List<Long> withdrawnSeqs = myPageDAO.selectWithdrawnMemberSeqs();
+			if (withdrawnSeqs == null || withdrawnSeqs.isEmpty()) {
+				return;
+			}
+			for (Long seq : withdrawnSeqs) {
+				if (seq != null) {
+					deleteMemberBoardAndBeautyTestData(seq);
+				}
+			}
+		} catch (Exception ignored) {
+			// 초기 구동 시 DB 상황에 따라 실패하더라도 서버 기동에는 영향을 주지 않음
+		}
 	}
 
 	// 내 기본 정보
@@ -42,6 +73,9 @@ public class MyPageService {
 		String value = nickname == null ? "" : nickname.trim();
 		if (!NICKNAME.matcher(value).matches()) {
 			throw new IllegalArgumentException("닉네임은 영문, 숫자, 한글로 2~20자리 입력해 주세요.");
+		}
+		if (value.toLowerCase().contains("admin") || value.contains("관리자")) {
+			throw new IllegalArgumentException("닉네임에 'admin' 또는 '관리자'는 포함할 수 없습니다.");
 		}
 		boolean available = myPageDAO.countNickname(me.getMemberSeq(), value) == 0;
 		return Map.of("available", available);
@@ -62,6 +96,9 @@ public class MyPageService {
 
 		if (!NICKNAME.matcher(nickname).matches()) {
 			throw new IllegalArgumentException("닉네임은 영문, 숫자, 한글로 2~20자리 입력해 주세요.");
+		}
+		if (nickname.toLowerCase().contains("admin") || nickname.contains("관리자")) {
+			throw new IllegalArgumentException("닉네임에 'admin' 또는 '관리자'는 포함할 수 없습니다.");
 		}
 		if (!PHONE.matcher(phone).matches()) {
 			throw new IllegalArgumentException("핸드폰 번호를 010-XXXX-XXXX 양식으로 입력해 주세요.");
@@ -90,7 +127,7 @@ public class MyPageService {
 		return myPageDAO.selectMyInfo(memberSeq);   // 바뀐 정보를 다시 보내줌
 	}
 
-	// 회원 탈퇴 (비밀번호 확인만 수행)
+	// 회원 탈퇴 (토큰으로 로그인 회원 검증 + 비밀번호 확인 후 게시글·댓글·외모 테스트 전체 삭제)
 	@Transactional
 	public void withdrawMember(String authorization, String rawPassword) throws Exception {
 		AuthMemberDTO me = authMemberService.loginMember(authorization);
@@ -106,7 +143,65 @@ public class MyPageService {
 			throw new IllegalArgumentException("본인 확인 비밀번호가 일치하지 않습니다.");
 		}
 
+		// 탈퇴 회원의 게시글·댓글·대댓글·추천·북마크·첨부파일·QnA·AI 외모 테스트 결과 전체 삭제
+		deleteMemberBoardAndBeautyTestData(memberSeq);
+
+		// 회원 상태를 WITHDRAWN으로 변경
 		myPageDAO.withdrawMember(memberSeq);
+	}
+
+	// 특정 회원의 게시글·댓글·대댓글·추천·북마크·첨부파일·QnA·AI 외모 테스트 데이터 일괄 삭제
+	@Transactional
+	public void deleteMemberBoardAndBeautyTestData(Long memberSeq) {
+		// 1. 탈퇴 회원 게시글에 첨부된 GCS 파일 저장명 미리 조회
+		List<String> storedNames = myPageDAO.selectPostFileStoredNamesByMember(memberSeq);
+
+		// 2. 탈퇴 회원이 작성한 댓글에 달린 다른 회원의 대댓글 먼저 삭제 (자기 참조 FK 제약 방지)
+		myPageDAO.deleteChildCommentsOfMemberComments(memberSeq);
+
+		// 3. 탈퇴 회원의 게시글에 달린 모든 대댓글 먼저 삭제 (자기 참조 FK 제약 방지)
+		myPageDAO.deleteChildCommentsOnMemberPosts(memberSeq);
+
+		// 4. 탈퇴 회원의 게시글에 달린 모든 부모 댓글 삭제
+		myPageDAO.deleteCommentsOnMemberPosts(memberSeq);
+
+		// 5. 탈퇴 회원이 다른 게시글에 작성한 댓글·대댓글 삭제
+		myPageDAO.deleteCommentsByMember(memberSeq);
+
+		// 6. 탈퇴 회원의 게시글에 달린 추천(좋아요) 및 탈퇴 회원이 누른 추천 삭제
+		myPageDAO.deleteRecommendsOnMemberPosts(memberSeq);
+		myPageDAO.deleteRecommendsByMember(memberSeq);
+
+		// 7. 탈퇴 회원의 게시글에 대한 북마크 및 탈퇴 회원이 저장한 북마크 삭제
+		myPageDAO.deleteBookmarksOnMemberPosts(memberSeq);
+		myPageDAO.deleteBookmarksByMember(memberSeq);
+
+		// 8. 탈퇴 회원의 게시글 첨부파일(DB) 삭제
+		myPageDAO.deletePostFilesOnMemberPosts(memberSeq);
+
+		// 9. 탈퇴 회원이 작성한 모든 게시글(자유/익명) 삭제
+		myPageDAO.deletePostsByMember(memberSeq);
+
+		// 10. 남은 게시글들의 댓글 수·추천 수 정합성 재계산
+		myPageDAO.recountAllPostCounts();
+
+		// 11. 탈퇴 회원이 작성한 1:1 QnA 답변 및 QnA 질문 삭제
+		myPageDAO.deleteQnaAnswersOnMemberQna(memberSeq);
+		myPageDAO.deleteQnaByMember(memberSeq);
+
+		// 12. 탈퇴 회원의 AI 외모 등급 테스트 결과(점수·등급 등 모든 기록) 삭제
+		myPageDAO.deleteBeautyTestsByMember(memberSeq);
+
+		// 13. GCS 버킷에 저장된 게시글 첨부파일 삭제 (실패해도 DB 트랜잭션은 유지)
+		if (storedNames != null && !storedNames.isEmpty() && storage != null && bucket != null && !bucket.isBlank()) {
+			for (String storedName : storedNames) {
+				if (storedName == null || storedName.isBlank()) continue;
+				try {
+					storage.delete(BlobId.of(bucket, storedName));
+				} catch (Exception ignored) {
+				}
+			}
+		}
 	}
 
 	private String trim(String value) {

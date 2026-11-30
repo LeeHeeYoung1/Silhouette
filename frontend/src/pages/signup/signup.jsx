@@ -1,12 +1,23 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Client from '../../api/client';
 import { INITIAL_TERMS } from '../../mockData';
 import styles from './signup.module.css';
+import toast from '../../utils/toast';
+
+// 만 19세 이상만 가입 가능 (오늘 날짜 기준 만 19세가 되는 최대 생년월일 YYYY-MM-DD)
+const getMaxAdultDate = () => {
+  const today = new Date();
+  const year = today.getFullYear() - 19;
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
 
 function Signup() {
   const navigate = useNavigate();
+  const maxAdultDate = useMemo(() => getMaxAdultDate(), []);
 
   // 현재 스텝 상태
   const [currentStep, setCurrentStep] = useState(1);
@@ -31,6 +42,8 @@ function Signup() {
   const [errors, setErrors] = useState({});
   const [idCheckStatus, setIdCheckStatus] = useState(null);
   const [idCheckMessage, setIdCheckMessage] = useState('');
+  const [nicknameCheckStatus, setNicknameCheckStatus] = useState(null);
+  const [nicknameCheckMessage, setNicknameCheckMessage] = useState('');
 
   // 휴대폰 본인인증 (Solapi SMS) 상태
   const [phoneAuthCode, setPhoneAuthCode] = useState('');
@@ -123,10 +136,32 @@ function Signup() {
       setIdCheckMessage('');
     }
 
+    // 닉네임 변경 시 중복검사 초기화
+    if (name === 'nickname') {
+      setNicknameCheckStatus(null);
+      setNicknameCheckMessage('');
+    }
+
     // 비밀번호 변경 시 비밀번호 확인 상태 초기화
     if (name === 'password' || name === 'passwordConfirm') {
       setPwConfirmMessage('');
       setIsPwMatched(false);
+    }
+
+    // 생년월일 변경 시 만 19세 이상 성인 여부 실시간 검증
+    if (name === 'birthDate') {
+      if (value && value > maxAdultDate) {
+        setErrors((prev) => ({
+          ...prev,
+          birthDate: '만 19세 이상의 성인만 가입할 수 있습니다.'
+        }));
+      } else {
+        setErrors((prev) => {
+          const next = { ...prev };
+          delete next.birthDate;
+          return next;
+        });
+      }
     }
 
     setFormData((prev) => ({
@@ -186,15 +221,72 @@ function Signup() {
       if (resp.data === true) {
         setIdCheckStatus('SUCCESS');
         setIdCheckMessage('사용 가능한 아이디입니다.');
+        toast.success('사용 가능한 아이디입니다.');
       } else {
         setIdCheckStatus('DUPLICATE');
         setIdCheckMessage('이미 사용 중인 아이디입니다.');
+        toast.error('이미 사용 중인 아이디입니다.');
       }
 
     } catch (error) {
       console.log(error);
       setIdCheckStatus('INVALID');
       setIdCheckMessage('아이디 중복 확인에 실패했습니다.');
+      toast.error('아이디 중복 확인에 실패했습니다.');
+    }
+  };
+
+  // 닉네임 중복 확인
+  const handleCheckNicknameDuplicate = async () => {
+    const nick = formData.nickname.trim();
+    if (!nick) {
+      setNicknameCheckStatus('INVALID');
+      setNicknameCheckMessage('닉네임을 먼저 입력해 주세요.');
+      toast.warning('닉네임을 먼저 입력해 주세요.');
+      return;
+    }
+
+    if (!regexNickname.test(nick)) {
+      setNicknameCheckStatus('INVALID');
+      setNicknameCheckMessage(
+        '닉네임은 영문, 숫자, 한글로 2~20자리 입력해 주세요.'
+      );
+      toast.warning('닉네임은 영문, 숫자, 한글로 2~20자리 입력해 주세요.');
+      return;
+    }
+
+    if (nick.toLowerCase().includes('admin') || nick.includes('관리자')) {
+      setNicknameCheckStatus('INVALID');
+      setNicknameCheckMessage("닉네임에 'admin' 또는 '관리자'는 포함할 수 없습니다.");
+      toast.error("닉네임에 'admin' 또는 '관리자'는 포함할 수 없습니다.");
+      return;
+    }
+
+    try {
+      const resp = await Client.get(
+        '/members/nicknameCheck',
+        {
+          params: {
+            nickname: nick,
+          },
+        }
+      );
+
+      if (resp.data === true) {
+        setNicknameCheckStatus('SUCCESS');
+        setNicknameCheckMessage('사용 가능한 닉네임입니다.');
+        toast.success('사용 가능한 닉네임입니다.');
+      } else {
+        setNicknameCheckStatus('DUPLICATE');
+        setNicknameCheckMessage('이미 사용 중인 닉네임입니다.');
+        toast.error('이미 사용 중인 닉네임입니다.');
+      }
+
+    } catch (error) {
+      console.log(error);
+      setNicknameCheckStatus('INVALID');
+      setNicknameCheckMessage('닉네임 중복 확인에 실패했습니다.');
+      toast.error('닉네임 중복 확인에 실패했습니다.');
     }
   };
 
@@ -203,6 +295,7 @@ function Signup() {
     if (!regexPhone.test(formData.phone)) {
       setPhoneAuthStatus('ERROR');
       setPhoneAuthMessage('핸드폰 번호를 010-XXXX-XXXX 양식으로 먼저 입력해 주세요.');
+      toast.warning('핸드폰 번호를 010-XXXX-XXXX 양식으로 먼저 입력해 주세요.');
       return;
     }
 
@@ -220,12 +313,14 @@ function Signup() {
       setPhoneAuthCode('');
       setPhoneTimer(180);
       setPhoneAuthStatus('SENT');
-      setPhoneAuthMessage(resp.data?.message || '인증번호가 발송되었습니다.');
+      const msg = resp.data?.message || '인증번호가 발송되었습니다.';
+      setPhoneAuthMessage(msg);
+      toast.success(msg);
     } catch (error) {
+      const errMsg = error.response?.data?.message || '인증번호 발송에 실패했습니다. 잠시 후 다시 시도해 주세요.';
       setPhoneAuthStatus('ERROR');
-      setPhoneAuthMessage(
-        error.response?.data?.message || '인증번호 발송에 실패했습니다. 잠시 후 다시 시도해 주세요.'
-      );
+      setPhoneAuthMessage(errMsg);
+      toast.error(errMsg);
     } finally {
       setIsPhoneSending(false);
     }
@@ -236,6 +331,7 @@ function Signup() {
     if (!phoneAuthCode.trim() || phoneAuthCode.trim().length !== 6) {
       setPhoneAuthStatus('ERROR');
       setPhoneAuthMessage('6자리 인증번호를 입력해 주세요.');
+      toast.warning('6자리 인증번호를 입력해 주세요.');
       return;
     }
 
@@ -249,14 +345,16 @@ function Signup() {
       setIsPhoneVerified(true);
       setPhoneTimer(0);
       setPhoneAuthStatus('SUCCESS');
-      setPhoneAuthMessage(resp.data?.message || '휴대폰 본인인증이 완료되었습니다.');
+      const successMsg = resp.data?.message || '휴대폰 본인인증이 완료되었습니다.';
+      setPhoneAuthMessage(successMsg);
+      toast.success(successMsg);
       setErrors((prev) => ({ ...prev, phone: undefined }));
     } catch (error) {
       setIsPhoneVerified(false);
       setPhoneAuthStatus('ERROR');
-      setPhoneAuthMessage(
-        error.response?.data?.message || '인증번호 확인에 실패했습니다.'
-      );
+      const errMsg = error.response?.data?.message || '인증번호 확인에 실패했습니다.';
+      setPhoneAuthMessage(errMsg);
+      toast.error(errMsg);
     } finally {
       setIsPhoneVerifying(false);
     }
@@ -384,9 +482,18 @@ function Signup() {
         '이름은 한글 2~10자리로 입력해 주세요.';
     }
 
-    if (!regexNickname.test(formData.nickname)) {
+    if (!formData.nickname.trim()) {
+      newErrors.nickname = '닉네임을 입력해 주세요.';
+    } else if (!regexNickname.test(formData.nickname)) {
       newErrors.nickname =
         '닉네임은 영문, 숫자, 한글로 2~20자리 입력해 주세요.';
+    } else if (
+      formData.nickname.toLowerCase().includes('admin') ||
+      formData.nickname.includes('관리자')
+    ) {
+      newErrors.nickname = "닉네임에 'admin' 또는 '관리자'는 포함할 수 없습니다.";
+    } else if (nicknameCheckStatus !== 'SUCCESS') {
+      newErrors.nickname = '닉네임 중복 검사를 진행해 주세요.';
     }
 
     if (!regexEmail.test(formData.email)) {
@@ -405,6 +512,9 @@ function Signup() {
     if (!formData.birthDate) {
       newErrors.birthDate =
         '생년월일을 선택해 주세요.';
+    } else if (formData.birthDate > maxAdultDate) {
+      newErrors.birthDate =
+        '만 19세 이상의 성인만 가입할 수 있습니다.';
     }
 
     if (!formData.zipcode || !formData.address1) {
@@ -458,7 +568,7 @@ function Signup() {
     );
 
     if (!allRequiredAgreed) {
-      alert(
+      toast.warning(
         '필수 약관 및 개인정보 동의 항목에 모두 체크해 주셔야 가입이 가능합니다.'
       );
       return;
@@ -466,14 +576,21 @@ function Signup() {
 
     // 아이디 중복검사 여부 재확인
     if (idCheckStatus !== 'SUCCESS') {
-      alert('아이디 중복 검사를 진행해 주세요.');
+      toast.warning('아이디 중복 검사를 진행해 주세요.');
+      setCurrentStep(1);
+      return;
+    }
+
+    // 닉네임 중복검사 여부 재확인
+    if (nicknameCheckStatus !== 'SUCCESS') {
+      toast.warning('닉네임 중복 검사를 진행해 주세요.');
       setCurrentStep(1);
       return;
     }
 
     // 휴대폰 본인인증 여부 재확인
     if (!isPhoneVerified) {
-      alert('휴대폰 본인인증을 완료해 주세요.');
+      toast.warning('휴대폰 본인인증을 완료해 주세요.');
       setCurrentStep(1);
       return;
     }
@@ -513,17 +630,17 @@ function Signup() {
         behavior: 'smooth'
       });
 
-      alert(resp.data);
+      toast.success(resp.data || '회원가입 완료! 실루엣에 오신 것을 환영합니다.');
 
     } catch (error) {
       console.log(error);
 
       if (error.response) {
-        alert(
+        toast.error(
           error.response.data || '회원가입에 실패했습니다.'
         );
       } else {
-        alert(
+        toast.error(
           '서버에 연결할 수 없습니다. 백엔드 실행 상태를 확인해 주세요.'
         );
       }
@@ -728,57 +845,79 @@ function Signup() {
             )}
           </div>
 
-          {/* 이름과 닉네임 */}
-          <div className={styles.formRow}>
-            <div className={styles.formGroup}>
-              <label
-                className={styles.formLabel}
-                htmlFor="name"
-              >
-                성명 *
-              </label>
+          {/* 성명 */}
+          <div className={styles.formGroup}>
+            <label
+              className={styles.formLabel}
+              htmlFor="name"
+            >
+              성명 *
+            </label>
 
-              <input
-                id="name"
-                name="name"
-                type="text"
-                className={styles.input}
-                placeholder="홍길동"
-                value={formData.name}
-                onChange={handleChange}
-              />
+            <input
+              id="name"
+              name="name"
+              type="text"
+              className={styles.input}
+              placeholder="홍길동"
+              value={formData.name}
+              onChange={handleChange}
+            />
 
-              {errors.name && (
-                <div className={`${styles.validationMsg} ${styles.error}`}>
-                  ⚠️ {errors.name}
-                </div>
-              )}
-            </div>
+            {errors.name && (
+              <div className={`${styles.validationMsg} ${styles.error}`}>
+                ⚠️ {errors.name}
+              </div>
+            )}
+          </div>
 
-            <div className={styles.formGroup}>
-              <label
-                className={styles.formLabel}
-                htmlFor="nickname"
-              >
-                닉네임 *
-              </label>
+          {/* 닉네임 */}
+          <div className={styles.formGroup}>
+            <label
+              className={styles.formLabel}
+              htmlFor="nickname"
+            >
+              닉네임 (NICKNAME) *
+            </label>
 
+            <div className={styles.inputWithButton}>
               <input
                 id="nickname"
                 name="nickname"
                 type="text"
                 className={styles.input}
-                placeholder="닉네임"
+                placeholder="영문, 숫자, 한글 2~20자리"
                 value={formData.nickname}
                 onChange={handleChange}
               />
 
-              {errors.nickname && (
-                <div className={`${styles.validationMsg} ${styles.error}`}>
-                  ⚠️ {errors.nickname}
-                </div>
-              )}
+              <button
+                type="button"
+                className={styles.btnSecondary}
+                onClick={handleCheckNicknameDuplicate}
+              >
+                중복검사
+              </button>
             </div>
+
+            {nicknameCheckMessage && (
+              <div
+                className={`${styles.validationMsg} ${
+                  nicknameCheckStatus === 'SUCCESS'
+                    ? styles.success
+                    : styles.error
+                }`}
+              >
+                {nicknameCheckStatus === 'SUCCESS' ? '✓ ' : '⚠️ '}
+                {nicknameCheckMessage}
+              </div>
+            )}
+
+            {errors.nickname && !nicknameCheckMessage && (
+              <div className={`${styles.validationMsg} ${styles.error}`}>
+                ⚠️ {errors.nickname}
+              </div>
+            )}
           </div>
 
           {/* 성별과 생년월일 */}
@@ -808,7 +947,7 @@ function Signup() {
                 className={styles.formLabel}
                 htmlFor="birthDate"
               >
-                생년월일 *
+                생년월일 (만 19세 이상) *
               </label>
 
               <input
@@ -818,7 +957,8 @@ function Signup() {
                 className={styles.input}
                 value={formData.birthDate}
                 onChange={handleChange}
-                max="2027-12-31"
+                max={maxAdultDate}
+                min="1920-01-01"
               />
 
               {errors.birthDate && (

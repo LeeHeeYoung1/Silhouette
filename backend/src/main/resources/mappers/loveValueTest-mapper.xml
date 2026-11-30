@@ -3,6 +3,13 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="LoveValueTestResult">
 
+    <select id="selectMemberSeqByLoginId" parameterType="string" resultType="long">
+        SELECT MEMBER_SEQ
+        FROM MEMBER
+        WHERE LOGIN_ID = #{loginId}
+          AND MEMBER_STATUS = 'ACTIVE'
+    </select>
+
 	<insert id="insertLoveValueTestResult" parameterType="com.app.silhouette.event.LoveValueTestResultDTO">
         INSERT INTO LOVE_VALUE_TEST_RESULT (
             LOVE_VALUE_TEST_RESULT_SEQ, MEMBER_SEQ, RESULT_TYPE, RESULT_TITLE, RESULT_EMOJI,
@@ -13,15 +20,15 @@
 
     <select id="selectLatestResultByMember" parameterType="long" resultType="com.app.silhouette.event.LoveValueTestResultDTO">
         SELECT * FROM ( SELECT
-                LOVE_VALUE_TEST_RESULT_SEQ AS loveValueTestResultSeq,
-                MEMBER_SEQ                 AS memberSeq,
-                RESULT_TYPE                AS resultType,
-                RESULT_TITLE               AS resultTitle,
-                RESULT_EMOJI               AS resultEmoji,
-                TAGS                       AS tags,
-                IDEAL_MATCH_DESC           AS idealMatchDesc,
-                ANSWERS                    AS answers,
-                CREATED_AT                 AS createdAt
+                LOVE_VALUE_TEST_RESULT_SEQ,
+                MEMBER_SEQ,
+                RESULT_TYPE,
+                RESULT_TITLE,
+                RESULT_EMOJI,
+                TAGS,
+                IDEAL_MATCH_DESC,
+                ANSWERS,
+                CREATED_AT
             FROM LOVE_VALUE_TEST_RESULT
             WHERE MEMBER_SEQ = #{memberSeq}
             ORDER BY LOVE_VALUE_TEST_RESULT_SEQ DESC

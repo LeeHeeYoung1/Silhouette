@@ -47,13 +47,8 @@ const DailyRouletteModal = ({ isOpen, onClose, onRewardClaimed }) => {
     setWinResult(null);
 
     try {
-      // 1. 내 회원번호 가져오기
-      const { data: memberSeq } = await Client.get('/api/chat/member-seq');
-
-      // 2. 백엔드에서 룰렛 당첨 추첨 및 DB 마일리지 적립 (POST)
-      const res = await Client.post('/api/event/roulette', {
-        memberSeq: Number(memberSeq),
-      });
+      // 1. 백엔드에서 룰렛 당첨 추첨 및 DB 마일리지 적립 (POST, JWT 기준)
+      const res = await Client.post('/api/event/roulette');
 
       const { rewardMileage, fortune } = res.data;
 

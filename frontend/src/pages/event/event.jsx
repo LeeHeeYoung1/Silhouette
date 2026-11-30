@@ -31,7 +31,7 @@ const Event = () => {
     if (!token) navi('/login');
   }, [token, navi]);
 
-  // 1) 내 회원번호 조회 → 2) 이번 주 출석 현황 조회
+  // 이번 주 출석 현황 조회 (JWT 기준)
   useEffect(() => {
     if (!token) return;
     let ignore = false;
@@ -40,11 +40,8 @@ const Event = () => {
       setIsLoading(true);
       setErrorMsg('');
       try {
-        const { data: seq } = await getMyMemberSeq();
-        const mySeq = Number(seq);
-        const { data } = await getWeeklyAttendance(mySeq);
+        const { data } = await getWeeklyAttendance();
         if (ignore) return;
-        setMemberSeq(mySeq);
         setAttendance(data);
       } catch (error) {
         console.error('출석 현황 조회 실패:', error);
@@ -62,11 +59,11 @@ const Event = () => {
 
   // 오늘 출석체크
   const handleCheckIn = async () => {
-    if (!memberSeq || isChecking || attendance?.todayAttended) return;
+    if (isChecking || attendance?.todayAttended) return;
 
     setIsChecking(true);
     try {
-      const { data } = await checkInAttendance(memberSeq);
+      const { data } = await checkInAttendance();
       setAttendance(data);
       alert(`출석 완료! 🎉\n${data.todayRewardTitle ?? ''}`);
     } catch (error) {
@@ -79,18 +76,13 @@ const Event = () => {
 
   // 첫 블라인드 채팅 보너스 수령 및 매칭 이동 (백엔드 POST /api/event/first-chat-reward 연동)
   const handleFirstBlindChat = async () => {
-    if (!memberSeq) {
-      navi('/chattingRoomList');
-      return;
-    }
-
     try {
-      // 1. 첫 블라인드 채팅 완주 보너스 수령 요청
-      const res = await Client.post('/api/event/first-chat-reward', { memberSeq });
+      // 1. 첫 블라인드 채팅 완주 보너스 수령 요청 (JWT 기준)
+      const res = await Client.post('/api/event/first-chat-reward');
 
       // 보상 수령 성공 시 알림 & 상단 마일리지 실시간 동기화
       alert(res.data?.message || '첫 블라인드 채팅 완주 보너스 50M이 지급되었습니다!');
-      getWeeklyAttendance(memberSeq)
+      getWeeklyAttendance()
         .then(({ data }) => setAttendance(data))
         .catch(() => {});
     } catch (error) {
@@ -103,7 +95,10 @@ const Event = () => {
         alert(`${msg}\n블라인드 채팅 화면으로 이동합니다`);
       }
       navi('/chattingRoomList');
+      return;
     }
+
+    navi('/chattingRoomList');
   };
 
   // 이벤트 카드 버튼 클릭 시 바로가기 또는 모달 열기
@@ -449,11 +444,9 @@ const Event = () => {
         isOpen={isRouletteOpen}
         onClose={() => setIsRouletteOpen(false)}
         onRewardClaimed={() => {
-          if (memberSeq) {
-            getWeeklyAttendance(memberSeq)
-              .then(({ data }) => setAttendance(data))
-              .catch(() => {});
-          }
+          getWeeklyAttendance()
+            .then(({ data }) => setAttendance(data))
+            .catch(() => {});
         }}
       />
 
@@ -462,11 +455,9 @@ const Event = () => {
         isOpen={isQuestOpen}
         onClose={() => setIsQuestOpen(false)}
         onRewardClaimed={() => {
-          if (memberSeq) {
-            getWeeklyAttendance(memberSeq)
-              .then(({ data }) => setAttendance(data))
-              .catch(() => {});
-          }
+          getWeeklyAttendance()
+            .then(({ data }) => setAttendance(data))
+            .catch(() => {});
         }}
       />
     </div>

@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { NavLink, useNavigate, useLocation, Outlet } from 'react-router-dom';
 import styles from './layout.module.css';
@@ -9,6 +8,7 @@ import { Client as StompClient } from '@stomp/stompjs';
 import FriendChatProvider from '../../components/FriendChat/FriendChatProvider';
 import FloatingDock from '../../components/FloatingDock/FloatingDock';
 import Footer from '../../components/Footer/Footer';
+import globalToast from '../../utils/toast';
 
 // 기본 프로필 아바타 이미지 (SVG - 실루엣 홈 테마 잉크 & 허니 골드)
 const DEFAULT_AVATAR =
@@ -31,8 +31,7 @@ function Layout() {
 
   const isAuthPage = location.pathname === '/login' || location.pathname === '/signup';
   const isChatRoomPage = /^\/(chatting|chat)\//.test(location.pathname);
-
-  const [theme, setTheme] = useState(() => localStorage.getItem('silhouette_theme') || 'light');
+  const isBlindChatPage = /^\/chat\//.test(location.pathname);
   const [showNotifications, setShowNotifications] = useState(false);
   const notificationAreaRef = useRef(null);
   const [notifications, setNotifications] = useState([]);
@@ -45,12 +44,6 @@ function Layout() {
     nickname: '',
     photoUrl: null
   });
-
-  useEffect(() => {
-    if (theme === 'light') document.body.classList.add('theme-light');
-    else document.body.classList.remove('theme-light');
-    localStorage.setItem('silhouette_theme', theme);
-  }, [theme]);
 
   // 로그인 시 관리자 권한(role) 동기화 (항상 관리자 여부 검사)
   useEffect(() => {
@@ -132,11 +125,21 @@ function Layout() {
     };
   }, [token]);
 
-  // 로그아웃 처리
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
+
+  // 로그아웃 확인 모달 열기
   const handleLogout = () => {
+    setShowLogoutModal(true);
+  };
+
+  // 실제 로그아웃 확정
+  const confirmLogout = () => {
+    setShowLogoutModal(false);
     logout();
+    globalToast.success('로그아웃 되었습니다.');
     navigate('/login');
   };
+
 
   // 알림 목록과 읽지 않은 개수를 서버에서 다시 가져옵니다.
   const refreshNotifications = useCallback(async () => {
@@ -228,10 +231,7 @@ function Layout() {
         await Client.post(`/api/chat/invite/${item.reference_seq}/${endpoint}`);
         await markRead(item.notification_seq);
 
-        if (action === 'accept' && item.chat_room_seq) {
-          navigate(`/chatting/${item.chat_room_seq}`);
-        }
-
+        window.dispatchEvent(new Event('silhouette-rooms-updated'));
         return;
       }
 
@@ -286,6 +286,25 @@ function Layout() {
     }
   };
 
+  // 알림 하나를 X 버튼으로 닫습니다. 읽지 않은 알림은 먼저 읽음 처리합니다.
+  const hideNotification = async (item) => {
+    try {
+      if (item.read_yn === 'N') {
+        await markRead(item.notification_seq);
+      }
+
+      setHiddenNotificationIds((prev) => [
+        ...new Set([
+          ...prev,
+          item.notification_seq
+        ])
+      ]);
+    } catch (error) {
+      alert(error.response?.data || '알림을 읽음 처리하지 못했습니다.');
+      refreshNotifications();
+    }
+  };
+
   // 알림 목록 전체를 한 번에 숨깁니다.
   const hideAllNotifications = () => {
     setHiddenNotificationIds((prev) => [
@@ -301,26 +320,39 @@ function Layout() {
     .filter((item) => item && typeof item === 'object')
     .filter((item) => !hiddenNotificationIds.includes(item.notification_seq ?? item.notificationSeq));
 
+  const isHeroPage =
+    location.pathname === '/' ||
+    location.pathname === '/home' ||
+    location.pathname.startsWith('/event') ||
+    location.pathname.startsWith('/live') ||
+    location.pathname.startsWith('/post') ||
+    location.pathname.startsWith('/board') ||
+    location.pathname === '/mypage' ||
+    location.pathname === '/ticket';
+
   return (
-    <div className={`${styles.appContainer} ${location.pathname === '/' ? styles.homeMode : ''} ${token ? styles.loggedIn : ''}`}>
+    <div className={`${styles.appContainer} ${location.pathname === '/' ? styles.homeMode : ''} ${token ? styles.loggedIn : ''} ${isBlindChatPage ? styles.blindMode : ''}`}>
+
       {/* 
         상단바 2개를 같은 한 열에 배치하는 헤더 행
         - 좌측: 메인 네비게이션 상단바 (하단 매칭 모드 선택과 동일한 왼쪽 정렬)
         - 우측: 알림, 프로필사진, 닉네임, 마이페이지, 로그아웃이 포함된 컴팩트 상단바
         - 로그인/회원가입 화면에서는 우측 유저바 없이 콤팩트 규격으로 중앙 단독 배치
+        - 블라인드 채팅방에서는 상단 헤더 및 풋터 숨김
       */}
-      <div className={`${styles.headerRow} ${isAuthPage ? styles.headerRowLogin : ''}`}>
+      {!isBlindChatPage && (
+        <div className={`${styles.headerRow} ${isAuthPage ? styles.headerRowLogin : ''}`}>
         {/* ================= 1. 원래 있던 상단바 ================= */}
         <header className={`${styles.header} ${isAuthPage ? styles.headerLogin : ''}`}>
           <div className={styles.brandLogo} onClick={() => navigate('/')}>
             <span className={styles.brandWordmark}>Silhouette</span>
           </div>
 
-          {/* 로그인/회원가입 화면에서는 메뉴 버튼들을 숨기고, 일반 화면에서만 중앙에 배치 */}
-          {!isAuthPage && location.pathname !== '/' && (
+          {/* 네비게이션 링크: 홈, 이벤트, 게시판, 라이브 (비로그인이거나 히어로/메인네비가 없는 페이지에서만 표시) */}
+          {!isAuthPage && (!token || !isHeroPage) && (
             <nav className={styles.navLinks}>
               {token ? (
-                /* 로그인 이후: 홈, 이벤트, 게시판, 라이브, (관리자일 때 관리자 메뉴) */
+                /* 로그인 이후: 홈, 이벤트, 게시판, 라이브만 남음 (관리자일 때 관리자 메뉴 포함) */
                 <>
                   <NavLink to="/" end className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>홈</NavLink>
                   <NavLink to="/event" end className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>이벤트</NavLink>
@@ -346,14 +378,14 @@ function Layout() {
             </nav>
           )}
 
-          <div className={styles.headerRight}>
-          </div>
+          {/* 상단바 우측 공간 유지 */}
+          <div className={styles.headerRight} />
         </header>
 
-        {/* ================= 2. 로그인 시 우측에 나타나는 새로운 상단바 (로그인/회원가입 페이지에서는 숨김) ================= */}
+        {/* ================= 2. 로그인 시 우측 새 div (친구목록/채팅방 div와 가로길이 340px 일치) ================= */}
         {token && !isAuthPage && (
           <aside className={styles.userBar}>
-            {/* 1. 로그인된 내 프로필 사진 및 닉네임 */}
+            {/* 로그인된 내 프로필 사진 및 닉네임 */}
             <div
               className={styles.userProfileGroup}
               onClick={() => navigate('/mypage')}
@@ -361,13 +393,13 @@ function Layout() {
             >
               <img
                 src={profile.photoUrl || DEFAULT_AVATAR}
-                alt="프로필 사진"
+                alt="내 프로필 사진"
                 className={styles.userAvatar}
               />
               <span className={styles.userNickname}>{profile.nickname || '회원'}</span>
             </div>
 
-            {/* 2. 종모양 알림 이모티콘 및 드롭다운 (닉네임/프로필 오른쪽) */}
+            {/* 종모양 알림 버튼 (프로필 닉네임과 마이페이지 버튼 사이) */}
             <div className={styles.notificationArea} ref={notificationAreaRef}>
               <button
                 type="button"
@@ -462,12 +494,7 @@ function Layout() {
                             <button
                               type="button"
                               className={styles.notificationDelete}
-                              onClick={() => {
-                                setHiddenNotificationIds((prev) => [
-                                  ...prev,
-                                  item.notification_seq
-                                ]);
-                              }}
+                              onClick={() => hideNotification(item)}
                               aria-label="알림 숨기기"
                             >
                               ×
@@ -485,26 +512,28 @@ function Layout() {
               )}
             </div>
 
-            {/* 3. 마이페이지 버튼 */}
-            <button
-              type="button"
-              className={styles.userActionBtn}
-              onClick={() => navigate('/mypage')}
-            >
-              마이페이지
-            </button>
+            {/* 마이페이지, 로그아웃 버튼 */}
+            <div className={styles.userButtonGroup}>
+              <button
+                type="button"
+                className={styles.userActionBtn}
+                onClick={() => navigate('/mypage')}
+              >
+                마이페이지
+              </button>
 
-            {/* 4. 로그아웃 버튼 */}
-            <button
-              type="button"
-              className={`${styles.userActionBtn} ${styles.logoutBtn}`}
-              onClick={handleLogout}
-            >
-              로그아웃
-            </button>
+              <button
+                type="button"
+                className={`${styles.userActionBtn} ${styles.logoutBtn}`}
+                onClick={handleLogout}
+              >
+                로그아웃
+              </button>
+            </div>
           </aside>
         )}
       </div>
+      )}
 
       {/* 친구 · 채팅 데이터는 여기서 한 번만 불러 홈 사이드바와 모든 페이지의 플로팅 버튼이 같이 씀 */}
       <FriendChatProvider>
@@ -518,7 +547,48 @@ function Layout() {
         )}
       </FriendChatProvider>
 
-      {!isAuthPage && <Footer />}
+      {!isAuthPage && !isBlindChatPage && <Footer />}
+
+      {/* 로그아웃 확인 모달 */}
+      {showLogoutModal && (
+        <div
+          className={styles.modalOverlay}
+          onClick={() => setShowLogoutModal(false)}
+        >
+          <div
+            className={styles.confirmModal}
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+          >
+            <div className={styles.modalIconWrap}>
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+            </div>
+            <h3 className={styles.modalTitle}>로그아웃</h3>
+            <p className={styles.modalDesc}>정말 로그아웃 하시겠습니까?</p>
+            <div className={styles.modalBtnGroup}>
+              <button
+                type="button"
+                className={styles.modalCancelBtn}
+                onClick={() => setShowLogoutModal(false)}
+              >
+                취소
+              </button>
+              <button
+                type="button"
+                className={styles.modalConfirmBtn}
+                onClick={confirmLogout}
+              >
+                로그아웃
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

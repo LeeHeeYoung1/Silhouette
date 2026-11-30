@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import Client from '../../../api/client';
 import useAuthStore from '../../../stores/useAuthStore';
 import PageHero from '../../../components/PageHero/PageHero';
+import TicketStore from '../../ticket/TicketStore';
+import globalToast from '../../../utils/toast';
 import styles from './mypage.module.css';
 import ob from '../../onboarding/onboarding.module.css';   // 수정 모드 칩 · 입력칸 (온보딩 · 프로필과 같은 모양)
 import {
@@ -39,6 +41,7 @@ const MENU_MAIN = [
     { id: 'ideal', icon: 'fa-heart-circle-check', label: '이상형 (온보딩)', code: 'M011' },
     { id: 'bookmarks', icon: 'fa-bookmark', label: '북마크', code: 'M008' },
     { id: 'calendar', icon: 'fa-calendar-check', label: '캘린더', code: 'M012' },
+    { id: 'ticket', icon: 'fa-ticket', label: '이용권 구매', code: 'P001' },
 ];
 const MENU_ACCOUNT = [
     { id: 'payment', icon: 'fa-credit-card', label: '결제 내역', code: 'M010' },
@@ -49,9 +52,9 @@ const DEFAULT_AVATAR =
     'data:image/svg+xml;utf8,' +
     encodeURIComponent(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' +
-            '<rect width="100" height="100" fill="#22201e"/>' +
-            '<circle cx="50" cy="38" r="18" fill="#ffd34e" opacity="0.9"/>' +
-            '<path d="M18 88c4-18 18-28 32-28s28 10 32 28z" fill="#ffd34e" opacity="0.9"/></svg>'
+        '<rect width="100" height="100" fill="#22201e"/>' +
+        '<circle cx="50" cy="38" r="18" fill="#ffd34e" opacity="0.9"/>' +
+        '<path d="M18 88c4-18 18-28 32-28s28 10 32 28z" fill="#ffd34e" opacity="0.9"/></svg>'
     );
 
 // ===== 기본 정보 규칙 (회원가입 signup.jsx와 같음) =====
@@ -87,6 +90,28 @@ const toDateText = (v) => {
         return `${y}-${pad(m)}-${pad(d)}`;
     }
     return String(v).slice(0, 10);
+};
+
+// 결제 일시 포맷 "2026-11-10 14:22"
+const formatDateTime = (v) => {
+    if (!v) return '-';
+    if (Array.isArray(v)) {
+        const [y, m, d, h = 0, min = 0] = v;
+        return `${y}-${pad(m)}-${pad(d)} ${pad(h)}:${pad(min)}`;
+    }
+    const s = String(v).replace('T', ' ');
+    return s.slice(0, 16);
+};
+
+// 결제 수단 명칭 변환
+const formatPayMethod = (method) => {
+    if (!method) return '신용카드';
+    const m = String(method).toUpperCase();
+    if (m === 'CARD') return '신용카드';
+    if (m === 'KAKAOPAY') return '카카오페이';
+    if (m === 'NAVERPAY') return '네이버페이';
+    if (m === 'TOSS' || m === 'TOSSPAY') return '토스페이';
+    return method;
 };
 
 // 만 나이
@@ -290,7 +315,7 @@ function PageHeader({ icon, title, desc, children }) {
         <div className={cx('page-header')}>
             <div>
                 <h1 className={cx('page-title')}>
-                    <i className={cx('fa-solid', icon, 'page-title-icon')}></i> {title}
+                    <span className={cx('page-title-icon')}><i className={cx('fa-solid', icon)}></i></span> {title}
                 </h1>
                 <p className={cx('page-subdesc')}>{desc}</p>
             </div>
@@ -315,6 +340,20 @@ function TagPills({ value, pink }) {
     return (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {items.map((t) => <span key={t} className={cx('badge-pill', pink && 'pink')}>{t}</span>)}
+        </div>
+    );
+}
+
+// 이상형 MBTI: 16개 전부면 '상관없음', 여러 개면 MBTI 순서대로 4개씩 정렬
+const MBTI_ANY = '상관없음';
+function MbtiPrefPills({ value }) {
+    const picked = toTags(value);
+    if (picked.length === 0) return <span>-</span>;
+    if (MBTI_LIST.every((m) => picked.includes(m))) return <span className={cx('badge-pill')}>{MBTI_ANY}</span>;
+    const ordered = MBTI_LIST.filter((m) => picked.includes(m));
+    return (
+        <div className={cx('mbti-pref-grid')}>
+            {ordered.map((m) => <span key={m} className={cx('badge-pill', 'mbti-pref-pill')}>{m}</span>)}
         </div>
     );
 }
@@ -389,9 +428,10 @@ function OptionCards({ options, value, onSelect }) {
     );
 }
 
+// 수정 화면 항목 하나 = 박스 하나 (항목 사이 간격은 .edit-field)
 function Field({ label, hint, children }) {
     return (
-        <div className={ob.field}>
+        <div className={`${ob.field} ${cx('edit-field')}`}>
             <label className={ob.label}>{label}</label>
             {hint && <p className={ob.hint}>{hint}</p>}
             {children}
@@ -432,11 +472,24 @@ function NumberText({ value, onChange, min, max, unit = '', placeholder }) {
 
 /* ---------- 마이페이지 본체 ---------- */
 
-function MyPage() {
+function MyPage({ initialView }) {
     const navigate = useNavigate();
+    const location = useLocation();
 
-    // 화면 전환 (첫 화면 = 기본 정보)
-    const [view, setView] = useState('basic');
+    // 화면 전환 (첫 화면 = initialView || location.state?.view || (location.pathname === '/ticket' ? 'ticket' : 'basic'))
+    const [view, setView] = useState(
+        initialView || (location.pathname === '/ticket' ? 'ticket' : location.state?.view || 'basic')
+    );
+
+    useEffect(() => {
+        if (initialView) {
+            setView(initialView);
+        } else if (location.pathname === '/ticket') {
+            setView('ticket');
+        } else if (location.state?.view) {
+            setView(location.state.view);
+        }
+    }, [initialView, location.pathname, location.state?.view]);
 
     // 회원 기본 정보 (MEMBER)
     const [member, setMember] = useState(null);
@@ -450,7 +503,7 @@ function MyPage() {
     const [photoPreview, setPhotoPreview] = useState(null);   // 업로드하는 동안 미리보기
     const [uploading, setUploading] = useState(false);
     const fileInputRef = useRef(null);
-    const avatarSrc = useAuthImage(member?.profileImageUrl, photoVersion);
+    const avatarSrc = useAuthImage(member?.profileImageUrl ?? member?.profile_image_url, photoVersion);
     const photoSrc = photoPreview || avatarSrc;
 
     // 기본 정보 수정
@@ -488,6 +541,16 @@ function MyPage() {
     const [withdrawCheck, setWithdrawCheck] = useState(false);
     const [withdrawPw, setWithdrawPw] = useState('');
     const [withdrawing, setWithdrawing] = useState(false);
+    const [withdrawModalOpen, setWithdrawModalOpen] = useState(false);
+    const [withdrawConfirmText, setWithdrawConfirmText] = useState('');
+
+    // 결제 내역 (M010) & 지갑 잔액
+    const [payments, setPayments] = useState([]);
+    const [paymentsLoading, setPaymentsLoading] = useState(false);
+    const [cancelTarget, setCancelTarget] = useState(null);     // 환불 팝업에 보여줄 결제 건
+    const [cancelProcessing, setCancelProcessing] = useState(false);
+    const [cancelResult, setCancelResult] = useState(null);       // { ok, message } 팝업 안에 표시
+    const [wallet, setWallet] = useState(null);
 
     // 토스트 메시지
     const [toast, setToast] = useState('');
@@ -506,6 +569,9 @@ function MyPage() {
         setPForm(null);
         setPError('');
         setView(id);
+        if (location.pathname === '/ticket' && id !== 'ticket') {
+            navigate('/mypage', { replace: true });
+        }
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -547,13 +613,14 @@ function MyPage() {
 
     /* ===================== 기본 정보 수정 ===================== */
     const startEdit = () => {
+        if (!member) return;
         setEditForm({
-            nickname: member.nickname || '',
-            phone: member.phone || '',
-            email: member.email || '',
-            zipcode: member.zipcode || '',
-            address1: member.address1 || '',
-            address2: member.address2 === NO_DETAIL ? '' : member.address2 || '',
+            nickname: member.nickname ?? '',
+            phone: member.phone ?? '',
+            email: member.email ?? '',
+            zipcode: member.zipcode ?? '',
+            address1: member.address1 ?? '',
+            address2: member.address2 === NO_DETAIL ? '' : (member.address2 ?? ''),
         });
         setNickChecked(true);
         setNickMessage('');
@@ -569,14 +636,14 @@ function MyPage() {
     const handleEditChange = (e) => {
         const { name, value } = e.target;
         if (name === 'phone') {
-            setEditForm((prev) => ({ ...prev, phone: formatPhone(value) }));
+            setEditForm((prev) => ({ ...(prev || {}), phone: formatPhone(value) }));
             return;
         }
         if (name === 'nickname') {
-            setNickChecked(value.trim() === member.nickname);
+            setNickChecked(value.trim() === (member?.nickname ?? ''));
             setNickMessage('');
         }
-        setEditForm((prev) => ({ ...prev, [name]: value }));
+        setEditForm((prev) => ({ ...(prev || {}), [name]: value }));
     };
 
     const handleCheckNickname = async () => {
@@ -584,6 +651,11 @@ function MyPage() {
         if (!REGEX_NICKNAME.test(nickname)) {
             setNickChecked(false);
             setNickMessage('⚠️ 닉네임은 영문, 숫자, 한글로 2~20자리 입력해 주세요.');
+            return;
+        }
+        if (nickname.toLowerCase().includes('admin') || nickname.includes('관리자')) {
+            setNickChecked(false);
+            setNickMessage("⚠️ 닉네임에 'admin' 또는 '관리자'는 포함할 수 없습니다.");
             return;
         }
         if (nickname === member.nickname) {
@@ -638,27 +710,52 @@ function MyPage() {
 
     const handleSave = async () => {
         const f = editForm;
-        if (!REGEX_NICKNAME.test(f.nickname.trim())) return alert('닉네임은 영문, 숫자, 한글로 2~20자리 입력해 주세요.');
+        if (!f) return;
+        const nextNickname = (f.nickname ?? '').trim();
+        const nextPhone = (f.phone ?? '').trim();
+        const nextEmail = (f.email ?? '').trim();
+        const nextZipcode = (f.zipcode ?? '').trim();
+        const nextAddress1 = (f.address1 ?? '').trim();
+        const nextAddress2 = (f.address2 ?? '').trim();
+
+        if (!REGEX_NICKNAME.test(nextNickname)) return alert('닉네임은 영문, 숫자, 한글로 2~20자리 입력해 주세요.');
+        if (nextNickname.toLowerCase().includes('admin') || nextNickname.includes('관리자')) {
+            return alert("닉네임에 'admin' 또는 '관리자'는 포함할 수 없습니다.");
+        }
         if (!nickChecked) return alert('닉네임 중복 확인을 해 주세요.');
-        if (!REGEX_PHONE.test(f.phone)) return alert('핸드폰 번호를 010-XXXX-XXXX 양식으로 입력해 주세요.');
-        if (!REGEX_EMAIL.test(f.email.trim())) return alert('올바른 이메일 양식을 입력해 주세요.');
-        if (!f.zipcode || !f.address1) return alert('주소 검색을 통해 주소를 입력해 주세요.');
+        if (!REGEX_PHONE.test(nextPhone)) return alert('핸드폰 번호를 010-XXXX-XXXX 양식으로 입력해 주세요.');
+        if (!REGEX_EMAIL.test(nextEmail)) return alert('올바른 이메일 양식을 입력해 주세요.');
+        if (!nextZipcode || !nextAddress1) return alert('주소 검색을 통해 주소를 입력해 주세요.');
         if (saving) return;
 
         setSaving(true);
         try {
-            const res = await Client.put('/api/mypage/me', {
-                nickname: f.nickname.trim(),
-                phone: f.phone,
-                email: f.email.trim(),
-                zipcode: f.zipcode,
-                address1: f.address1,
-                address2: f.address2.trim(),
-            });
-            setMember(res.data);
+            const payload = {
+                nickname: nextNickname,
+                phone: nextPhone,
+                email: nextEmail,
+                zipcode: nextZipcode,
+                address1: nextAddress1,
+                address2: nextAddress2,
+            };
+            const res = await Client.put('/api/mypage/me', payload);
+            // 서버 응답이 비어있거나 일부 필드가 누락되어도 즉시 화면에 반영되도록 병합 + 재조회 보장
+            if (res?.data && typeof res.data === 'object' && (res.data.nickname || res.data.loginId || res.data.login_id)) {
+                setMember((prev) => ({ ...(prev || {}), ...res.data }));
+            } else {
+                setMember((prev) => ({
+                    ...(prev || {}),
+                    ...payload,
+                    address2: nextAddress2 || NO_DETAIL,
+                }));
+                await loadMember().catch(() => {});
+            }
             setEditing(false);
             setEditForm(null);
+            setNickMessage('');
             loadMyProfile();   // 온보딩 화면의 닉네임도 맞추기
+            window.dispatchEvent(new Event('silhouette-profile-updated'));
+            window.dispatchEvent(new Event('profileUpdated'));
             showToast('기본 정보가 수정되었습니다.');
         } catch (err) {
             console.error(err);
@@ -749,6 +846,20 @@ function MyPage() {
             return { ...prev, ideal: { ...prev.ideal, [key]: list.includes(value) ? list.filter((v) => v !== value) : [...list, value] } };
         });
 
+    // 이상형 MBTI: '상관없음' = 16개 전부 선택 (매칭이 목록으로 비교하므로 저장은 16개 그대로)
+    // - '상관없음'을 누르면 전부 선택 / 다시 누르면 전부 해제
+    // - 전부 선택된 상태에서 하나를 누르면 그 하나만 선택
+    const toggleMbtiPref = (value) =>
+        setPForm((prev) => {
+            const list = prev.ideal.mbtiPref;
+            const isAll = MBTI_LIST.every((m) => list.includes(m));
+            let next;
+            if (value === MBTI_ANY) next = isAll ? [] : [...MBTI_LIST];
+            else if (isAll) next = [value];
+            else next = list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
+            return { ...prev, ideal: { ...prev.ideal, mbtiPref: next } };
+        });
+
     // 이상형 병역: '상관없음'은 단독 선택
     const toggleMilitaryPref = (value) =>
         setPForm((prev) => {
@@ -829,6 +940,76 @@ function MyPage() {
             alert('북마크 해제에 실패했습니다.');
         }
     };
+
+    /* ===================== 결제 내역 (M010) & 지갑 잔액 ===================== */
+    const loadPayments = () => {
+        setPaymentsLoading(true);
+        Client.get('/api/ticket/payments')
+            .then((res) => {
+                setPayments(Array.isArray(res.data) ? res.data : []);
+            })
+            .catch((err) => {
+                console.error('결제 내역 조회 실패:', err);
+                setPayments([]);
+            })
+            .finally(() => {
+                setPaymentsLoading(false);
+            });
+    };
+
+    // 환불 팝업: 결제 정보를 보여주고 [환불하기]를 누르면 환불 처리 (서버가 7일 이내/미사용 검증 + PortOne 취소)
+    const openCancelModal = (p) => {
+        setCancelResult(null);
+        setCancelTarget(p);
+    };
+
+    const closeCancelModal = () => {
+        if (cancelProcessing) return;
+        setCancelTarget(null);
+        setCancelResult(null);
+    };
+
+    const confirmCancelPayment = () => {
+        if (!cancelTarget || cancelProcessing) return;
+        setCancelProcessing(true);
+        Client.post('/api/ticket/cancel', { pgTransactionId: cancelTarget.pgTransactionId })
+            .then(() => {
+                setCancelResult({ ok: true, message: '결제가 취소되었습니다.' });
+                loadPayments();
+                loadWallet();
+            })
+            .catch((err) => {
+                console.error('결제 취소 실패:', err);
+                setCancelResult({
+                    ok: false,
+                    message: err.response?.data?.message || '결제 취소 중 오류가 발생했습니다.',
+                });
+            })
+            .finally(() => {
+                setCancelProcessing(false);
+            });
+    };
+
+    const loadWallet = () => {
+        Client.get('/api/ticket/wallet')
+            .then((res) => {
+                setWallet(res.data);
+            })
+            .catch((err) => {
+                console.error('지갑 잔액 조회 실패:', err);
+            });
+    };
+
+    useEffect(() => {
+        loadWallet();
+    }, []);
+
+    useEffect(() => {
+        if (view === 'payment') {
+            loadPayments();
+            loadWallet();
+        }
+    }, [view]);
 
     /* ===================== 캘린더 (등록 · 수정 · 삭제 · 영구 저장) ===================== */
     useEffect(() => {
@@ -934,23 +1115,44 @@ function MyPage() {
     };
 
     /* ===================== 회원 탈퇴 (비밀번호 확인만) ===================== */
-    const handleWithdraw = async () => {
-        if (!withdrawCheck) { alert('유의사항 확인 및 탈퇴 동의에 체크해 주세요.'); return; }
-        if (!withdrawPw) { alert('본인 확인 비밀번호를 입력해 주세요.'); return; }
-        if (withdrawing) return;
+    const isWithdrawTextMatched = withdrawConfirmText.trim() === '탈퇴하겠습니다.';
 
-        if (!window.confirm('정말로 탈퇴하시겠습니까? 보유 자산은 즉시 소멸됩니다.')) return;
+    const closeWithdrawModal = () => {
+        setWithdrawModalOpen(false);
+        setWithdrawConfirmText('');
+    };
+
+    const handleWithdraw = () => {
+        if (!withdrawCheck) {
+            globalToast.warning('유의사항 확인 및 탈퇴 동의에 체크해 주세요.');
+            return;
+        }
+        if (!withdrawPw) {
+            globalToast.warning('본인 확인 비밀번호를 입력해 주세요.');
+            return;
+        }
+        setWithdrawConfirmText('');
+        setWithdrawModalOpen(true);
+    };
+
+    const confirmWithdraw = async () => {
+        if (withdrawing) return;
+        if (!isWithdrawTextMatched) {
+            globalToast.warning("'탈퇴하겠습니다.'를 정확히 입력해 주세요.");
+            return;
+        }
+        closeWithdrawModal();
 
         try {
             setWithdrawing(true);
             const resp = await Client.post('/api/mypage/withdraw', {
                 password: withdrawPw
             });
-            alert(resp.data?.message || '탈퇴 처리가 완료되었습니다.');
+            globalToast.success(resp.data?.message || '탈퇴 처리가 완료되었습니다.');
             useAuthStore.getState().logout();
             navigate('/login');
         } catch (err) {
-            alert(errorMessage(err, '회원 탈퇴에 실패했습니다.'));
+            globalToast.error(errorMessage(err, '회원 탈퇴에 실패했습니다.'));
         } finally {
             setWithdrawing(false);
         }
@@ -963,12 +1165,13 @@ function MyPage() {
             key={m.id}
             className={cx('lnb-item', view === m.id && 'active')}
             onClick={() => switchView(m.id)}
+            style={{ cursor: 'pointer' }}
         >
             <div className={cx('lnb-item-left')}>
                 <i className={cx('fa-solid', m.icon)}></i>
                 <span>{m.label}</span>
             </div>
-            {m.code && <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>{m.code}</span>}
+            {m.code && <span style={{ fontSize: '0.72rem', color: view === m.id ? '#ffffff' : 'var(--text-dim)' }}>{m.code}</span>}
         </a>
     );
 
@@ -1009,7 +1212,7 @@ function MyPage() {
         );
     }
 
-    const age = calcAge(member.birthDate);
+    const age = calcAge(member.birthDate ?? member.birth_date);
     const region = regionOf(member.address1);
     const pBasic = myProfile?.basic ?? {};
     const pData = myProfile?.profile ?? null;
@@ -1050,13 +1253,17 @@ function MyPage() {
                             {region && <span className={cx('badge-pill')}>{region}</span>}
                         </div>
                         <div className={cx('side-asset-box')}>
-                            <div className={cx('side-asset-item')} onClick={() => switchView('payment')} style={{ cursor: 'pointer' }}>
+                            <div className={cx('side-asset-item')} onClick={() => switchView('ticket')} style={{ cursor: 'pointer' }} title="이용권 충전하러 가기">
                                 <span className={cx('side-asset-label')}>채팅 이용권</span>
-                                <span className={cx('side-asset-val')} style={{ color: '#c084fc' }}>-</span>
+                                <span className={cx('side-asset-val')} style={{ color: '#ffd34e' }}>
+                                    {wallet ? `${wallet.ticketBalance}개` : '충전'}
+                                </span>
                             </div>
-                            <div className={cx('side-asset-item')} onClick={() => switchView('payment')} style={{ cursor: 'pointer' }}>
+                            <div className={cx('side-asset-item')} onClick={() => switchView('payment')} style={{ cursor: 'pointer' }} title="결제 내역 보기">
                                 <span className={cx('side-asset-label')}>보유 마일리지</span>
-                                <span className={cx('side-asset-val')} style={{ color: '#f472b6' }}>-</span>
+                                <span className={cx('side-asset-val')} style={{ color: '#f472b6' }}>
+                                    {wallet ? `${Number(wallet.mileageBalance ?? 0).toLocaleString()}P` : '-'}
+                                </span>
                             </div>
                         </div>
                     </div>
@@ -1088,15 +1295,15 @@ function MyPage() {
                                     : '회원가입 때 등록한 기본 정보입니다.'}
                             >
                                 {editing ? (
-                                    <>
-                                        <button className={cx('btn-secondary')} style={{ padding: '10px 18px' }} onClick={cancelEdit}>취소</button>
-                                        <button className={cx('btn-primary-gradient')} style={{ padding: '10px 22px' }} onClick={handleSave} disabled={saving}>
+                                    <div key="basic-editing-btns" style={{ display: 'flex', gap: 8 }}>
+                                        <button type="button" className={cx('btn-secondary')} style={{ padding: '10px 18px' }} onClick={cancelEdit}>취소</button>
+                                        <button type="button" className={cx('btn-primary-gradient')} style={{ padding: '10px 22px' }} onClick={handleSave} disabled={saving}>
                                             {saving ? '저장 중...' : '저장하기'}
                                         </button>
-                                    </>
+                                    </div>
                                 ) : (
-                                    <button className={cx('btn-secondary')} style={{ padding: '10px 18px' }} onClick={startEdit}>
-                                        <i className={cx('fa-solid', 'fa-pen')}></i> 수정
+                                    <button key="basic-view-btn" type="button" className={cx('btn-secondary')} style={{ padding: '10px 18px' }} onClick={startEdit}>
+                                        <span><i className={cx('fa-solid', 'fa-pen')}></i></span> 수정
                                     </button>
                                 )}
                             </PageHeader>
@@ -1107,19 +1314,19 @@ function MyPage() {
                                         <i className={cx('fa-solid', 'fa-circle-user')}></i> 회원 정보
                                     </div>
                                     <span style={{ fontSize: '0.8rem', color: 'var(--text-dim)' }}>
-                                        가입 일자: {dash(toDateText(member.createdAt))}
+                                        가입 일자: {dash(toDateText(member.createdAt ?? member.created_at))}
                                     </span>
                                 </div>
 
-                                {!editing ? (
-                                    <div className={cx('info-table')}>
-                                        <InfoCell label="아이디" value={dash(member.loginId)} />
+                                {!editing || !editForm ? (
+                                    <div key="basic-view-table" className={cx('info-table', 'info-table-single')}>
+                                        <InfoCell label="아이디" value={dash(member.loginId ?? member.login_id)} />
                                         <InfoCell label="이름" value={dash(member.name)} />
                                         <InfoCell label="닉네임" value={dash(member.nickname)} />
                                         <InfoCell label="성별" value={genderLabel(member.gender)} />
                                         <InfoCell
                                             label="생년월일 / 나이"
-                                            value={`${dash(toDateText(member.birthDate))}${age !== null ? ` (만 ${age}세)` : ''}`}
+                                            value={`${dash(toDateText(member.birthDate ?? member.birth_date))}${age !== null ? ` (만 ${age}세)` : ''}`}
                                         />
                                         <InfoCell label="휴대전화 번호" value={dash(member.phone)} />
                                         <InfoCell label="이메일 주소" value={dash(member.email)} />
@@ -1132,20 +1339,20 @@ function MyPage() {
                                         />
                                     </div>
                                 ) : (
-                                    <div className={cx('form-grid-web')}>
+                                    <div key="basic-edit-form" className={cx('form-grid-web')}>
                                         <div className={cx('form-group-web')}>
                                             <label className={cx('web-label')}>아이디 (변경 불가)</label>
-                                            <input type="text" className={cx('web-input')} value={member.loginId} disabled />
+                                            <input type="text" className={cx('web-input')} value={member.loginId ?? member.login_id ?? ''} disabled readOnly />
                                         </div>
                                         <div className={cx('form-group-web')}>
                                             <label className={cx('web-label')}>이름 (변경 불가)</label>
-                                            <input type="text" className={cx('web-input')} value={member.name} disabled />
+                                            <input type="text" className={cx('web-input')} value={member.name ?? ''} disabled readOnly />
                                         </div>
 
                                         <div className={cx('form-group-web', 'full')}>
                                             <label className={cx('web-label')}>닉네임</label>
                                             <div className={cx('input-row')}>
-                                                <input type="text" name="nickname" className={cx('web-input')} value={editForm.nickname}
+                                                <input type="text" name="nickname" className={cx('web-input')} value={editForm.nickname ?? ''}
                                                     onChange={handleEditChange} maxLength={20} placeholder="영문, 숫자, 한글 2~20자" />
                                                 <button type="button" className={cx('btn-secondary')} onClick={handleCheckNickname}>중복확인</button>
                                             </div>
@@ -1156,25 +1363,25 @@ function MyPage() {
 
                                         <div className={cx('form-group-web')}>
                                             <label className={cx('web-label')}>휴대전화 번호</label>
-                                            <input type="tel" name="phone" className={cx('web-input')} value={editForm.phone}
+                                            <input type="tel" name="phone" className={cx('web-input')} value={editForm.phone ?? ''}
                                                 onChange={handleEditChange} maxLength={13} placeholder="010-1234-5678" />
                                         </div>
                                         <div className={cx('form-group-web')}>
                                             <label className={cx('web-label')}>이메일 주소</label>
-                                            <input type="email" name="email" className={cx('web-input')} value={editForm.email}
+                                            <input type="email" name="email" className={cx('web-input')} value={editForm.email ?? ''}
                                                 onChange={handleEditChange} placeholder="example@silhouette.com" />
                                         </div>
 
                                         <div className={cx('form-group-web', 'full')}>
                                             <label className={cx('web-label')}>주소</label>
                                             <div className={cx('input-row')}>
-                                                <input type="text" className={cx('web-input')} style={{ maxWidth: 130 }} value={editForm.zipcode}
+                                                <input type="text" className={cx('web-input')} style={{ maxWidth: 130 }} value={editForm.zipcode ?? ''}
                                                     placeholder="우편번호" onClick={handleOpenPostcode} readOnly />
-                                                <input type="text" className={cx('web-input')} value={editForm.address1}
+                                                <input type="text" className={cx('web-input')} value={editForm.address1 ?? ''}
                                                     placeholder="주소 검색을 눌러 주세요" onClick={handleOpenPostcode} readOnly />
                                                 <button type="button" className={cx('btn-secondary')} onClick={handleOpenPostcode}>🔍 주소 검색</button>
                                             </div>
-                                            <input id="mp-address2" type="text" name="address2" className={cx('web-input')} value={editForm.address2}
+                                            <input id="mp-address2" type="text" name="address2" className={cx('web-input')} value={editForm.address2 ?? ''}
                                                 onChange={handleEditChange} placeholder="상세주소를 입력해 주세요" />
                                         </div>
                                     </div>
@@ -1188,8 +1395,8 @@ function MyPage() {
                         <div className={cx('view-section', 'active')}>
                             <PageHeader icon="fa-user-pen" title="내 정보 (온보딩)" desc="온보딩에서 등록한 프로필 사진과 나의 정보입니다.">
                                 {pData && pEditing !== 'onboarding' && (
-                                    <button className={cx('btn-secondary')} style={{ padding: '10px 18px' }} onClick={() => startProfileEdit('onboarding')}>
-                                        <i className={cx('fa-solid', 'fa-pen')}></i> 수정
+                                    <button key="ob-edit-btn" type="button" className={cx('btn-secondary')} style={{ padding: '10px 18px' }} onClick={() => startProfileEdit('onboarding')}>
+                                        <span><i className={cx('fa-solid', 'fa-pen')}></i></span> 수정
                                     </button>
                                 )}
                             </PageHeader>
@@ -1222,7 +1429,7 @@ function MyPage() {
                                                 <div style={{ fontSize: '1.3rem', fontWeight: 800, marginBottom: 6 }}>{pBasic.nickname}</div>
                                                 <div style={{ color: 'var(--text-sub)', fontSize: '0.9rem', marginBottom: 12 }}>
                                                     {genderLabel(pBasic.gender)} · 만 {show(pBasic.age)}세
-                                                    {pData.mbti && <> · <strong style={{ color: '#fff' }}>{pData.mbti}</strong></>}
+                                                    {pData.mbti && <> · <strong style={{ color: 'var(--ink)' }}>{pData.mbti}</strong></>}
                                                     {pData.job && <> · {pData.job}</>}
                                                 </div>
                                                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
@@ -1354,8 +1561,8 @@ function MyPage() {
                         <div className={cx('view-section', 'active')}>
                             <PageHeader icon="fa-heart-circle-check" title="이상형 (온보딩)" desc="입력한 이상형은 매칭과 오늘의 추천에 반영됩니다.">
                                 {pData && pEditing !== 'ideal' && (
-                                    <button className={cx('btn-secondary')} style={{ padding: '10px 18px' }} onClick={() => startProfileEdit('ideal')}>
-                                        <i className={cx('fa-solid', 'fa-pen')}></i> {pIdeal ? '수정' : '이상형 입력'}
+                                    <button key="ideal-edit-btn" type="button" className={cx('btn-secondary')} style={{ padding: '10px 18px' }} onClick={() => startProfileEdit('ideal')}>
+                                        <span><i className={cx('fa-solid', 'fa-pen')}></i></span> {pIdeal ? '수정' : '이상형 입력'}
                                     </button>
                                 )}
                             </PageHeader>
@@ -1375,7 +1582,7 @@ function MyPage() {
                                                 <IdealRow label="나이"><span className={cx('badge-pill')}>{rangeText(pIdeal.ageMin, pIdeal.ageMax, '세')}</span></IdealRow>
                                                 <IdealRow label="키"><span className={cx('badge-pill')}>{rangeText(pIdeal.minHeight, pIdeal.maxHeight, 'cm')}</span></IdealRow>
                                                 <IdealRow label="체형"><TagPills value={pIdeal.bodyType} /></IdealRow>
-                                                <IdealRow label="MBTI"><TagPills value={pIdeal.mbtiPref} pink /></IdealRow>
+                                                <IdealRow label="MBTI"><MbtiPrefPills value={pIdeal.mbtiPref} /></IdealRow>
                                                 <IdealRow label="흡연"><span className={cx('badge-pill')}>{prefText(pIdeal.smokingPref)}</span></IdealRow>
                                                 <IdealRow label="음주"><span className={cx('badge-pill')}>{prefText(pIdeal.drinkingPref)}</span></IdealRow>
                                                 {pIsFemale && <IdealRow label="병역"><TagPills value={pIdeal.militaryPref} /></IdealRow>}
@@ -1415,8 +1622,12 @@ function MyPage() {
                                         <Field label="체형" hint="여러 개 선택할 수 있어요.">
                                             <Chips options={BODY_TYPE_LIST} value={pForm.ideal.bodyType} onSelect={(v) => toggleIdealList('bodyType', v)} />
                                         </Field>
-                                        <Field label="MBTI" hint="여러 개 선택할 수 있어요.">
-                                            <Chips options={MBTI_LIST} value={pForm.ideal.mbtiPref} onSelect={(v) => toggleIdealList('mbtiPref', v)} />
+                                        <Field label="MBTI" hint="여러 개 선택할 수 있어요. '상관없음'은 단독으로 선택돼요.">
+                                            <Chips
+                                                options={[MBTI_ANY, ...MBTI_LIST]}
+                                                value={MBTI_LIST.every((m) => pForm.ideal.mbtiPref.includes(m)) ? [MBTI_ANY] : pForm.ideal.mbtiPref}
+                                                onSelect={toggleMbtiPref}
+                                            />
                                         </Field>
                                         <Field label="흡연">
                                             <Chips options={SMOKING_PREF_LIST} value={pForm.ideal.smokingPref}
@@ -1568,7 +1779,7 @@ function MyPage() {
                         </div>
                     )}
 
-                    {/* ==================== [뷰 6] 결제 내역 (M010) - 목업 ==================== */}
+                    {/* ==================== [뷰 6] 결제 내역 (M010) ==================== */}
                     {view === 'payment' && (
                         <div className={cx('view-section', 'active')}>
                             <PageHeader icon="fa-receipt" title="결제 내역 (M010)" desc="채팅 이용권(P001) 구매 내역 및 마일리지(P002) 사용 내역을 조회합니다." />
@@ -1583,29 +1794,68 @@ function MyPage() {
                                                 <th>마일리지 사용</th>
                                                 <th>최종 결제 금액</th>
                                                 <th>상태</th>
+                                                <th>관리</th>
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            <tr>
-                                                <td>2026-11-10 14:22</td>
-                                                <td>채팅 이용권 30회 패키지</td>
-                                                <td>신용카드</td>
-                                                <td>-1,000P</td>
-                                                <td>19,000원</td>
-                                                <td><span className={cx('status-badge-ok')}>결제완료</span></td>
-                                            </tr>
-                                            <tr>
-                                                <td>2026-11-02 09:15</td>
-                                                <td>채팅 이용권 10회 패키지</td>
-                                                <td>카카오페이</td>
-                                                <td>-</td>
-                                                <td>9,900원</td>
-                                                <td><span className={cx('status-badge-ok')}>결제완료</span></td>
-                                            </tr>
+                                            {paymentsLoading ? (
+                                                <tr>
+                                                    <td colSpan={7} style={{ textAlign: 'center', padding: '36px 0', color: 'var(--text-sub)' }}>
+                                                        결제 내역을 불러오는 중입니다...
+                                                    </td>
+                                                </tr>
+                                            ) : payments.length === 0 ? (
+                                                <tr>
+                                                    <td colSpan={7} style={{ textAlign: 'center', padding: '36px 0', color: 'var(--text-sub)' }}>
+                                                        구매한 결제 내역이 없습니다.
+                                                    </td>
+                                                </tr>
+                                            ) : (
+                                                payments.map((p) => {
+                                                    const isPaid = p.paymentStatus === 'PAID';
+                                                    const statusLabel = isPaid ? '결제완료' : p.paymentStatus === 'CANCELLED' ? '결제취소' : p.paymentStatus;
+                                                    return (
+                                                        <tr key={p.paymentSeq || p.pgTransactionId}>
+                                                            <td>{formatDateTime(p.paidAt || p.createdAt)}</td>
+                                                            <td>{p.productName || `채팅 이용권 ${p.ticketCount}개`}</td>
+                                                            <td>{formatPayMethod(p.paymentMethod)}</td>
+                                                            <td>{p.mileageUsed > 0 ? `-${p.mileageUsed.toLocaleString()}P` : '-'}</td>
+                                                            <td>{Number(p.paymentAmount || 0).toLocaleString()}원</td>
+                                                            <td>
+                                                                <span className={cx(isPaid ? 'status-badge-ok' : 'status-badge-wait')}>
+                                                                    {statusLabel}
+                                                                </span>
+                                                            </td>
+                                                            <td>
+                                                                {isPaid ? (
+                                                                    <button
+                                                                        type="button"
+                                                                        className={cx('btn-cancel-pay')}
+                                                                        onClick={() => openCancelModal(p)}
+                                                                    >
+                                                                        결제취소
+                                                                    </button>
+                                                                ) : '-'}
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })
+                                            )}
                                         </tbody>
                                     </table>
                                 </div>
                             </div>
+                        </div>
+                    )}
+
+                    {/* ==================== [뷰 8] 이용권 구매 (P001) ==================== */}
+                    {view === 'ticket' && (
+                        <div className={cx('view-section', 'active')}>
+                            <TicketStore
+                                member={member}
+                                wallet={wallet}
+                                onWalletUpdate={(newWallet) => setWallet(newWallet)}
+                            />
                         </div>
                     )}
 
@@ -1627,7 +1877,7 @@ function MyPage() {
                                 <p className={cx('withdraw-p')}>
                                     1. 회원 탈퇴 시 현재 보유 중인 <strong>채팅 이용권</strong> 및 <strong>마일리지</strong>는 즉시 소멸되며 환불 및 복구가 불가합니다.<br />
                                     2. 기존에 참여했던 1:1 채팅방 및 매칭 기록은 모두 파기 처리됩니다.<br />
-                                    3. 작성하신 자유게시판 게시글은 회원 탈퇴 후에도 삭제되지 않으므로, 삭제를 원하시는 경우 탈퇴 전에 직접 삭제해 주시기 바랍니다.
+                                    3. 작성하신 게시글(첨부파일·댓글·대댓글 포함), 댓글 및 AI 외모 등급 테스트 결과는 회원 탈퇴 시 모두 즉시 삭제되며 복구할 수 없습니다.
                                 </p>
                                 <div className={cx('form-group-web')} style={{ marginBottom: 20 }}>
                                     <label className={cx('web-label')} style={{ cursor: 'pointer' }}>
@@ -1678,6 +1928,166 @@ function MyPage() {
                         <button className={cx('btn-primary-gradient')} style={{ marginTop: 10 }} onClick={saveSchedule}>
                             {editingScheduleId !== null ? '수정 저장' : '일정 저장'}
                         </button>
+                    </div>
+                </div>
+            </div>
+
+            {/* ===== 결제 취소(환불) 팝업 ===== */}
+            <div className={cx('modal-overlay', cancelTarget && 'open')} onClick={(e) => e.target === e.currentTarget && closeCancelModal()}>
+                <div className={cx('modal-window')}>
+                    <div className={cx('modal-header')}>
+                        <h3 className={cx('modal-title')}>결제 취소</h3>
+                        <button className={cx('modal-close-btn')} onClick={closeCancelModal}>&times;</button>
+                    </div>
+
+                    {/* 환불 처리 결과 (팝업 안에 표시) */}
+                    {cancelTarget && cancelResult && (
+                        <div style={{ textAlign: 'center', padding: '12px 0 4px' }}>
+                            <p style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: 22, color: cancelResult.ok ? 'inherit' : '#ef4444' }}>
+                                {cancelResult.message}
+                            </p>
+                            <button className={cx('btn-primary-gradient')} style={{ width: '100%' }} onClick={closeCancelModal}>
+                                확인
+                            </button>
+                        </div>
+                    )}
+
+                    {/* 환불 전 결제 정보 + [취소] [환불하기] */}
+                    {cancelTarget && !cancelResult && (() => {
+                        const reward = Math.floor(Number(cancelTarget.paymentAmount || 0) / 100);
+                        const rowStyle = { display: 'flex', justifyContent: 'space-between', padding: '8px 0', fontSize: '0.9rem' };
+                        return (
+                            <>
+                                <div style={{ borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)', padding: '8px 0', marginBottom: 14 }}>
+                                    <div style={rowStyle}>
+                                        <span>구매 상품</span>
+                                        <strong>{cancelTarget.productName || `채팅 이용권 ${cancelTarget.ticketCount}개`}</strong>
+                                    </div>
+                                    <div style={rowStyle}>
+                                        <span>구매한 이용권</span>
+                                        <span>{cancelTarget.ticketCount}개</span>
+                                    </div>
+                                    <div style={rowStyle}>
+                                        <span>결제 일시</span>
+                                        <span>{formatDateTime(cancelTarget.paidAt || cancelTarget.createdAt)}</span>
+                                    </div>
+                                    <div style={rowStyle}>
+                                        <span>결제 수단</span>
+                                        <span>{formatPayMethod(cancelTarget.paymentMethod)}</span>
+                                    </div>
+                                    <div style={rowStyle}>
+                                        <span>상품 금액</span>
+                                        <span>{Number(cancelTarget.productPrice || 0).toLocaleString()}원</span>
+                                    </div>
+                                    <div style={rowStyle}>
+                                        <span>사용한 마일리지</span>
+                                        <span>{cancelTarget.mileageUsed > 0 ? `${cancelTarget.mileageUsed.toLocaleString()}P` : '-'}</span>
+                                    </div>
+                                    <div style={rowStyle}>
+                                        <span>결제 금액 (환불 금액)</span>
+                                        <strong>{Number(cancelTarget.paymentAmount || 0).toLocaleString()}원</strong>
+                                    </div>
+                                </div>
+
+                                <div style={{ fontSize: '0.85rem', lineHeight: 1.7, marginBottom: 18, opacity: 0.85 }}>
+                                    <div>· 이용권 {cancelTarget.ticketCount}개가 회수됩니다.</div>
+                                    {cancelTarget.mileageUsed > 0 && (
+                                        <div>· 사용한 마일리지 {cancelTarget.mileageUsed.toLocaleString()}P가 반환됩니다.</div>
+                                    )}
+                                    {reward > 0 && (
+                                        <div>· 적립된 마일리지 {reward.toLocaleString()}P가 회수됩니다.</div>
+                                    )}
+                                    <div>· 결제 후 7일 이내, 이용권을 사용하지 않은 경우에만 환불할 수 있습니다.</div>
+                                </div>
+
+                                <div style={{ display: 'flex', gap: 10 }}>
+                                    <button
+                                        className={cx('btn-secondary')}
+                                        style={{ flex: 1, padding: '12px 0' }}
+                                        onClick={closeCancelModal}
+                                        disabled={cancelProcessing}
+                                    >
+                                        취소
+                                    </button>
+                                    <button
+                                        className={cx('btn-primary-gradient')}
+                                        style={{ flex: 1, padding: '12px 0', background: '#ef4444', color: '#fff' }}
+                                        onClick={confirmCancelPayment}
+                                        disabled={cancelProcessing}
+                                    >
+                                        {cancelProcessing ? '환불 처리 중...' : '환불하기'}
+                                    </button>
+                                </div>
+                            </>
+                        );
+                    })()}
+                </div>
+            </div>
+
+            {/* ===== 회원 탈퇴 확인 모달 ===== */}
+            <div className={cx('modal-overlay', withdrawModalOpen && 'open')} onClick={(e) => e.target === e.currentTarget && closeWithdrawModal()}>
+                <div className={cx('modal-window')} style={{ maxWidth: 420 }}>
+                    <div className={cx('modal-header')}>
+                        <h3 className={cx('modal-title')} style={{ color: '#ef4444', display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <i className={cx('fa-solid', 'fa-triangle-exclamation')}></i>
+                            회원 탈퇴 확인
+                        </h3>
+                        <button className={cx('modal-close-btn')} onClick={closeWithdrawModal}>&times;</button>
+                    </div>
+                    <div style={{ padding: '16px 0 8px', textAlign: 'center' }}>
+                        <p style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-main)', marginBottom: 8 }}>
+                            정말로 탈퇴하시겠습니까?
+                        </p>
+                        <p style={{ fontSize: '0.85rem', color: 'var(--text-sub)', lineHeight: 1.5, marginBottom: 16, wordBreak: 'keep-all' }}>
+                            탈퇴 시 보유 중인 채팅 이용권, 마일리지 및 매칭 데이터가 모두 즉시 소멸되며 복구할 수 없습니다.
+                        </p>
+
+                        <div style={{ background: 'var(--sand, #f9fafb)', padding: '12px 14px', borderRadius: 12, marginBottom: 18, textAlign: 'left', border: '1px solid var(--border, #e5e7eb)' }}>
+                            <label style={{ display: 'block', fontSize: '0.82rem', color: 'var(--text-sub)', marginBottom: 6 }}>
+                                확인을 위해 아래에 <strong style={{ color: '#ef4444' }}>탈퇴하겠습니다.</strong>를 입력해 주세요.
+                            </label>
+                            <input
+                                type="text"
+                                className={cx('web-input')}
+                                value={withdrawConfirmText}
+                                onChange={(e) => setWithdrawConfirmText(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && isWithdrawTextMatched) confirmWithdraw();
+                                }}
+                                placeholder="탈퇴하겠습니다."
+                                style={{
+                                    width: '100%',
+                                    borderColor: isWithdrawTextMatched ? '#10b981' : undefined,
+                                    background: '#ffffff'
+                                }}
+                                autoFocus
+                            />
+                        </div>
+
+                        <div style={{ display: 'flex', gap: 10 }}>
+                            <button
+                                className={cx('btn-secondary')}
+                                style={{ flex: 1, padding: '12px 0' }}
+                                onClick={closeWithdrawModal}
+                            >
+                                취소
+                            </button>
+                            <button
+                                className={cx('btn-primary-gradient')}
+                                style={{
+                                    flex: 1,
+                                    padding: '12px 0',
+                                    background: isWithdrawTextMatched ? 'linear-gradient(135deg, #f87171, #ef4444)' : '#9ca3af',
+                                    color: '#fff',
+                                    opacity: isWithdrawTextMatched ? 1 : 0.6,
+                                    cursor: isWithdrawTextMatched ? 'pointer' : 'not-allowed'
+                                }}
+                                onClick={confirmWithdraw}
+                                disabled={withdrawing || !isWithdrawTextMatched}
+                            >
+                                {withdrawing ? '탈퇴 처리 중...' : '탈퇴 확정'}
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../../stores/useAuthStore';
 import Client from '../../api/client';
 import styles from './adminreport.module.css';
+import toast from '../../utils/toast';
 
 /* =========================================================
    관리자 메인 대시보드 (AdminMain)
@@ -44,10 +45,10 @@ function AdminMain() {
       adminMemo: '관리자 수동 차단'
     })
       .then(() => {
-        alert('블랙리스트에 등록되었습니다.');
+        toast.success('블랙리스트에 등록되었습니다.');
         loadMembers();
       })
-      .catch((err) => alert('등록 실패: ' + err.message));
+      .catch((err) => toast.error(err.message || '블랙리스트 등록에 실패했습니다.'));
   };
 
   // 블랙리스트 해제
@@ -55,10 +56,10 @@ function AdminMain() {
     if (!window.confirm('블랙리스트를 해제하시겠습니까?')) return;
     Client.post(`/api/admin/blacklist/release/${memberSeq}`)
       .then(() => {
-        alert('해제되었습니다.');
+        toast.success('블랙리스트가 해제되었습니다.');
         loadMembers();
       })
-      .catch((err) => alert('해제 실패: ' + err.message));
+      .catch((err) => toast.error(err.message || '블랙리스트 해제에 실패했습니다.'));
   };
 
   // 회원 강제 삭제(탈퇴)
@@ -66,10 +67,10 @@ function AdminMain() {
     if (!window.confirm('정말 이 회원을 강제 삭제(탈퇴) 처리하시겠습니까?')) return;
     Client.delete(`/api/admin/members/${memberSeq}`)
       .then(() => {
-        alert('회원이 삭제되었습니다.');
+        toast.success('회원이 삭제되었습니다.');
         loadMembers();
       })
-      .catch((err) => alert('삭제 실패: ' + err.message));
+      .catch((err) => toast.error(err.message || '회원 삭제에 실패했습니다.'));
   };
 
   // ========================================================
@@ -95,20 +96,21 @@ function AdminMain() {
       replacement: '***'
     })
       .then(() => {
-        alert('금칙어가 등록되었습니다.');
+        toast.success('금칙어가 등록되었습니다.');
         setInputWord('');
         loadWords();
       })
-      .catch((err) => alert('등록 실패: ' + err.message));
+      .catch((err) => toast.error(err.message || '금칙어 등록에 실패했습니다.'));
   };
 
   const handleDeleteWord = (seq) => {
     if (!window.confirm('이 금칙어를 삭제하시겠습니까?')) return;
     Client.delete(`/api/admin/banned-words/${seq}`)
       .then(() => {
+        toast.success('금칙어가 삭제되었습니다.');
         loadWords();
       })
-      .catch((err) => alert('삭제 실패: ' + err.message));
+      .catch((err) => toast.error(err.message || '금칙어 삭제에 실패했습니다.'));
   };
 
   // ========================================================
@@ -126,10 +128,10 @@ function AdminMain() {
   const handleAiCheck = (photoReviewSeq) => {
     Client.post(`/api/admin/photo-reviews/${photoReviewSeq}/ai-check`)
       .then(() => {
-        alert('AI 재검사가 완료되었습니다.');
+        toast.success('AI 재검사가 완료되었습니다.');
         loadPhotos();
       })
-      .catch((err) => alert('재검사 실패: ' + err.message));
+      .catch((err) => toast.error(err.message || 'AI 재검사에 실패했습니다.'));
   };
 
   const handleDecidePhoto = (photoReviewSeq, status) => {
@@ -142,38 +144,49 @@ function AdminMain() {
       rejectReason: reason
     })
       .then(() => {
-        alert(status === 'APPROVED' ? '승인 처리되었습니다.' : '반려 처리되었습니다.');
+        toast.success(status === 'APPROVED' ? '승인 처리되었습니다.' : '반려 처리되었습니다.');
         loadPhotos();
       })
-      .catch((err) => alert('처리 실패: ' + err.message));
+      .catch((err) => toast.error(err.message || '심사 처리에 실패했습니다.'));
   };
 
   // ========================================================
-  // [A001] 블라인드 채팅방 설정 데이터 & 함수
+  // [A003] 매칭 시스템 설정 데이터 & 함수 (블라인드 & 이상형)
   // ========================================================
-  const [blindConfig, setBlindConfig] = useState({ timeLimitMin: 15, voteSeconds: 30 });
+  const [blindConfig, setBlindConfig] = useState({
+    timeLimitMin: 15,
+    voteSeconds: 30,
+    dailyMatchLimit: 3,
+    idealDailyLimit: 3,
+    matchingEnabled: true
+  });
 
   const loadBlindConfig = () => {
     Client.get('/api/admin/blind-config')
       .then((res) => {
         if (res.data) setBlindConfig(res.data);
       })
-      .catch((err) => console.error('블라인드 설정 조회 실패:', err));
+      .catch((err) => console.error('매칭 설정 조회 실패:', err));
   };
 
   const handleSaveBlindConfig = (e) => {
     e.preventDefault();
-    if (blindConfig.timeLimitMin <= 0 || blindConfig.voteSeconds <= 0) {
-      alert('대화 제한 시간과 투표 시간은 1 이상이어야 합니다.');
+    if (
+      blindConfig.timeLimitMin <= 0 ||
+      blindConfig.voteSeconds <= 0 ||
+      blindConfig.dailyMatchLimit < 0 ||
+      blindConfig.idealDailyLimit < 0
+    ) {
+      toast.warning('대화 제한 시간과 투표 시간은 1 이상이어야 하고, 1일 무료 매칭 제한은 0 이상이어야 합니다.');
       return;
     }
 
     Client.put('/api/admin/blind-config', blindConfig)
       .then((res) => {
-        alert('블라인드 채팅 설정이 저장되었습니다.');
+        toast.success('매칭 시스템 설정이 저장되었습니다.');
         setBlindConfig(res.data);
       })
-      .catch((err) => alert('설정 저장 실패: ' + (err.response?.data?.message || err.message)));
+      .catch((err) => toast.error(err.message || '매칭 시스템 설정 저장에 실패했습니다.'));
   };
 
   // ========================================================
@@ -181,13 +194,13 @@ function AdminMain() {
   // ========================================================
   useEffect(() => {
     if (!token) {
-      alert('로그인이 필요합니다.');
+      toast.warning('로그인이 필요합니다.');
       navigate('/login', { replace: true });
       return;
     }
 
     if (role !== 'ROLE_ADMIN') {
-      alert('관리자만 접근할 수 있습니다.');
+      toast.error('관리자만 접근할 수 있습니다.');
       navigate('/', { replace: true });
       return;
     }
@@ -254,7 +267,7 @@ function AdminMain() {
           className={`${styles.tab} ${currentTab === 'BLIND' ? styles.tabActive : ''}`}
           onClick={() => setCurrentTab('BLIND')}
         >
-          💬 블라인드 설정 (A001)
+          ⚙️ 매칭 설정 (A003)
         </button>
       </div>
        
@@ -426,22 +439,22 @@ function AdminMain() {
       )}
 
       {/* =========================================================
-          탭 4. [A001] 블라인드 채팅방 설정
+          탭 4. [A003] 매칭 시스템 환경설정 (블라인드 & 이상형)
       ========================================================= */}
       {currentTab === 'BLIND' && (
         <div className={styles.card}>
           <div className={styles.topRow}>
-            <h3 style={{ margin: 0 }}>💬 블라인드 채팅방 환경설정</h3>
+            <h3 style={{ margin: 0 }}>⚙️ 매칭 시스템 환경설정 (블라인드 & 이상형)</h3>
             <button className={styles.btnGhost} onClick={loadBlindConfig}>새로고침</button>
           </div>
           <p className={styles.dim} style={{ fontSize: '0.88rem', margin: '10px 0 24px' }}>
-            * 설정된 대화 제한 시간과 최종 투표 시간은 새로 생성되는 모든 블라인드 채팅방에 실시간으로 적용됩니다.
+            * 설정된 대화 제한 시간, 투표 시간 및 1일 무료 매칭 횟수(블라인드/이상형)는 실시간으로 즉시 적용됩니다.
           </p>
 
-          <form onSubmit={handleSaveBlindConfig} style={{ maxWidth: '420px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <form onSubmit={handleSaveBlindConfig} style={{ maxWidth: '440px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
             <div>
               <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', fontWeight: 'bold' }}>
-                대화 제한 시간 (분 단위)
+                블라인드 대화 제한 시간 (분 단위)
               </label>
               <input
                 type="number"
@@ -466,7 +479,7 @@ function AdminMain() {
 
             <div>
               <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', fontWeight: 'bold' }}>
-                최종 매칭 투표 제한 시간 (초 단위)
+                블라인드 최종 매칭 투표 제한 시간 (초 단위)
               </label>
               <input
                 type="number"
@@ -486,6 +499,111 @@ function AdminMain() {
               />
               <span className={styles.dim} style={{ fontSize: '0.8rem', marginTop: '4px', display: 'block' }}>
                 기본값: 30초 (대화 제한 시간 종료 후 GO / STOP 투표)
+              </span>
+            </div>
+
+            <div style={{ padding: '14px', background: '#13131a', borderRadius: '8px', border: '1px solid #2a2a38' }}>
+              <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', fontWeight: 'bold', color: '#60a5fa' }}>
+                💬 1일 블라인드 무료 매칭 횟수 (회 단위)
+              </label>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                value={blindConfig.dailyMatchLimit ?? 3}
+                onChange={(e) => setBlindConfig({ ...blindConfig, dailyMatchLimit: parseInt(e.target.value, 10) || 0 })}
+                style={{
+                  width: '100%',
+                  padding: '10px 14px',
+                  background: '#1c1c24',
+                  border: '1px solid #33333f',
+                  color: '#fff',
+                  borderRadius: '6px',
+                  fontSize: '0.95rem'
+                }}
+              />
+              <span className={styles.dim} style={{ fontSize: '0.8rem', marginTop: '4px', display: 'block' }}>
+                기본값: 3회 (초과 시 보유 매칭권 1장 소진 후 대기열 참여, 매일 자정 00:00 초기화)
+              </span>
+            </div>
+
+            <div style={{ padding: '14px', background: '#13131a', borderRadius: '8px', border: '1px solid #2a2a38' }}>
+              <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', fontWeight: 'bold', color: '#ec4899' }}>
+                ✨ 1일 이상형 무료 매칭 횟수 (회 단위)
+              </label>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                value={blindConfig.idealDailyLimit ?? 3}
+                onChange={(e) => setBlindConfig({ ...blindConfig, idealDailyLimit: parseInt(e.target.value, 10) || 0 })}
+                style={{
+                  width: '100%',
+                  padding: '10px 14px',
+                  background: '#1c1c24',
+                  border: '1px solid #33333f',
+                  color: '#fff',
+                  borderRadius: '6px',
+                  fontSize: '0.95rem'
+                }}
+              />
+              <span className={styles.dim} style={{ fontSize: '0.8rem', marginTop: '4px', display: 'block' }}>
+                기본값: 3회 (초과 시 보유 매칭권 1장 소진 후 매칭 성사, 매일 자정 00:00 초기화)
+              </span>
+            </div>
+
+            <div>
+              <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', fontWeight: 'bold' }}>
+                블라인드 매칭 시스템 운영 상태 (긴급 점검 스위치)
+              </label>
+              <div style={{ display: 'flex', gap: '10px' }}>
+                <button
+                  type="button"
+                  onClick={() => setBlindConfig({ ...blindConfig, matchingEnabled: true })}
+                  style={{
+                    flex: 1,
+                    padding: '11px',
+                    borderRadius: '8px',
+                    border: blindConfig.matchingEnabled !== false ? '2px solid #22c55e' : '1px solid #33333f',
+                    background: blindConfig.matchingEnabled !== false ? '#14532d' : '#1c1c24',
+                    color: '#fff',
+                    fontWeight: 'bold',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  🟢 정상 운영 중 (ON)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBlindConfig({ ...blindConfig, matchingEnabled: false })}
+                  style={{
+                    flex: 1,
+                    padding: '11px',
+                    borderRadius: '8px',
+                    border: blindConfig.matchingEnabled === false ? '2px solid #ef4444' : '1px solid #33333f',
+                    background: blindConfig.matchingEnabled === false ? '#7f1d1d' : '#1c1c24',
+                    color: '#fff',
+                    fontWeight: 'bold',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '6px',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  🔴 긴급 점검 모드 (OFF)
+                </button>
+              </div>
+              <span className={styles.dim} style={{ fontSize: '0.8rem', marginTop: '6px', display: 'block' }}>
+                {blindConfig.matchingEnabled !== false
+                  ? '현재 사용자들이 자유롭게 매칭을 이용할 수 있습니다.'
+                  : '⚠️ 매칭 대기열 진입이 차단되며 사용자에게 점검 안내가 표시됩니다.'}
               </span>
             </div>
 

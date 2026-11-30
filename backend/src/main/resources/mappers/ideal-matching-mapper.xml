@@ -291,6 +291,48 @@
 	</select>
 
 	<!-- ===================================================== -->
+	<!-- 매칭권 (하루 무료 + 구매 매칭권)                          -->
+	<!--   무료 : 하루 IDEAL_DAILY_FREE번(기본 3), 매일 0시 초기화   -->
+	<!--   구매 : TICKET_LEDGER 잔액(이용권 구매로 충전)              -->
+	<!--   매칭이 성사될 때 차감 (무료 먼저 → 다 쓰면 구매 매칭권)     -->
+	<!--   오늘 쓴 무료 = 오늘 내 이상형 매칭 수 - 오늘 구매 매칭권 사용 수 -->
+	<!-- ===================================================== -->
+
+	<!-- 하루 무료 횟수 (SYS_MATCHING_CONFIG에 없으면 3) -->
+	<select id="selectDailyFreeLimit" resultType="int">
+		SELECT NVL(MAX(CASE CONFIG_KEY WHEN 'IDEAL_DAILY_FREE' THEN TO_NUMBER(CONFIG_VALUE) END), 3)
+		FROM SYS_MATCHING_CONFIG
+	</select>
+
+	<!-- 오늘 성사된 내 이상형 매칭 수 -->
+	<select id="countTodayMatches" resultType="int">
+		SELECT COUNT(*)
+		FROM IDEAL_MATCHING
+		WHERE (MEMBER_SEQ_1 = #{memberSeq} OR MEMBER_SEQ_2 = #{memberSeq})
+		AND MATCHED_AT >= TRUNC(SYSDATE)
+	</select>
+
+	<!-- 오늘 구매 매칭권으로 매칭한 수 (사용은 -1, 같은 SOURCE_TYPE 환불은 없음) -->
+	<select id="countTodayPaidUses" resultType="int">
+		SELECT NVL(SUM(-CHANGE_AMOUNT), 0)
+		FROM TICKET_LEDGER
+		WHERE MEMBER_SEQ = #{memberSeq}
+		AND SOURCE_TYPE = 'IDEAL_MATCH'
+		AND CREATED_AT >= TRUNC(SYSDATE)
+	</select>
+
+	<!-- 구매 매칭권 1장 사용 기록 (잔액은 원장의 마지막 BALANCE_AFTER 기준) -->
+	<insert id="insertTicketUse">
+		INSERT INTO TICKET_LEDGER (
+			TICKET_LEDGER_SEQ, MEMBER_SEQ, PAYMENT_SEQ, SOURCE_TYPE,
+			CHANGE_AMOUNT, BALANCE_AFTER, DESCRIPTION, CREATED_AT
+		) VALUES (
+			SEQ_TICKET_LEDGER.NEXTVAL, #{memberSeq}, NULL, 'IDEAL_MATCH',
+			-1, #{balanceAfter}, '이상형 매칭 참여권 사용', SYSDATE
+		)
+	</insert>
+
+	<!-- ===================================================== -->
 	<!-- 채팅창 사이드: 상대 프로필                                -->
 	<!-- 이상형 매칭 방(IDEAL), 블라인드에서 둘 다 GO한 방(BLIND)의   -->
 	<!-- 참여자만 조회 가능                                        -->

@@ -13,6 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.app.silhouette.blind.BlindChatService;
 import com.app.silhouette.commons.AuthMemberService;
+import com.app.silhouette.mypage.MyPageService;
 import com.app.silhouette.profile.ProfileDAO;
 import com.app.silhouette.profile.ProfileImageDTO;
 import com.app.silhouette.profile.ProfileService;
@@ -26,14 +27,18 @@ public class AdminService {
 	private final ProfileDAO profileDao;
 	private final ProfileService profileService;
 	private final BlindChatService blindChatService;
+	private final MyPageService myPageService;
 
-	public AdminService(AdminDAO adminDao, SightEngineService sightEngineService, AuthMemberService authMemberService, ProfileDAO profileDao, ProfileService profileService, BlindChatService blindChatService) {
+	public AdminService(AdminDAO adminDao, SightEngineService sightEngineService, AuthMemberService authMemberService,
+			ProfileDAO profileDao, ProfileService profileService, BlindChatService blindChatService,
+			MyPageService myPageService) {
 		this.adminDao = adminDao;
 		this.sightEngineService = sightEngineService;
 		this.authMemberService = authMemberService;
 		this.profileDao = profileDao;
 		this.profileService = profileService;
 		this.blindChatService = blindChatService;
+		this.myPageService = myPageService;
 	}
 
 	@Transactional(readOnly = true)
@@ -63,6 +68,7 @@ public class AdminService {
 	@Transactional
 	public void deleteMember(String authorization, Long memberSeq) {
 		authMemberService.adminMember(authorization);
+		myPageService.deleteMemberBoardAndBeautyTestData(memberSeq);
 		adminDao.deleteMember(memberSeq);
 	}
 
@@ -196,16 +202,32 @@ public class AdminService {
 
 	public BlindConfigDTO getBlindConfig(String authorization) {
 		authMemberService.adminMember(authorization);
-		return new BlindConfigDTO(blindChatService.getTimeLimitMin(), blindChatService.getVoteSeconds());
+		return new BlindConfigDTO(
+				blindChatService.getTimeLimitMin(),
+				blindChatService.getVoteSeconds(),
+				blindChatService.getDailyMatchLimit(),
+				blindChatService.getIdealDailyLimit(),
+				blindChatService.isMatchingEnabled()
+		);
 	}
 
 	public BlindConfigDTO updateBlindConfig(String authorization, BlindConfigDTO dto) {
 		authMemberService.adminMember(authorization);
-		if (dto.getTimeLimitMin() <= 0 || dto.getVoteSeconds() <= 0) {
-			throw new IllegalArgumentException("제한 시간과 투표 시간은 1 이상이어야 합니다.");
+		if (dto.getTimeLimitMin() <= 0 || dto.getVoteSeconds() <= 0 || dto.getDailyMatchLimit() < 0 || dto.getIdealDailyLimit() < 0) {
+			throw new IllegalArgumentException("제한 시간과 투표 시간은 1 이상이어야 하고, 무료 매칭 제한 횟수는 0 이상이어야 합니다.");
 		}
 		blindChatService.setTimeLimitMin(dto.getTimeLimitMin());
 		blindChatService.setVoteSeconds(dto.getVoteSeconds());
-		return new BlindConfigDTO(blindChatService.getTimeLimitMin(), blindChatService.getVoteSeconds());
+		blindChatService.setDailyMatchLimit(dto.getDailyMatchLimit());
+		blindChatService.setIdealDailyLimit(dto.getIdealDailyLimit());
+		blindChatService.setMatchingEnabled(dto.isMatchingEnabled());
+		blindChatService.persistBlindConfig();
+		return new BlindConfigDTO(
+				blindChatService.getTimeLimitMin(),
+				blindChatService.getVoteSeconds(),
+				blindChatService.getDailyMatchLimit(),
+				blindChatService.getIdealDailyLimit(),
+				blindChatService.isMatchingEnabled()
+		);
 	}
 }

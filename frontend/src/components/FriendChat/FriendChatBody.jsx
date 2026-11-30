@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Client from '../../api/client';
 import useFriendChat from './useFriendChat';
 import styles from './FriendChat.module.css';
+import toast from '../../utils/toast';
 
 /* =========================================================
    친구 · 채팅 본문 (친구 목록 탭 / 채팅방 탭)
@@ -10,7 +11,7 @@ import styles from './FriendChat.module.css';
    - 친구 목록 · 채팅방 · 초대 데이터는 FriendChatProvider에서 공유
    - onOpenProfile(memberSeq): 친구를 눌렀을 때 프로필 팝업 열기
    ========================================================= */
-export default function FriendChatBody({ onOpenProfile }) {
+export default function FriendChatBody({ onOpenProfile, onOpenRoom, hidden = false }) {
   const navi = useNavigate();
   const { friendList, myRoomList, invitations, friendImageUrls, totalUnread, refreshRooms, fetchInvitations } =
     useFriendChat();
@@ -27,6 +28,14 @@ export default function FriendChatBody({ onOpenProfile }) {
   const [roomName, setRoomName] = useState('');
   const [createKeyword, setCreateKeyword] = useState('');
   const [selectedMemberSeqs, setSelectedMemberSeqs] = useState([]);
+
+  const openChatRoom = (roomSeq) => {
+    if (onOpenRoom) {
+      onOpenRoom(Number(roomSeq));
+      return;
+    }
+    navi(`/chatting/${roomSeq}`);
+  };
 
 
   // 친구가 아닌 회원을 로그인 아이디로 검색
@@ -56,9 +65,11 @@ export default function FriendChatBody({ onOpenProfile }) {
       setFriendSearchResults((prev) =>
         prev.filter((item) => Number(item.member_seq) !== Number(member.member_seq))
       );
-      setFriendSearchMessage(`${member.login_id}님에게 친구 요청을 보냈습니다.`);
+      const successMsg = `${member.login_id}님에게 친구 요청을 보냈습니다.`;
+      setFriendSearchMessage(successMsg);
+      toast.success(successMsg);
     } catch (error) {
-      alert(error.response?.data || '친구 요청을 보내지 못했습니다.');
+      toast.error(error.response?.data || '친구 요청을 보내지 못했습니다.');
     }
   };
 
@@ -82,12 +93,12 @@ export default function FriendChatBody({ onOpenProfile }) {
   // 채팅방 생성 및 친구 초대
   const handleCreateRoom = async () => {
     if (!roomName.trim()) {
-      alert('채팅방 이름을 입력해주세요.');
+      toast.warning('채팅방 이름을 입력해주세요.');
       return;
     }
 
     if (selectedMemberSeqs.length === 0) {
-      alert('초대할 친구를 선택해주세요.');
+      toast.warning('초대할 친구를 선택해주세요.');
       return;
     }
 
@@ -99,10 +110,12 @@ export default function FriendChatBody({ onOpenProfile }) {
       });
 
       closeCreatePanel();
-      navi(`/chatting/${response.data.chat_room_seq}`);
+      await refreshRooms();
+      toast.success('채팅방이 생성되었습니다!');
+      openChatRoom(response.data.chat_room_seq);
     } catch (error) {
       console.error('채팅방 생성 실패:', error);
-      alert(error.response?.data || '채팅방 생성에 실패했습니다.');
+      toast.error(error.response?.data || '채팅방 생성에 실패했습니다.');
     }
   };
 
@@ -113,14 +126,14 @@ export default function FriendChatBody({ onOpenProfile }) {
 
       await Client.post(url);
       await fetchInvitations();
+      toast.success(accept ? '초대를 수락했습니다.' : '초대를 거절했습니다.');
 
       if (accept) {
         await refreshRooms();
-        navi(`/chatting/${invitation.chat_room_seq}`);
       }
     } catch (error) {
       console.error('초대 처리 실패:', error);
-      alert(error.response?.data || '초대 처리에 실패했습니다.');
+      toast.error(error.response?.data || '초대 처리에 실패했습니다.');
     }
   };
 
@@ -146,7 +159,7 @@ export default function FriendChatBody({ onOpenProfile }) {
   });
 
   return (
-    <>
+    <div className={styles.friendChatBody} hidden={hidden}>
       <div className={styles.popupDockTabs}>
         <button
           type="button"
@@ -436,7 +449,7 @@ export default function FriendChatBody({ onOpenProfile }) {
                     type="button"
                     className={styles.sidebarRoom}
                     key={room.chat_room_seq}
-                    onClick={() => navi(`/chatting/${room.chat_room_seq}`)}
+                    onClick={() => openChatRoom(room.chat_room_seq)}
                   >
                     <div className={styles.sidebarRoomTop}>
                       <strong>{room.room_name || room.partner_nick || '채팅방'}</strong>
@@ -454,6 +467,6 @@ export default function FriendChatBody({ onOpenProfile }) {
           )}
         </div>
       </div>
-    </>
+    </div>
   );
 }

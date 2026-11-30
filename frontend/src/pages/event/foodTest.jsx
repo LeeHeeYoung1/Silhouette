@@ -229,14 +229,11 @@ const FoodTest = () => {
   // DB에서 불러온 이전 음식 성향 결과 저장 상태
   const [savedResult, setSavedResult] = useState(null);
 
-  // 1. 페이지 로딩 시 최근 저장된 음식 취향 결과 불러오기 (GET)
+  // 1. 페이지 로딩 시 최근 저장된 음식 취향 결과 불러오기 (GET, JWT 기준)
   useEffect(() => {
     const fetchLatestResult = async () => {
       try {
-        const seqRes = await Client.get('/api/chat/member-seq');
-        const myMemberSeq = Number(seqRes.data);
-
-        const res = await Client.get(`/api/event/food-test/latest?memberSeq=${myMemberSeq}`);
+        const res = await Client.get('/api/event/food-test/latest');
         if (res.data && res.data.resultType) {
           setSavedResult(res.data);
         }
@@ -325,15 +322,10 @@ const FoodTest = () => {
     setResultInfo(finalResult);
     setResultTags(tagArray);
 
-    // 4. 백엔드(DB)로 결과 POST 전송하기
+    // 4. 백엔드(DB)로 결과 POST 전송하기 (JWT 기준)
     try {
-      // 내 회원번호(memberSeq) 먼저 가져오기
-      const seqRes = await Client.get('/api/chat/member-seq');
-      const myMemberSeq = Number(seqRes.data);
-
       // DB로 저장 요청 보내기
       await Client.post('/api/event/food-test', {
-        memberSeq: myMemberSeq,
         resultType: finalResult.typeKey,
         resultTitle: finalResult.title,
         resultEmoji: finalResult.emoji,

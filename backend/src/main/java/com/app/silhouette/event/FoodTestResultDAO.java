@@ -11,6 +11,10 @@ public class FoodTestResultDAO {
 	public FoodTestResultDAO(SqlSessionTemplate mybatis) {
 		this.mybatis = mybatis;
 	}
+
+	public Long selectMemberSeqByLoginId(String loginId) {
+		return mybatis.selectOne("FoodTest.selectMemberSeqByLoginId", loginId);
+	}
 	
 	public int insertResult(FoodTestResultDTO foodTestResultDto) {
 		return mybatis.insert("FoodTest.insertFoodTestResult", foodTestResultDto);

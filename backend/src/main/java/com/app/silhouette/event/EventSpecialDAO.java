@@ -16,6 +16,14 @@ public class EventSpecialDAO {
         this.mybatis = mybatis;
     }
 
+    public Long selectMemberSeqByLoginId(String loginId) {
+        return mybatis.selectOne(NAMESPACE + ".selectMemberSeqByLoginId", loginId);
+    }
+
+    public Long lockMemberForUpdate(Long memberSeq) {
+        return mybatis.selectOne(NAMESPACE + ".lockMemberForUpdate", memberSeq);
+    }
+
     public boolean hasPlayedTodayRoulette(Long memberSeq) {
         Integer count = mybatis.selectOne(NAMESPACE + ".countTodayRoulette", memberSeq);
         return count != null && count > 0;

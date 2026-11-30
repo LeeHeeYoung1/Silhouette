@@ -7,8 +7,8 @@ public class NearbyMemberDTO {
     private Long member_seq;
     private String nickname;
     private Integer age;
-    private String region;        // 예: "서울 강남구"
-    private Integer near_rank;     // 1: 같은 시·군·구, 2: 같은 시·도
+    private String region;        // 예: "서울 강남구" (주소 미입력이면 null)
+    private Integer near_rank;     // 1: 같은 시·군·구, 2: 같은 시·도, 3: 다른 지역(태그 없이 표시)
     private String introduction;
     private String mbti;
     private String job;
@@ -43,7 +43,4 @@ public class NearbyMemberDTO {
 
     public String getProfileImage() { return profile_image; }
     public void setProfileImage(String profile_image) { this.profile_image = profile_image; }
-
-    public String getProfile_image() { return profile_image; }
-    public void setProfile_image(String profile_image) { this.profile_image = profile_image; }
 }

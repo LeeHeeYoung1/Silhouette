@@ -7,9 +7,17 @@ import useAuthStore from '../../stores/useAuthStore';
 import styles from './chatting.module.css';
 import MemberProfileModal from '../memberProfileModal/memberProfileModal';
  
-const Chatting = () => {
-  const { roomId } = useParams();
+const Chatting = ({ embedded = false, roomId: roomIdProp, onBack }) => {
+  const params = useParams();
+  const roomId = roomIdProp ?? params.roomId;
   const navigate = useNavigate();
+  const handleBack = () => {
+    if (embedded && onBack) {
+      onBack();
+      return;
+    }
+    navigate('/');
+  };
   const token = useAuthStore((state) => state.token);
  
   const [memberSeq, setMemberSeq] = useState(null);
@@ -897,7 +905,7 @@ const Chatting = () => {
       await Client.post(`/api/chat/room/${roomId}/leave`);
  
       alert('채팅방에서 나왔습니다.');
-      navigate('/');
+      handleBack();
  
     } catch (error) {
       alert(
@@ -938,7 +946,7 @@ const Chatting = () => {
       await Client.post(`/api/chat/room/${roomId}/delete`);
  
       alert('채팅방이 삭제되었습니다.');
-      navigate('/');
+      handleBack();
  
     } catch (error) {
       alert(
@@ -1020,14 +1028,14 @@ const Chatting = () => {
   };
 
   return (
-    <div className={`${styles.silhouetteContainer} ${idealPartner ? styles.withPartnerPanel : ''}`}>
-      <div className={styles.chatWrapper}>
+    <div className={`${styles.silhouetteContainer} ${embedded ? styles.embeddedContainer : ''} ${idealPartner ? styles.withPartnerPanel : ''}`}>
+      <div className={`${styles.chatWrapper} ${embedded ? styles.embeddedWrapper : ''}`}>
  
         {/* 채팅방 헤더 */}
         <header className={styles.chatHeader}>
           <button
             type="button"
-            onClick={() => navigate('/')}
+            onClick={handleBack}
             className={styles.backButton}
           >
             ←
@@ -1038,17 +1046,28 @@ const Chatting = () => {
           </h1>
  
           <div className={styles.headerRight}>
-            <button type="button" className={styles.menuButton}
-              onClick={() => setShowSearch((prev) => !prev)} title="채팅 검색">🔍</button>
-            <span
-              className={
-                isConnected
-                  ? styles.statusOnline
-                  : styles.statusOffline
-              }
+            <button
+              type="button"
+              className={styles.menuButton}
+              onClick={() => setShowSearch((prev) => !prev)}
+              title="채팅 검색"
+              aria-label="채팅 검색"
             >
-              {isConnected ? 'Connected' : 'Disconnected'}
-            </span>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+            </button>
+
  
             <button
               type="button"
@@ -1071,13 +1090,20 @@ const Chatting = () => {
                 setSearchKeyword(e.target.value);
                 lastSearchKeywordRef.current = '';
                 setSearchIndex(-1);
+                setSearchResults([]);
               }}
               onKeyDown={(e) => { if (e.key === 'Enter') searchNextMessage(); }}
               placeholder="채팅 내용 검색"
               autoFocus
             />
             <button type="button" onClick={searchNextMessage}>검색</button>
-            <span>{searchResults.length > 0 ? `${searchIndex + 1}/${searchResults.length}` : ''}</span>
+            <span
+              className={`${styles.searchResultCount} ${
+                searchResults.length > 0 ? styles.searchResultVisible : ''
+              }`}
+            >
+              {searchResults.length > 0 ? `${searchIndex + 1}/${searchResults.length}` : ''}
+            </span>
           </div>
         )}
 
@@ -1370,7 +1396,7 @@ const Chatting = () => {
               type="text"
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
-              placeholder={editingMessageSeq ? "수정할 메시지를 입력하세요..." : "어둠 속에 메시지를 남기세요..."}
+              placeholder={editingMessageSeq ? "수정할 메시지를 입력하세요..." : "메세지를 남겨보세요..."}
               className={styles.textInput}
               disabled={!isConnected}
             />

@@ -122,6 +122,20 @@ export default function FriendChatProvider({ children }) {
     };
   }, [token]);
 
+  // 채팅 초대 수락/거절 시 채팅방 목록 및 초대 목록 갱신
+  useEffect(() => {
+    const refreshRoomsAndInvites = async () => {
+      if (!token) return;
+      await Promise.allSettled([refreshRooms(), fetchInvitations()]);
+    };
+
+    window.addEventListener('silhouette-rooms-updated', refreshRoomsAndInvites);
+
+    return () => {
+      window.removeEventListener('silhouette-rooms-updated', refreshRoomsAndInvites);
+    };
+  }, [token, refreshRooms, fetchInvitations]);
+
   // 친구 목록 실시간 갱신 STOMP 연결
   useEffect(() => {
     if (!token || !memberSeq) return;

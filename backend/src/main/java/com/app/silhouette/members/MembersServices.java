@@ -18,8 +18,29 @@ public class MembersServices {
         return dao.idCheck(login_Id) == 0;
     }
 
+    // 닉네임 중복 확인 (admin, 관리자 포함 불가 및 중복 검사)
+    public boolean nicknameCheck(String nickname) {
+        if (nickname == null) return false;
+        String trimmed = nickname.trim();
+        if (trimmed.isEmpty()) return false;
+        if (trimmed.toLowerCase().contains("admin") || trimmed.contains("관리자")) {
+            return false;
+        }
+        return dao.nicknameCheck(trimmed) == 0;
+    }
+
     // 회원가입
     public int signup(MembersDTO dto) throws Exception {
+
+        if (dto.getNickname() != null) {
+            String nick = dto.getNickname().trim();
+            if (nick.toLowerCase().contains("admin") || nick.contains("관리자")) {
+                throw new IllegalArgumentException("닉네임에 'admin' 또는 '관리자'는 포함할 수 없습니다.");
+            }
+            if (dao.nicknameCheck(nick) > 0) {
+                throw new IllegalArgumentException("이미 사용 중인 닉네임입니다.");
+            }
+        }
 
         String encryptPw = SHA512.encrypt(dto.getPassword());
 
@@ -28,9 +49,19 @@ public class MembersServices {
         return dao.insert(dto);
     }
     
- // 로그인
+    // 로그인
     public int login(String id, String password) {
         return dao.login(id, password);
+    }
+
+    // 비밀번호 일치 시 회원 상태 조회 (계정 상태 노출 방지)
+    public String selectStatusByCredentials(String id, String password) {
+        return dao.selectStatusByCredentials(id, password);
+    }
+
+    // 회원 상태 조회
+    public String selectMemberStatus(String loginId) {
+        return dao.selectMemberStatus(loginId);
     }
 
     // 회원 권한 조회

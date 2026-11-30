@@ -16,6 +16,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.app.silhouette.ticket.MemberWalletDTO;
+import com.app.silhouette.ticket.TicketService;
+
 /*
  * 블라인드 매칭 / 채팅
  *  - 매칭 대기열: STOMP  /pub/match/join, /pub/match/cancel  (회원은 웹소켓 연결 시 토큰으로 확인한 값 사용)
@@ -29,11 +32,21 @@ public class BlindController {
     private final BlindService blindService;
     private final BlindChatService chatService;
     private final BlindAiService aiService;
+    private final TicketService ticketService;
 
-    public BlindController(BlindService blindService, BlindChatService chatService, BlindAiService aiService) {
+    public BlindController(BlindService blindService, BlindChatService chatService, BlindAiService aiService,
+            TicketService ticketService) {
         this.blindService = blindService;
         this.chatService = chatService;
         this.aiService = aiService;
+        this.ticketService = ticketService;
+    }
+
+    // ===================== 매칭 제한 및 이용권 확인 =====================
+
+    @GetMapping("/match/status")
+    public MatchLimitStatusDTO checkMatchLimit(@RequestAttribute(value = "id", required = false) String loginId) {
+        return chatService.checkMatchLimit(loginId);
     }
 
     // ===================== 매칭 대기열 (STOMP) =====================

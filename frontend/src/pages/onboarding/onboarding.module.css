@@ -6,6 +6,7 @@
     min-height: 100vh;
     display: flex;
     justify-content: center;
+    align-items: center;
     padding: 40px 16px 80px;
     background: var(--cream);
 }
@@ -19,7 +20,7 @@
     padding: 40px 36px;
     border-radius: 32px;
     background: var(--sand);
-    border: 0;
+    border: 1px solid rgba(46, 35, 41, 0.28);
     color: var(--ink);
 }
 
@@ -28,6 +29,7 @@
     padding: 14px 18px;
     border-radius: 18px;
     background: #fff1c2;
+    border: 1px solid rgba(46, 35, 41, 0.22);
     color: var(--ink);
     font-size: 0.9rem;
     font-weight: 600;
@@ -51,6 +53,7 @@
     height: 10px;
     border-radius: 999px;
     background: #ffffff;
+    border: 1px solid rgba(46, 35, 41, 0.25);
     overflow: hidden;
 }
 
@@ -92,7 +95,7 @@
     box-sizing: border-box;
     padding: 13px 16px;
     border-radius: 16px;
-    border: 1px solid var(--hairline);
+    border: 1px solid rgba(46, 35, 41, 0.28);
     background: #ffffff;
     color: var(--ink);
     font-size: 0.95rem;
@@ -136,21 +139,23 @@ select.input option { background: #ffffff; color: var(--ink); }
 .chip {
     padding: 9px 16px;
     border-radius: 999px;
-    border: 0;
+    border: 1px solid rgba(46, 35, 41, 0.28);
     background: #ffffff;
     color: var(--ink);
     font-size: 0.88rem;
     font-weight: 700;
     cursor: pointer;
-    transition: background 0.15s, color 0.15s;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 
 .chip:hover {
     background: var(--honey);
+    border-color: var(--ink);
 }
 
 .chipActive {
     background: var(--ink);
+    border-color: var(--ink);
     color: var(--cream);
     font-weight: 800;
 }
@@ -168,12 +173,12 @@ select.input option { background: #ffffff; color: var(--ink); }
     gap: 4px;
     padding: 16px;
     border-radius: 18px;
-    border: 0;
+    border: 1px solid rgba(46, 35, 41, 0.28);
     background: #ffffff;
     color: var(--ink);
     text-align: left;
     cursor: pointer;
-    transition: background 0.15s;
+    transition: background 0.15s, border-color 0.15s;
 }
 
 .optionCard:hover {
@@ -191,27 +196,34 @@ select.input option { background: #ffffff; color: var(--ink); }
 
 .photoGrid {
     display: flex;
-    gap: 12px;
+    justify-content: center;
+    align-items: center;
+    padding: 18px 0 8px;
 }
 
 .photoSlot {
     position: relative;
-    width: 120px;
-    height: 160px;
-    border-radius: 18px;
-    border: 2px dashed #d9cfb5;
+    width: 210px;
+    height: 280px;
+    border-radius: 24px;
+    border: 1px solid rgba(46, 35, 41, 0.35);
     background: #ffffff;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 8px;
     overflow: hidden;
     cursor: pointer;
-    transition: border-color 0.2s, background 0.2s;
+    box-shadow: 0 10px 28px rgba(46, 35, 41, 0.08);
+    transition: border-color 0.2s, background 0.2s, transform 0.2s, box-shadow 0.2s;
 }
 
 .photoSlot:hover {
     border-color: var(--honey);
     background: #fff8dc;
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px rgba(244, 114, 182, 0.18);
 }
 
 .photoImg {
@@ -222,8 +234,25 @@ select.input option { background: #ffffff; color: var(--ink); }
 }
 
 .photoPlus {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--sand-hover);
+    border: 1px solid rgba(46, 35, 41, 0.22);
+    display: flex;
+    align-items: center;
+    justify-content: center;
     font-size: 2rem;
+    line-height: 1;
     color: var(--ink);
+}
+
+.photoGrid ~ .counter {
+    align-self: center;
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin-top: 4px;
 }
 
 .photoRemove {
@@ -245,6 +274,7 @@ select.input option { background: #ffffff; color: var(--ink); }
     gap: 10px;
     padding: 16px 18px;
     border-radius: 18px;
+    border: 1px solid rgba(46, 35, 41, 0.28);
     background: #ffffff;
 }
 
@@ -262,6 +292,7 @@ select.input option { background: #ffffff; color: var(--ink); }
     margin: 0;
     padding: 12px 16px;
     border-radius: 16px;
+    border: 1px solid rgba(180, 35, 24, 0.35);
     background: #fdecea;
     color: #b42318;
     font-size: 0.9rem;
@@ -287,19 +318,19 @@ select.input option { background: #ffffff; color: var(--ink); }
 }
 
 .prevBtn {
-    border: 0;
+    border: 1px solid rgba(46, 35, 41, 0.28);
     background: #ffffff;
     color: var(--ink);
 }
 
 .skipBtn {
-    border: 0;
+    border: 1px solid rgba(46, 35, 41, 0.28);
     background: transparent;
     color: var(--text-sub);
 }
 
 .nextBtn {
-    border: none;
+    border: 1px solid var(--ink);
     background: var(--ink);
     color: var(--cream);
 }
