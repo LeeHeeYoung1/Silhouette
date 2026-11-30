@@ -84,7 +84,7 @@
 	<!--                                                        -->
 	<!-- 이상형은 온보딩에서 저장하는 IDEAL_TYPE(LOGIN_ID 기준)을 사용 -->
 	<!-- 이상형을 입력하지 않았거나 비어 있는 항목은 "상관없음"으로 본다 -->
-	<!--   필수 조건 : 이성 / 서로의 나이 범위 / 서로 차단 X / 최근 7일 내 매칭 X -->
+	<!--   필수 조건 : 이성 / 서로의 나이 범위 / 서로 차단 X / 이미 친구 X / 최근 7일 내 매칭 X -->
 	<!--   점수 항목 : 키, MBTI, 흡연, 음주, 병역, 체형 (가중치는 SYS_MATCHING_CONFIG) -->
 	<!--   상호 점수 = √(나→상대 × 상대→나) 가 기준점 이상                  -->
 	<!--   기준점 : 대기가 길어질수록 낮춤 (사용자가 적을 때도 매칭되도록)     -->
@@ -145,6 +145,12 @@
                   SELECT 1 FROM MEMBER_BLOCK b
                   WHERE (b.MEMBER_SEQ = me.MEMBER_SEQ AND b.BLOCKED_MEMBER_SEQ = q.MEMBER_SEQ)
                      OR (b.MEMBER_SEQ = q.MEMBER_SEQ  AND b.BLOCKED_MEMBER_SEQ = me.MEMBER_SEQ))
+              /* 이미 친구(수락)인 사이는 제외 (친구 요청은 한쪽 방향으로만 저장되어 양방향 확인) */
+              AND NOT EXISTS (
+                  SELECT 1 FROM MEMBER_FRIEND f
+                  WHERE f.FRIEND_STATUS = 'ACCEPTED'
+                    AND ((f.MEMBER_SEQ = me.MEMBER_SEQ AND f.FRIEND_MEMBER_SEQ = q.MEMBER_SEQ)
+                      OR (f.MEMBER_SEQ = q.MEMBER_SEQ  AND f.FRIEND_MEMBER_SEQ = me.MEMBER_SEQ)))
               AND NOT EXISTS (
                   SELECT 1 FROM IDEAL_MATCHING im
                   WHERE ((im.MEMBER_SEQ_1 = me.MEMBER_SEQ AND im.MEMBER_SEQ_2 = q.MEMBER_SEQ)
