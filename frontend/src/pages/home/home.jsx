@@ -11,6 +11,7 @@ import {
   getNearbyMembers
 } from '../../api/matching';
 import { getLiveList } from '../../api/live';
+import { getMyProfile } from '../../api/profile';
 import Client from '../../api/client';
 import { wsUrl } from '../../api/ws';
 import MemberProfileModal from '../memberProfileModal/memberProfileModal';
@@ -208,6 +209,22 @@ function MatchLoaderButton({ label, variant, onClick }) {
 
 
 // 홈 화면
+// 이상형 매칭에서 비어 있으면 불리한 내 프로필 항목
+// 상대가 이 항목에 조건을 걸었으면 '조건에 안 맞음'으로 계산됨 (체형은 비어 있으면 점수에서 빠져서 제외)
+const getEmptyMatchingItems = (basic, profile) => {
+  const isEmpty = (value) => value === null || value === undefined || String(value).trim() === '';
+  const items = [];
+
+  if (isEmpty(profile?.height)) items.push('키');
+  if (isEmpty(profile?.mbti)) items.push('MBTI');
+  if (isEmpty(profile?.smoking)) items.push('흡연');
+  if (isEmpty(profile?.drinking)) items.push('음주');
+  // 병역은 남성만 입력 (여성 회원의 이상형 조건으로 쓰임)
+  if (basic?.gender === 'MALE' && isEmpty(profile?.militaryStatus)) items.push('병역');
+
+  return items;
+};
+
 function Home() {
   const { token, id } = useAuthStore();
   const navi = useNavigate();
@@ -260,6 +277,9 @@ function Home() {
     todayMatchCount: 0,
     ticketBalance: 0
   });
+
+  // 이상형 매칭 전 빈 프로필 항목 안내 모달 (items: 비어 있는 항목 이름)
+  const [emptyProfileModal, setEmptyProfileModal] = useState({ isOpen: false, items: [] });
 
   // 긴급 점검 공지 모달 상태
   const [showMaintenanceModal, setShowMaintenanceModal] = useState(false);
@@ -561,7 +581,7 @@ function Home() {
   };
 
   // 이상형 매칭 신청 버튼 클릭 (#98: 매칭 성사 시 서버에서 자동 차감)
-  const handleIdealStart = () => {
+  const handleIdealStart = async () => {
     if (!token) {
       toast.warning('로그인이 필요한 서비스입니다.');
       navi('/login');
@@ -574,7 +594,37 @@ function Home() {
     }
     if (isIdealMatching) return;
 
+    // 비어 있는 프로필 항목이 있으면 매칭 점수가 낮아질 수 있어서 먼저 안내
+    try {
+      const { data } = await getMyProfile();
+      const emptyItems = getEmptyMatchingItems(data?.basic, data?.profile);
+
+      if (emptyItems.length > 0) {
+        setEmptyProfileModal({ isOpen: true, items: emptyItems });
+        return;
+      }
+    } catch {
+      // 프로필 조회 실패(온보딩 전 등)는 매칭 신청 시 서버가 안내
+    }
+
     executeIdealMatch();
+  };
+
+  // 빈 프로필 안내 모달: 그대로 매칭 시작
+  const handleConfirmEmptyProfile = () => {
+    setEmptyProfileModal({ isOpen: false, items: [] });
+    executeIdealMatch();
+  };
+
+  // 빈 프로필 안내 모달: 닫기
+  const handleCloseEmptyProfile = () => {
+    setEmptyProfileModal({ isOpen: false, items: [] });
+  };
+
+  // 빈 프로필 안내 모달: 마이페이지에서 입력하기
+  const handleGoToMyPage = () => {
+    setEmptyProfileModal({ isOpen: false, items: [] });
+    navi('/mypage');
   };
 
   // 대기 중일 때 3초마다 매칭 여부 확인
@@ -1544,6 +1594,51 @@ function Home() {
                   이용권 충전(결제)하기
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 이상형 매칭 전 빈 프로필 항목 안내 모달 */}
+      {emptyProfileModal.isOpen && (
+        <div className={styles.ticketModalOverlay} onClick={handleCloseEmptyProfile}>
+          <div className={styles.ticketModal} onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className={styles.ticketCloseBtn}
+              onClick={handleCloseEmptyProfile}
+              title="닫기"
+            >
+              ✕
+            </button>
+
+            <div className={styles.ticketModalHeader}>
+              <div className={`${styles.ticketIconWrap} ${styles.ticketIconAmber}`}>📝</div>
+              <h3 className={styles.ticketModalTitle}>비어 있는 프로필 항목이 있어요</h3>
+              <p className={styles.ticketModalDesc}>
+                상대가 이 항목에 이상형 조건을 걸었다면 <strong>조건에 맞지 않는 것으로 계산</strong>되어
+                매칭 점수가 낮아질 수 있어요.
+                <br />
+                그래도 이상형 매칭을 시작하시겠습니까?
+              </p>
+            </div>
+
+            <div className={styles.ticketInfoBox}>
+              {emptyProfileModal.items.map((item) => (
+                <div key={item} className={styles.ticketInfoRow}>
+                  <span className={styles.ticketInfoLabel}>{item}</span>
+                  <span className={`${styles.ticketInfoValue} ${styles.ticketEmptyWarning}`}>미입력</span>
+                </div>
+              ))}
+            </div>
+
+            <div className={styles.ticketBtnGroup}>
+              <button type="button" className={styles.ticketBtnSecondary} onClick={handleGoToMyPage}>
+                프로필 입력하기
+              </button>
+              <button type="button" className={styles.ticketBtnPrimary} onClick={handleConfirmEmptyProfile}>
+                그대로 매칭 시작
+              </button>
             </div>
           </div>
         </div>
