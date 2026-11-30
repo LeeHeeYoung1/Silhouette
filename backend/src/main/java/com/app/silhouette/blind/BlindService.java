@@ -142,7 +142,7 @@ public class BlindService {
         messagingTemplate.convertAndSend("/sub/user/" + loginId + "/match",
                 (Object) Map.of("status", "NO_TICKET", "message", NO_TICKET_MESSAGE));
     }
-    }
+    
 
     // 이성 + 차단 관계 아님 → 가장 먼저 온 사람
     private Waiting findPartner(Waiting me) {
