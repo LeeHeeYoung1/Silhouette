@@ -206,7 +206,15 @@ public class BlindChatService {
 
         if (freeMatchesUsed >= dailyMatchLimit) {
             if (ticketService != null) {
-                ticketService.useTicket(memberSeq, "BLIND_MATCH", "블라인드 매칭 성사 이용권 차감");
+                try {
+                    ticketService.useTicket(memberSeq, "BLIND_MATCH", "블라인드 매칭 성사 이용권 차감");
+                } catch (ResponseStatusException e) {
+                    // 잔여 0장(400) → 누구의 매칭권이 없는지 BlindService에 알려 그 회원만 대기열에서 뺀다
+                    if (e.getStatusCode() == HttpStatus.BAD_REQUEST) {
+                        throw new BlindNoTicketException(memberSeq);
+                    }
+                    throw e;
+                }
             }
         }
     }
