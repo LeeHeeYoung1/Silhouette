@@ -19,6 +19,7 @@ import FriendChatBody from '../../components/FriendChat/FriendChatBody';
 import Chatting from '../chatting/chatting';
 import useFriendChat from '../../components/FriendChat/useFriendChat';
 import { Client as StompClient } from '@stomp/stompjs';
+import toast from '../../utils/toast';
 
 // 히어로 인기 프로필 목데이터 (예시 표시용)
 const HERO_PROFILES = [
@@ -153,6 +154,33 @@ function Home() {
     todayMatchCount: 0,
     ticketBalance: 0
   });
+
+  // 긴급 점검 공지 모달 상태
+  const [showMaintenanceModal, setShowMaintenanceModal] = useState(false);
+  const [dontShowMaintenanceToday, setDontShowMaintenanceToday] = useState(false);
+
+  // 로그인 및 첫 접속 시 긴급 점검 모드(matchingEnabled === false) 여부 확인 후 공지 모달 팝업
+  useEffect(() => {
+    const dismissed = sessionStorage.getItem('silhouette_maint_dismissed');
+    if (dismissed === 'true') return;
+
+    Client.get('/api/blind/match/status')
+      .then((res) => {
+        if (res.data && res.data.matchingEnabled === false) {
+          setShowMaintenanceModal(true);
+        }
+      })
+      .catch(() => {
+        // 비회원이거나 네트워크 일시 오류 시 무시
+      });
+  }, [token]);
+
+  const handleCloseMaintenanceModal = () => {
+    if (dontShowMaintenanceToday) {
+      sessionStorage.setItem('silhouette_maint_dismissed', 'true');
+    }
+    setShowMaintenanceModal(false);
+  };
 
   // 프로필 모달이 열려있거나 프로필을 보고 있을 때 마퀴 자동 롤링 정지
   const isMarqueeStopped = Boolean(previewProfile || profileTargetSeq);
@@ -335,7 +363,7 @@ function Home() {
         typeof data === 'string'
           ? data
           : data?.message || '매칭 신청 중 오류가 발생했어요.';
-      alert(message);
+      toast.error(message);
     }
   };
 
@@ -357,17 +385,17 @@ function Home() {
   // 매칭 시작 전 일일 제한 및 이용권 확인
   const initiateMatchingWithLimitCheck = async (target) => {
     if (!token) {
-      alert('로그인이 필요한 서비스입니다.');
+      toast.warning('로그인이 필요한 서비스입니다.');
       navi('/login');
       return;
     }
 
     if (target === 'BLIND' && isIdealMatching) {
-      alert('이미 이상형 매칭 대기열에 참가 중입니다. 먼저 매칭을 취소해 주세요.');
+      toast.warning('이미 이상형 매칭 대기열에 참가 중입니다. 먼저 매칭을 취소해 주세요.');
       return;
     }
     if (target === 'IDEAL' && isBlindMatching) {
-      alert('이미 블라인드 매칭 대기열에 참가 중입니다. 먼저 매칭을 취소해 주세요.');
+      toast.warning('이미 블라인드 매칭 대기열에 참가 중입니다. 먼저 매칭을 취소해 주세요.');
       return;
     }
     if (target === 'BLIND' && isBlindMatching) return;
@@ -375,7 +403,13 @@ function Home() {
 
     try {
       const res = await Client.get('/api/blind/match/status');
-      const { dailyMatchLimit, todayMatchCount, ticketBalance, hasTicket, canMatchFree } = res.data;
+      const { dailyMatchLimit, todayMatchCount, ticketBalance, hasTicket, canMatchFree, matchingEnabled } = res.data;
+
+      // 블라인드 매칭 시스템 긴급 점검 상태 체크
+      if (target === 'BLIND' && matchingEnabled === false) {
+        toast.error('현재 블라인드 매칭 시스템 긴급 점검 중입니다.\n잠시 후 다시 시도해 주세요.');
+        return;
+      }
 
       if (canMatchFree) {
         if (target === 'BLIND') {
@@ -429,7 +463,7 @@ function Home() {
       }
     } catch (err) {
       const msg = err.response?.data?.message || err.response?.data || '이용권 사용에 실패했습니다.';
-      alert(typeof msg === 'string' ? msg : '이용권 사용에 실패했습니다.');
+      toast.error(typeof msg === 'string' ? msg : '이용권 사용에 실패했습니다.');
       setMatchLimitModal((prev) => ({ ...prev, isOpen: false }));
     }
   };
@@ -437,7 +471,7 @@ function Home() {
   // 이용권 확인 모달 취소/닫기 시
   const handleCloseMatchLimitModal = () => {
     if (matchLimitModal.type === 'NO_TICKET') {
-      alert('이용권이 없으면 매칭을 이용할 수 없습니다.');
+      toast.info('이용권이 없으면 매칭을 이용할 수 없습니다.');
     }
     setMatchLimitModal((prev) => ({ ...prev, isOpen: false }));
   };
@@ -474,7 +508,7 @@ function Home() {
           clearInterval(timer);
           isIdealWaitingRef.current = false;
           setIsIdealMatching(false);
-          alert('연결이 오래 끊겨 매칭 대기가 취소됐어요. 다시 신청해 주세요.');
+          toast.warning('연결이 오래 끊겨 매칭 대기가 취소됐어요. 다시 신청해 주세요.');
         }
       } catch {
         // 일시적인 오류는 다음 주기에 다시 확인
@@ -538,7 +572,7 @@ function Home() {
 
       isIdealWaitingRef.current = false;
       setIsIdealMatching(false);
-      alert(error.response?.data || '취소 중 오류가 발생했어요.');
+      toast.error(error.response?.data || '취소 중 오류가 발생했어요.');
     }
   };
 
@@ -569,6 +603,10 @@ function Home() {
                 isBlindWaitingRef.current = false;
                 setIsBlindMatching(false);
                 navi(`/chat/${response.roomSeq}`);
+              } else if (response.status === 'MAINTENANCE') {
+                isBlindWaitingRef.current = false;
+                setIsBlindMatching(false);
+                toast.error(response.message || '현재 블라인드 매칭 시스템 점검 중입니다.');
               }
             } catch (err) {
               console.error('응답 메시지 파싱 에러:', err);
@@ -673,9 +711,9 @@ function Home() {
         friend_member_seq: targetMemberSeq
       });
 
-      alert('친구 요청을 보냈습니다.');
+      toast.success('친구 요청을 보냈습니다.');
     } catch (error) {
-      alert(error.response?.data || '친구 요청을 보내지 못했습니다.');
+      toast.error(error.response?.data || '친구 요청을 보내지 못했습니다.');
     }
   };
 
@@ -1374,6 +1412,57 @@ function Home() {
                   이용권 충전(결제)하기
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 긴급 점검 공지 안내 모달 */}
+      {showMaintenanceModal && (
+        <div className={styles.maintModalOverlay} onClick={handleCloseMaintenanceModal}>
+          <div className={styles.maintModal} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.maintHeader}>
+              <div className={styles.maintIconWrap}>
+                🚨
+              </div>
+              <span className={styles.maintBadge}>SYSTEM NOTICE · 긴급 점검</span>
+              <h3 className={styles.maintTitle}>블라인드 매칭 시스템 긴급 점검 안내</h3>
+            </div>
+
+            <div className={styles.maintBody}>
+              <p className={styles.maintNoticeText}>
+                현재 시스템 안정화 및 점검을 위해 <strong>블라인드 매칭 시스템 긴급 점검 모드가 작동 중</strong>이므로, <strong>매칭 시스템을 이용할 수 없습니다.</strong>
+              </p>
+
+              <div className={styles.maintCallout}>
+                <div className={styles.maintCalloutRow}>
+                  <span className={styles.maintCalloutLabel}>⛔ 점검 대상:</span>
+                  <span className={styles.maintCalloutValOff}>블라인드 매칭 대기열 및 1:1 익명 매칭</span>
+                </div>
+                <div className={styles.maintCalloutRow}>
+                  <span className={styles.maintCalloutLabel}>✅ 정상 이용 가능:</span>
+                  <span className={styles.maintCalloutValOn}>친구 1:1 채팅, 커뮤니티 게시판, 연애 심리테스트, 실시간 라이브</span>
+                </div>
+              </div>
+            </div>
+
+            <div className={styles.maintFooter}>
+              <label className={styles.maintCheckboxLabel}>
+                <input
+                  type="checkbox"
+                  checked={dontShowMaintenanceToday}
+                  onChange={(e) => setDontShowMaintenanceToday(e.target.checked)}
+                />
+                현재 접속 세션 동안 다시 보지 않기
+              </label>
+
+              <button
+                type="button"
+                className={styles.maintBtnConfirm}
+                onClick={handleCloseMaintenanceModal}
+              >
+                확인 및 닫기
+              </button>
             </div>
           </div>
         </div>
