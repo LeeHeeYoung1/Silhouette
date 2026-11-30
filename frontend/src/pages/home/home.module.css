@@ -846,6 +846,13 @@
   100% { transform: translateX(-50%); }
 }
 
+.marqueeContainer {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
 .marqueeWrap {
   width: 100%;
   overflow: hidden;
@@ -858,13 +865,54 @@
 .marqueeTrack {
   display: flex;
   width: max-content;
-  animation: marqueeScroll 30s linear infinite !important;
   will-change: transform;
 }
 
-.marqueeTrack:hover,
-.marqueeTrack.marqueePaused {
-  animation-play-state: paused !important;
+.marqueeArrowBtn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(46, 35, 41, 0.25);
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(46, 35, 41, 0.14);
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+
+.marqueeArrowBtn:hover {
+  background: linear-gradient(135deg, #fbcfe8, #f9a8d4);
+  color: #ffffff;
+  border-color: #f472b6;
+  transform: translateY(-50%) scale(1.07);
+}
+
+.marqueeArrowBtn:active {
+  transform: translateY(-50%) scale(0.95);
+}
+
+.marqueeArrowLeft {
+  left: 8px;
+}
+
+.marqueeArrowRight {
+  right: 8px;
+}
+
+.marqueeArrowSvg {
+  width: 22px;
+  height: 22px;
+}
+
+.marqueeArrowSvgRight {
+  transform: rotate(180deg);
 }
 
 .marqueeGroup {

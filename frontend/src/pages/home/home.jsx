@@ -50,6 +50,103 @@ const HERO_PROFILES = [
 
 
 
+// 좌우 방향키로 원하는 방향 이동 + 무한 자동 흐름을 지원하는 마퀴 컨테이너
+function MarqueeSlider({ paused = false, children }) {
+  const trackRef = useRef(null);
+  const posRef = useRef(0);
+  const glideRef = useRef(0);
+  const dirRef = useRef(-1); // -1: 왼쪽 흐름(기본), 1: 오른쪽 흐름
+  const hoverRef = useRef(false);
+
+  useEffect(() => {
+    let rafId;
+    let lastTime = performance.now();
+
+    const tick = (now) => {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      const track = trackRef.current;
+      if (track && track.firstElementChild) {
+        const groupWidth = track.firstElementChild.offsetWidth;
+        if (groupWidth > 0) {
+          // 방향키 클릭 시 부드러운 카드 이동
+          if (Math.abs(glideRef.current) > 0.4) {
+            const step = glideRef.current * Math.min(1, dt * 10);
+            posRef.current += step;
+            glideRef.current -= step;
+          } else {
+            glideRef.current = 0;
+          }
+
+          // 마우스 호버나 모달 오픈 상태가 아닐 때 원하는 방향으로 자동 이동
+          if (!paused && !hoverRef.current) {
+            posRef.current += dirRef.current * 48 * dt;
+          }
+
+          // 무한 루프 래핑 (-groupWidth ~ 0 구간 유지)
+          while (posRef.current <= -groupWidth) posRef.current += groupWidth;
+          while (posRef.current > 0) posRef.current -= groupWidth;
+
+          track.style.transform = `translate3d(${posRef.current}px, 0, 0)`;
+        }
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [paused]);
+
+  // 왼쪽(<) 클릭: 왼쪽 카드를 끌어오고 이동 방향 전환
+  const handlePrev = () => {
+    dirRef.current = 1;
+    glideRef.current += 290;
+  };
+
+  // 오른쪽(>) 클릭: 오른쪽 카드를 끌어오고 이동 방향 전환
+  const handleNext = () => {
+    dirRef.current = -1;
+    glideRef.current -= 290;
+  };
+
+  return (
+    <div
+      className={styles.marqueeContainer}
+      onMouseEnter={() => { hoverRef.current = true; }}
+      onMouseLeave={() => { hoverRef.current = false; }}
+    >
+      <button
+        type="button"
+        className={`${styles.marqueeArrowBtn} ${styles.marqueeArrowLeft}`}
+        onClick={handlePrev}
+        aria-label="이전으로 이동"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={styles.marqueeArrowSvg}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+        </svg>
+      </button>
+
+      <div className={styles.marqueeWrap}>
+        <div ref={trackRef} className={styles.marqueeTrack}>
+          {children}
+        </div>
+      </div>
+
+      <button
+        type="button"
+        className={`${styles.marqueeArrowBtn} ${styles.marqueeArrowRight}`}
+        onClick={handleNext}
+        aria-label="다음으로 이동"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={`${styles.marqueeArrowSvg} ${styles.marqueeArrowSvgRight}`}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
 // 매칭 버튼 (9조각 글자 흐름 + 3D 팝 입체 강조 + 막대 애니메이션)
 function MatchLoaderButton({ label, variant, onClick }) {
   const measureRef = useRef(null);
@@ -921,8 +1018,7 @@ function Home() {
             )}
 
             {locationProfiles.length > 0 && (
-              <div className={styles.marqueeWrap}>
-                <div className={`${styles.marqueeTrack} ${isMarqueeStopped ? styles.marqueePaused : ''}`}>
+              <MarqueeSlider paused={isMarqueeStopped}>
                   {/* 원본 리스트 */}
                   <div className={styles.marqueeGroup}>
                     {marqueeLocationList.map((item, idx) => {
@@ -1140,8 +1236,7 @@ function Home() {
                       );
                     })}
                   </div>
-                </div>
-              </div>
+              </MarqueeSlider>
             )}
           </section>
 
@@ -1182,8 +1277,7 @@ function Home() {
             )}
 
             {liveRooms.length > 0 && (
-              <div className={styles.marqueeWrap}>
-                <div className={styles.marqueeTrack}>
+              <MarqueeSlider paused={isMarqueeStopped}>
                   {/* 원본 리스트 */}
                   <div className={styles.marqueeGroup}>
                     {marqueeLiveList.map((room, idx) => (
@@ -1265,8 +1359,7 @@ function Home() {
                       </article>
                     ))}
                   </div>
-                </div>
-              </div>
+              </MarqueeSlider>
             )}
           </section>
         </main>
