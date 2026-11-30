@@ -717,8 +717,14 @@
 
 .notificationBell { width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--sand); box-shadow: none; flex-shrink: 0; }
 .notificationBell:hover { background: linear-gradient(135deg, #fbcfe8, #f9a8d4); color: #fff; border: 0; transform: none; }
+
 .bellIcon { width: 16px; height: 16px; }
-.notificationCount { background: linear-gradient(135deg, #fbcfe8, #f9a8d4); color: #fff; border-color: #fff; }
+
+.notificationCount {
+  background: linear-gradient(135deg, #fbcfe8, #f9a8d4);
+  color: #fff;
+  border-color: #fff;
+}
 
 .userBar .notificationArea {
   position: relative;
@@ -731,4 +737,23 @@
 .userBar .notificationDropdown {
   top: calc(100% + 14px);
   right: -100px;
+}
+
+/* 블라인드 채팅방 전용 레이아웃: 상단바/풋터 없이 화면 중앙 100vh 채움 */
+.appContainer.blindMode {
+  padding: 0 !important;
+  min-height: 100vh;
+  height: 100vh;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  background: #090810;
+}
+
+.blindMode .main {
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
 }

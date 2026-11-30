@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import Client from '../../api/client';
 import { INITIAL_TERMS } from '../../mockData';
 import styles from './signup.module.css';
+import toast from '../../utils/toast';
 
 function Signup() {
   const navigate = useNavigate();
@@ -194,15 +195,18 @@ function Signup() {
       if (resp.data === true) {
         setIdCheckStatus('SUCCESS');
         setIdCheckMessage('사용 가능한 아이디입니다.');
+        toast.success('사용 가능한 아이디입니다.');
       } else {
         setIdCheckStatus('DUPLICATE');
         setIdCheckMessage('이미 사용 중인 아이디입니다.');
+        toast.error('이미 사용 중인 아이디입니다.');
       }
 
     } catch (error) {
       console.log(error);
       setIdCheckStatus('INVALID');
       setIdCheckMessage('아이디 중복 확인에 실패했습니다.');
+      toast.error('아이디 중복 확인에 실패했습니다.');
     }
   };
 
@@ -212,6 +216,7 @@ function Signup() {
     if (!nick) {
       setNicknameCheckStatus('INVALID');
       setNicknameCheckMessage('닉네임을 먼저 입력해 주세요.');
+      toast.warning('닉네임을 먼저 입력해 주세요.');
       return;
     }
 
@@ -220,12 +225,14 @@ function Signup() {
       setNicknameCheckMessage(
         '닉네임은 영문, 숫자, 한글로 2~20자리 입력해 주세요.'
       );
+      toast.warning('닉네임은 영문, 숫자, 한글로 2~20자리 입력해 주세요.');
       return;
     }
 
     if (nick.toLowerCase().includes('admin') || nick.includes('관리자')) {
       setNicknameCheckStatus('INVALID');
       setNicknameCheckMessage("닉네임에 'admin' 또는 '관리자'는 포함할 수 없습니다.");
+      toast.error("닉네임에 'admin' 또는 '관리자'는 포함할 수 없습니다.");
       return;
     }
 
@@ -242,15 +249,18 @@ function Signup() {
       if (resp.data === true) {
         setNicknameCheckStatus('SUCCESS');
         setNicknameCheckMessage('사용 가능한 닉네임입니다.');
+        toast.success('사용 가능한 닉네임입니다.');
       } else {
         setNicknameCheckStatus('DUPLICATE');
         setNicknameCheckMessage('이미 사용 중인 닉네임입니다.');
+        toast.error('이미 사용 중인 닉네임입니다.');
       }
 
     } catch (error) {
       console.log(error);
       setNicknameCheckStatus('INVALID');
       setNicknameCheckMessage('닉네임 중복 확인에 실패했습니다.');
+      toast.error('닉네임 중복 확인에 실패했습니다.');
     }
   };
 
@@ -259,6 +269,7 @@ function Signup() {
     if (!regexPhone.test(formData.phone)) {
       setPhoneAuthStatus('ERROR');
       setPhoneAuthMessage('핸드폰 번호를 010-XXXX-XXXX 양식으로 먼저 입력해 주세요.');
+      toast.warning('핸드폰 번호를 010-XXXX-XXXX 양식으로 먼저 입력해 주세요.');
       return;
     }
 
@@ -276,12 +287,14 @@ function Signup() {
       setPhoneAuthCode('');
       setPhoneTimer(180);
       setPhoneAuthStatus('SENT');
-      setPhoneAuthMessage(resp.data?.message || '인증번호가 발송되었습니다.');
+      const msg = resp.data?.message || '인증번호가 발송되었습니다.';
+      setPhoneAuthMessage(msg);
+      toast.success(msg);
     } catch (error) {
+      const errMsg = error.response?.data?.message || '인증번호 발송에 실패했습니다. 잠시 후 다시 시도해 주세요.';
       setPhoneAuthStatus('ERROR');
-      setPhoneAuthMessage(
-        error.response?.data?.message || '인증번호 발송에 실패했습니다. 잠시 후 다시 시도해 주세요.'
-      );
+      setPhoneAuthMessage(errMsg);
+      toast.error(errMsg);
     } finally {
       setIsPhoneSending(false);
     }
@@ -292,6 +305,7 @@ function Signup() {
     if (!phoneAuthCode.trim() || phoneAuthCode.trim().length !== 6) {
       setPhoneAuthStatus('ERROR');
       setPhoneAuthMessage('6자리 인증번호를 입력해 주세요.');
+      toast.warning('6자리 인증번호를 입력해 주세요.');
       return;
     }
 
@@ -305,14 +319,16 @@ function Signup() {
       setIsPhoneVerified(true);
       setPhoneTimer(0);
       setPhoneAuthStatus('SUCCESS');
-      setPhoneAuthMessage(resp.data?.message || '휴대폰 본인인증이 완료되었습니다.');
+      const successMsg = resp.data?.message || '휴대폰 본인인증이 완료되었습니다.';
+      setPhoneAuthMessage(successMsg);
+      toast.success(successMsg);
       setErrors((prev) => ({ ...prev, phone: undefined }));
     } catch (error) {
       setIsPhoneVerified(false);
       setPhoneAuthStatus('ERROR');
-      setPhoneAuthMessage(
-        error.response?.data?.message || '인증번호 확인에 실패했습니다.'
-      );
+      const errMsg = error.response?.data?.message || '인증번호 확인에 실패했습니다.';
+      setPhoneAuthMessage(errMsg);
+      toast.error(errMsg);
     } finally {
       setIsPhoneVerifying(false);
     }
@@ -523,7 +539,7 @@ function Signup() {
     );
 
     if (!allRequiredAgreed) {
-      alert(
+      toast.warning(
         '필수 약관 및 개인정보 동의 항목에 모두 체크해 주셔야 가입이 가능합니다.'
       );
       return;
@@ -531,21 +547,21 @@ function Signup() {
 
     // 아이디 중복검사 여부 재확인
     if (idCheckStatus !== 'SUCCESS') {
-      alert('아이디 중복 검사를 진행해 주세요.');
+      toast.warning('아이디 중복 검사를 진행해 주세요.');
       setCurrentStep(1);
       return;
     }
 
     // 닉네임 중복검사 여부 재확인
     if (nicknameCheckStatus !== 'SUCCESS') {
-      alert('닉네임 중복 검사를 진행해 주세요.');
+      toast.warning('닉네임 중복 검사를 진행해 주세요.');
       setCurrentStep(1);
       return;
     }
 
     // 휴대폰 본인인증 여부 재확인
     if (!isPhoneVerified) {
-      alert('휴대폰 본인인증을 완료해 주세요.');
+      toast.warning('휴대폰 본인인증을 완료해 주세요.');
       setCurrentStep(1);
       return;
     }
@@ -585,17 +601,17 @@ function Signup() {
         behavior: 'smooth'
       });
 
-      alert(resp.data);
+      toast.success(resp.data || '회원가입 완료! 실루엣에 오신 것을 환영합니다.');
 
     } catch (error) {
       console.log(error);
 
       if (error.response) {
-        alert(
+        toast.error(
           error.response.data || '회원가입에 실패했습니다.'
         );
       } else {
-        alert(
+        toast.error(
           '서버에 연결할 수 없습니다. 백엔드 실행 상태를 확인해 주세요.'
         );
       }

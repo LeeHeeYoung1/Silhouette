@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Client from '../../api/client';
 import useFriendChat from './useFriendChat';
 import styles from './FriendChat.module.css';
+import toast from '../../utils/toast';
 
 /* =========================================================
    친구 · 채팅 본문 (친구 목록 탭 / 채팅방 탭)
@@ -64,9 +65,11 @@ export default function FriendChatBody({ onOpenProfile, onOpenRoom, hidden = fal
       setFriendSearchResults((prev) =>
         prev.filter((item) => Number(item.member_seq) !== Number(member.member_seq))
       );
-      setFriendSearchMessage(`${member.login_id}님에게 친구 요청을 보냈습니다.`);
+      const successMsg = `${member.login_id}님에게 친구 요청을 보냈습니다.`;
+      setFriendSearchMessage(successMsg);
+      toast.success(successMsg);
     } catch (error) {
-      alert(error.response?.data || '친구 요청을 보내지 못했습니다.');
+      toast.error(error.response?.data || '친구 요청을 보내지 못했습니다.');
     }
   };
 
@@ -90,12 +93,12 @@ export default function FriendChatBody({ onOpenProfile, onOpenRoom, hidden = fal
   // 채팅방 생성 및 친구 초대
   const handleCreateRoom = async () => {
     if (!roomName.trim()) {
-      alert('채팅방 이름을 입력해주세요.');
+      toast.warning('채팅방 이름을 입력해주세요.');
       return;
     }
 
     if (selectedMemberSeqs.length === 0) {
-      alert('초대할 친구를 선택해주세요.');
+      toast.warning('초대할 친구를 선택해주세요.');
       return;
     }
 
@@ -108,10 +111,11 @@ export default function FriendChatBody({ onOpenProfile, onOpenRoom, hidden = fal
 
       closeCreatePanel();
       await refreshRooms();
+      toast.success('채팅방이 생성되었습니다!');
       openChatRoom(response.data.chat_room_seq);
     } catch (error) {
       console.error('채팅방 생성 실패:', error);
-      alert(error.response?.data || '채팅방 생성에 실패했습니다.');
+      toast.error(error.response?.data || '채팅방 생성에 실패했습니다.');
     }
   };
 
@@ -122,6 +126,7 @@ export default function FriendChatBody({ onOpenProfile, onOpenRoom, hidden = fal
 
       await Client.post(url);
       await fetchInvitations();
+      toast.success(accept ? '초대를 수락했습니다.' : '초대를 거절했습니다.');
 
       if (accept) {
         await refreshRooms();
@@ -129,7 +134,7 @@ export default function FriendChatBody({ onOpenProfile, onOpenRoom, hidden = fal
       }
     } catch (error) {
       console.error('초대 처리 실패:', error);
-      alert(error.response?.data || '초대 처리에 실패했습니다.');
+      toast.error(error.response?.data || '초대 처리에 실패했습니다.');
     }
   };
 

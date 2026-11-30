@@ -42,9 +42,11 @@
                    p.INTRODUCTION,
                    p.MBTI,
                    p.JOB,
-                   (SELECT MAX(PI.FILE_URL) KEEP (DENSE_RANK FIRST ORDER BY CASE WHEN PI.REVIEW_STATUS = 'APPROVED' THEN 0 ELSE 1 END, PI.SORT_ORDER, PI.PROFILE_IMAGE_SEQ DESC)
+                   /* 심사 통과(APPROVED) 사진만 공개 (대기·반려 사진은 다른 회원에게 보이지 않게) */
+                   (SELECT MAX(PI.FILE_URL) KEEP (DENSE_RANK FIRST ORDER BY PI.SORT_ORDER, PI.PROFILE_IMAGE_SEQ DESC)
                       FROM PROFILE_IMAGE PI
-                     WHERE PI.MEMBER_SEQ = m.MEMBER_SEQ)             AS PROFILE_IMAGE
+                     WHERE PI.MEMBER_SEQ = m.MEMBER_SEQ
+                       AND PI.REVIEW_STATUS = 'APPROVED')            AS PROFILE_IMAGE
             FROM MEMBER m
             JOIN MEMBER_PROFILE p ON p.MEMBER_SEQ = m.MEMBER_SEQ
             CROSS JOIN me

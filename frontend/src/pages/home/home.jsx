@@ -7,6 +7,7 @@ import {
   startIdealMatch,
   getIdealMatchStatus,
   cancelIdealMatch,
+  getIdealTicket,
   getNearbyMembers
 } from '../../api/matching';
 import { getLiveList } from '../../api/live';
@@ -19,6 +20,7 @@ import FriendChatBody from '../../components/FriendChat/FriendChatBody';
 import Chatting from '../chatting/chatting';
 import useFriendChat from '../../components/FriendChat/useFriendChat';
 import { Client as StompClient } from '@stomp/stompjs';
+import toast from '../../utils/toast';
 
 // 히어로 인기 프로필 목데이터 (예시 표시용)
 const HERO_PROFILES = [
@@ -121,6 +123,14 @@ function Home() {
   const [isIdealMatching, setIsIdealMatching] = useState(false);
   const [waitingIdealUsers, setWaitingIdealUsers] = useState(556);
 
+  // 이상형 매칭 잔여 매칭권 { dailyLimit, dailyUsed, dailyRemaining, paidTickets }
+  const [idealTicket, setIdealTicket] = useState(null);
+  const loadIdealTicket = useCallback(() => {
+    getIdealTicket()
+      .then(({ data }) => setIdealTicket(data))
+      .catch(() => setIdealTicket(null));
+  }, []);
+
   // 주소지 기반 추천 목록
   const [locationProfiles, setLocationProfiles] = useState([]);
   const [myRegion, setMyRegion] = useState(null);
@@ -143,6 +153,43 @@ function Home() {
   const { friendList, myRoomList, friendImageUrls, refreshRooms } = useFriendChat();
   const [profileTargetSeq, setProfileTargetSeq] = useState(null); // 프로필 팝업으로 볼 회원 번호
   const [sidebarChatRoomId, setSidebarChatRoomId] = useState(null);
+
+  // 일일 매칭 제한 및 이용권 확인 모달 상태
+  const [matchLimitModal, setMatchLimitModal] = useState({
+    isOpen: false,
+    type: null, // 'USE_TICKET' | 'NO_TICKET'
+    target: null, // 'BLIND' | 'IDEAL'
+    dailyMatchLimit: 3,
+    todayMatchCount: 0,
+    ticketBalance: 0
+  });
+
+  // 긴급 점검 공지 모달 상태
+  const [showMaintenanceModal, setShowMaintenanceModal] = useState(false);
+  const [dontShowMaintenanceToday, setDontShowMaintenanceToday] = useState(false);
+
+  // 로그인 및 첫 접속 시 긴급 점검 모드(matchingEnabled === false) 여부 확인 후 공지 모달 팝업
+  useEffect(() => {
+    const dismissed = sessionStorage.getItem('silhouette_maint_dismissed');
+    if (dismissed === 'true') return;
+
+    Client.get('/api/blind/match/status')
+      .then((res) => {
+        if (res.data && res.data.matchingEnabled === false) {
+          setShowMaintenanceModal(true);
+        }
+      })
+      .catch(() => {
+        // 비회원이거나 네트워크 일시 오류 시 무시
+      });
+  }, [token]);
+
+  const handleCloseMaintenanceModal = () => {
+    if (dontShowMaintenanceToday) {
+      sessionStorage.setItem('silhouette_maint_dismissed', 'true');
+    }
+    setShowMaintenanceModal(false);
+  };
 
   // 프로필 모달이 열려있거나 프로필을 보고 있을 때 마퀴 자동 롤링 정지
   const isMarqueeStopped = Boolean(previewProfile || profileTargetSeq);
@@ -201,19 +248,8 @@ function Home() {
             imagePath = friend.profile_image || friend.profileImage;
           }
 
-          // 이미지 경로가 아직 없으면 회원 프로필 API 조회 시도
-          if (!imagePath) {
-            try {
-              const res = await Client.get(`/api/profile/member/${seq}`);
-              const imgs = res.data?.images;
-              if (imgs && imgs.length > 0) {
-                const sorted = [...imgs].sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
-                imagePath = sorted[0]?.fileUrl || sorted[0]?.file_url;
-              }
-            } catch {
-              // 권한 제한(비친구 403 등) 시 조용히 넘어감
-            }
-          }
+          // 사진이 없으면(심사 통과 사진 없음) 기본 이미지로 표시
+          // ※ 회원 프로필 API로 다시 찾지 않음: 심사 전·반려 사진이 섞여 나올 수 있음
 
           if (!imagePath) {
             return [seq, null];
@@ -298,6 +334,23 @@ function Home() {
   // 블라인드 매칭 대기 중인지 확인
   const isBlindWaitingRef = useRef(false);
 
+  // 메인 화면 진입 시 잔여 매칭권 조회
+  useEffect(() => {
+    if (!token) return;
+    loadIdealTicket();
+  }, [token, loadIdealTicket]);
+
+  // 매칭권이 없을 때 안내 + 구매 페이지 이동
+  const askBuyTicket = useCallback(
+    (message) => {
+      loadIdealTicket();
+      if (window.confirm(`${message}\n\n매칭권 구매 페이지로 이동할까요?`)) {
+        navi('/ticket');
+      }
+    },
+    [loadIdealTicket, navi]
+  );
+
   // 이상형 매칭 성공
   const handleIdealMatched = useCallback(
     (result) => {
@@ -308,14 +361,8 @@ function Home() {
     [navi]
   );
 
-  // 이상형 매칭 신청
-  const handleIdealStart = async () => {
-    if (isBlindMatching) {
-      alert('이미 블라인드 매칭 대기열에 참가 중입니다. 먼저 매칭을 취소해 주세요.');
-      return;
-    }
-    if (isIdealMatching) return;
-
+  // 이상형 매칭 실제 신청 로직
+  const executeIdealMatch = async () => {
     try {
       const { data } = await startIdealMatch();
 
@@ -331,8 +378,106 @@ function Home() {
         typeof data === 'string'
           ? data
           : data?.message || '매칭 신청 중 오류가 발생했어요.';
-      alert(message);
+      toast.error(message);
+
+      // 402: 오늘 무료 횟수와 구매 매칭권을 모두 사용함
+      if (error.response?.status === 402) {
+        askBuyTicket(message);
+        return;
+      }
     }
+  };
+
+  // 블라인드 매칭 실제 신청 로직
+  const executeBlindMatch = () => {
+    isBlindWaitingRef.current = true;
+    setIsBlindMatching(true);
+
+    if (stompClient && stompClient.connected) {
+      stompClient.publish({
+        destination: '/pub/match/join',
+        body: '{}'
+      });
+    } else {
+      console.warn('STOMP 소켓이 아직 연결되지 않았습니다. 연결 후 자동으로 매칭을 요청합니다.');
+    }
+  };
+
+  // 블라인드 매칭 시작 (서버 상태 확인 & 점검/이용권 체크 후 신청, 이용권은 매칭 성사 시 서버에서 차감)
+  const handleBlindStart = async () => {
+    if (!token) {
+      toast.warning('로그인이 필요한 서비스입니다.');
+      navi('/login');
+      return;
+    }
+
+    if (isIdealMatching) {
+      toast.warning('이미 이상형 매칭 대기열에 참가 중입니다. 먼저 매칭을 취소해 주세요.');
+      return;
+    }
+    if (isBlindMatching) return;
+
+    try {
+      const res = await Client.get('/api/blind/match/status');
+      const { dailyMatchLimit, todayMatchCount, ticketBalance, hasTicket, canMatchFree, matchingEnabled } = res.data;
+
+      // 블라인드 매칭 시스템 긴급 점검 상태 체크
+      if (matchingEnabled === false) {
+        toast.error('현재 블라인드 매칭 시스템 긴급 점검 중입니다.\n잠시 후 다시 시도해 주세요.');
+        return;
+      }
+
+      // 무료 매칭이 남아있거나 보유 이용권이 있는 경우에만 매칭 시작
+      if (canMatchFree || (hasTicket && ticketBalance > 0)) {
+        if (!canMatchFree) {
+          toast.info('오늘 무료 매칭 횟수가 소진되어, 매칭 성사 시 보유 이용권 1장이 차감됩니다.');
+        }
+        executeBlindMatch();
+      } else {
+        // 무료 및 이용권 없음 -> 이용권 구매 모달 안내
+        setMatchLimitModal({
+          isOpen: true,
+          type: 'NO_TICKET',
+          target: 'BLIND',
+          dailyMatchLimit,
+          todayMatchCount,
+          ticketBalance: 0
+        });
+      }
+    } catch (err) {
+      toast.error('블라인드 매칭 상태를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    }
+  };
+
+  // 이용권 확인 모달 취소/닫기 시
+  const handleCloseMatchLimitModal = () => {
+    if (matchLimitModal.type === 'NO_TICKET') {
+      toast.info('이용권이 없으면 매칭을 이용할 수 없습니다.');
+    }
+    setMatchLimitModal((prev) => ({ ...prev, isOpen: false }));
+  };
+
+  // 이용권 결제 페이지로 이동
+  const handleGoToTicketPage = () => {
+    setMatchLimitModal((prev) => ({ ...prev, isOpen: false }));
+    navi('/ticket');
+  };
+
+  // 이상형 매칭 신청 버튼 클릭 (#98: 매칭 성사 시 서버에서 자동 차감)
+  const handleIdealStart = () => {
+    if (!token) {
+      toast.warning('로그인이 필요한 서비스입니다.');
+      navi('/login');
+      return;
+    }
+
+    if (isBlindMatching) {
+      toast.warning('이미 블라인드 매칭 대기열에 참가 중입니다. 먼저 매칭을 취소해 주세요.');
+      return;
+    }
+    if (isIdealMatching) return;
+
+    executeIdealMatch();
   };
 
   // 대기 중일 때 3초마다 매칭 여부 확인
@@ -351,12 +496,19 @@ function Home() {
           stopped = true;
           clearInterval(timer);
           handleIdealMatched(data);
+        } else if (data.status === 'NO_TICKET') {
+          stopped = true;
+          clearInterval(timer);
+          isIdealWaitingRef.current = false;
+          setIsIdealMatching(false);
+          askBuyTicket('매칭권이 없어 매칭 대기가 종료됐어요.');
         } else if (data.status === 'IDLE') {
           stopped = true;
           clearInterval(timer);
           isIdealWaitingRef.current = false;
           setIsIdealMatching(false);
-          alert('연결이 오래 끊겨 매칭 대기가 취소됐어요. 다시 신청해 주세요.');
+          loadIdealTicket();
+          toast.warning('연결이 오래 끊겨 매칭 대기가 취소됐어요. 다시 신청해 주세요.');
         }
       } catch {
         // 일시적인 오류는 다음 주기에 다시 확인
@@ -367,7 +519,7 @@ function Home() {
       stopped = true;
       clearInterval(timer);
     };
-  }, [isIdealMatching, handleIdealMatched]);
+  }, [isIdealMatching, handleIdealMatched, askBuyTicket, loadIdealTicket]);
 
   // 대기 중에 창을 닫거나 새로고침하면 대기 취소
   useEffect(() => {
@@ -420,7 +572,7 @@ function Home() {
 
       isIdealWaitingRef.current = false;
       setIsIdealMatching(false);
-      alert(error.response?.data || '취소 중 오류가 발생했어요.');
+      toast.error(error.response?.data || '취소 중 오류가 발생했어요.');
     }
   };
 
@@ -451,6 +603,20 @@ function Home() {
                 isBlindWaitingRef.current = false;
                 setIsBlindMatching(false);
                 navi(`/chat/${response.roomSeq}`);
+              } else if (response.status === 'MAINTENANCE') {
+                isBlindWaitingRef.current = false;
+                setIsBlindMatching(false);
+                toast.error(response.message || '현재 블라인드 매칭 시스템 점검 중입니다.');
+              } else if (response.status === 'NO_TICKET') {
+                isBlindWaitingRef.current = false;
+                setIsBlindMatching(false);
+                toast.error(response.message || '오늘 무료 매칭을 모두 사용했습니다. 이용권을 구매해 주세요.');
+                setMatchLimitModal({
+                  isOpen: true,
+                  type: 'NO_TICKET',
+                  target: 'BLIND',
+                  ticketBalance: 0
+                });
               }
             } catch (err) {
               console.error('응답 메시지 파싱 에러:', err);
@@ -481,25 +647,9 @@ function Home() {
     };
   }, [token, id, navi]);
 
-  // 블라인드 매칭 신청
+  // 블라인드 매칭 신청 버튼 클릭
   const handleBlindMatching = () => {
-    if (isIdealMatching) {
-      alert('이미 이상형 매칭 대기열에 참가 중입니다. 먼저 매칭을 취소해 주세요.');
-      return;
-    }
-    if (isBlindMatching) return;
-
-    isBlindWaitingRef.current = true;
-    setIsBlindMatching(true);
-
-    if (stompClient && stompClient.connected) {
-      stompClient.publish({
-        destination: '/pub/match/join',
-        body: '{}'
-      });
-    } else {
-      console.warn('STOMP 소켓이 아직 연결되지 않았습니다. 연결 후 자동으로 매칭을 요청합니다.');
-    }
+    handleBlindStart();
   };
 
   // 블라인드 매칭 취소
@@ -571,9 +721,9 @@ function Home() {
         friend_member_seq: targetMemberSeq
       });
 
-      alert('친구 요청을 보냈습니다.');
+      toast.success('친구 요청을 보냈습니다.');
     } catch (error) {
-      alert(error.response?.data || '친구 요청을 보내지 못했습니다.');
+      toast.error(error.response?.data || '친구 요청을 보내지 못했습니다.');
     }
   };
 
@@ -666,6 +816,23 @@ function Home() {
               <MatchLoaderButton label="BLIND MATCHING" variant="blind" onClick={handleBlindMatching} />
               <MatchLoaderButton label="IDEAL MATCHING" variant="ideal" onClick={handleIdealStart} />
             </div>
+
+            {/* 이상형 매칭 잔여 매칭권 (하루 무료 + 구매 매칭권) */}
+            {idealTicket && (
+              <div className={styles.ticketBar}>
+                <span className={styles.ticketBarTitle}>💗 이상형 매칭권</span>
+                <span className={styles.ticketChip}>
+                  오늘 무료 <strong>{idealTicket.dailyRemaining}</strong> / {idealTicket.dailyLimit}회
+                </span>
+                <span className={styles.ticketChip}>
+                  구매 매칭권 <strong>{idealTicket.paidTickets}</strong>장
+                </span>
+                <span className={styles.ticketHint}>매칭이 성사될 때 무료 횟수부터 차감돼요 · 매일 0시 초기화</span>
+                <button type="button" className={styles.ticketBuyBtn} onClick={() => navi('/ticket')}>
+                  매칭권 구매
+                </button>
+              </div>
+            )}
           </section>
 
           {/* 3. 내 주변 가까운 매칭 (물 흐르듯 연속 롤링 마퀴) */}
@@ -1178,6 +1345,157 @@ function Home() {
           memberSeq={profileTargetSeq}
           onClose={() => setProfileTargetSeq(null)}
         />
+      )}
+
+      {/* 매칭 1일 제한 및 이용권 확인 / 결제 유도 모달 */}
+      {matchLimitModal.isOpen && (
+        <div className={styles.ticketModalOverlay} onClick={handleCloseMatchLimitModal}>
+          <div className={styles.ticketModal} onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className={styles.ticketCloseBtn}
+              onClick={handleCloseMatchLimitModal}
+              title="닫기"
+            >
+              ✕
+            </button>
+
+            <div className={styles.ticketModalHeader}>
+              <div
+                className={`${styles.ticketIconWrap} ${
+                  matchLimitModal.type === 'USE_TICKET' ? styles.ticketIconAmber : styles.ticketIconCrimson
+                }`}
+              >
+                {matchLimitModal.type === 'USE_TICKET' ? '🎟️' : '💳'}
+              </div>
+              <h3 className={styles.ticketModalTitle}>
+                {matchLimitModal.type === 'USE_TICKET'
+                  ? '무료 매칭 소진 · 이용권 사용'
+                  : '무료 매칭 소진 · 이용권 필요'}
+              </h3>
+              <p className={styles.ticketModalDesc}>
+                {matchLimitModal.type === 'USE_TICKET' ? (
+                  <>
+                    오늘 제공된 <strong>무료 매칭({matchLimitModal.dailyMatchLimit}회)</strong>을 모두 소진했습니다.
+                    <br />
+                    보유 중인 <strong>이용권 1장</strong>을 사용하여 {matchLimitModal.target === 'BLIND' ? '블라인드' : '이상형'} 매칭을 진행하시겠습니까?
+                  </>
+                ) : (
+                  <>
+                    오늘 제공된 <strong>무료 매칭({matchLimitModal.dailyMatchLimit}회)</strong>을 모두 소진했습니다.
+                    <br />
+                    현재 보유 중인 이용권이 없습니다. 이용권을 충전(결제)하시겠습니까?
+                  </>
+                )}
+              </p>
+            </div>
+
+            <div className={styles.ticketInfoBox}>
+              <div className={styles.ticketInfoRow}>
+                <span className={styles.ticketInfoLabel}>1일 무료 매칭 한도</span>
+                <span className={styles.ticketInfoValue}>{matchLimitModal.dailyMatchLimit}회</span>
+              </div>
+              <div className={styles.ticketInfoRow}>
+                <span className={styles.ticketInfoLabel}>오늘 진행한 매칭</span>
+                <span className={styles.ticketInfoValue}>{matchLimitModal.todayMatchCount}회</span>
+              </div>
+              <div className={styles.ticketInfoRow}>
+                <span className={styles.ticketInfoLabel}>보유 중인 이용권</span>
+                {matchLimitModal.type === 'USE_TICKET' ? (
+                  <span className={`${styles.ticketInfoValue} ${styles.ticketHighlight}`}>
+                    {matchLimitModal.ticketBalance}장 (사용 후 {matchLimitModal.ticketBalance - 1}장)
+                  </span>
+                ) : (
+                  <span className={`${styles.ticketInfoValue} ${styles.ticketEmptyWarning}`}>
+                    0장 (보유 이용권 없음)
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className={styles.ticketBtnGroup}>
+              <button
+                type="button"
+                className={styles.ticketBtnSecondary}
+                onClick={handleCloseMatchLimitModal}
+              >
+                {matchLimitModal.type === 'USE_TICKET' ? '취소' : '닫기'}
+              </button>
+
+              {matchLimitModal.type === 'USE_TICKET' ? (
+                <button
+                  type="button"
+                  className={styles.ticketBtnPrimary}
+                  onClick={() => {
+                    setMatchLimitModal((prev) => ({ ...prev, isOpen: false }));
+                    executeBlindMatch();
+                  }}
+                >
+                  매칭 시작하기 (성사 시 1장 사용)
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className={`${styles.ticketBtnPrimary} ${styles.ticketBtnPay}`}
+                  onClick={handleGoToTicketPage}
+                >
+                  이용권 충전(결제)하기
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 긴급 점검 공지 안내 모달 */}
+      {showMaintenanceModal && (
+        <div className={styles.maintModalOverlay} onClick={handleCloseMaintenanceModal}>
+          <div className={styles.maintModal} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.maintHeader}>
+              <div className={styles.maintIconWrap}>
+                🚨
+              </div>
+              <span className={styles.maintBadge}>SYSTEM NOTICE · 긴급 점검</span>
+              <h3 className={styles.maintTitle}>블라인드 매칭 시스템 긴급 점검 안내</h3>
+            </div>
+
+            <div className={styles.maintBody}>
+              <p className={styles.maintNoticeText}>
+                현재 시스템 안정화 및 점검을 위해 <strong>블라인드 매칭 시스템 긴급 점검 모드가 작동 중</strong>이므로, <strong>매칭 시스템을 이용할 수 없습니다.</strong>
+              </p>
+
+              <div className={styles.maintCallout}>
+                <div className={styles.maintCalloutRow}>
+                  <span className={styles.maintCalloutLabel}>⛔ 점검 대상:</span>
+                  <span className={styles.maintCalloutValOff}>블라인드 매칭 대기열 및 1:1 익명 매칭</span>
+                </div>
+                <div className={styles.maintCalloutRow}>
+                  <span className={styles.maintCalloutLabel}>✅ 정상 이용 가능:</span>
+                  <span className={styles.maintCalloutValOn}>친구 1:1 채팅, 커뮤니티 게시판, 연애 심리테스트, 실시간 라이브</span>
+                </div>
+              </div>
+            </div>
+
+            <div className={styles.maintFooter}>
+              <label className={styles.maintCheckboxLabel}>
+                <input
+                  type="checkbox"
+                  checked={dontShowMaintenanceToday}
+                  onChange={(e) => setDontShowMaintenanceToday(e.target.checked)}
+                />
+                현재 접속 세션 동안 다시 보지 않기
+              </label>
+
+              <button
+                type="button"
+                className={styles.maintBtnConfirm}
+                onClick={handleCloseMaintenanceModal}
+              >
+                확인 및 닫기
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

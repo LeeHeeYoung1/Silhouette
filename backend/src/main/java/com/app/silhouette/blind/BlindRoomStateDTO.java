@@ -14,6 +14,12 @@ public class BlindRoomStateDTO {
     private String result;                // CONTINUED / ENDED (DONE일 때만)
     private String end_reason;             // ENDED일 때: MINE / PARTNER_STOP / PARTNER_LEFT / TIMEOUT
     private Long linked_chat_room_seq;       // CONTINUED일 때 이동할 일반 채팅방
+    private String partner_nickname;
+    private Integer partner_age;
+    private String partner_gender;
+    private String partner_intro;
+    private String partner_hobby;
+    private String partner_mbti;
 
     public BlindRoomStateDTO() {
     }
@@ -50,4 +56,22 @@ public class BlindRoomStateDTO {
 
     public Long getLinkedChatRoomSeq() { return linked_chat_room_seq; }
     public void setLinkedChatRoomSeq(Long linked_chat_room_seq) { this.linked_chat_room_seq = linked_chat_room_seq; }
+
+    public String getPartnerNickname() { return partner_nickname; }
+    public void setPartnerNickname(String partner_nickname) { this.partner_nickname = partner_nickname; }
+
+    public Integer getPartnerAge() { return partner_age; }
+    public void setPartnerAge(Integer partner_age) { this.partner_age = partner_age; }
+
+    public String getPartnerGender() { return partner_gender; }
+    public void setPartnerGender(String partner_gender) { this.partner_gender = partner_gender; }
+
+    public String getPartnerIntro() { return partner_intro; }
+    public void setPartnerIntro(String partner_intro) { this.partner_intro = partner_intro; }
+
+    public String getPartnerHobby() { return partner_hobby; }
+    public void setPartnerHobby(String partner_hobby) { this.partner_hobby = partner_hobby; }
+
+    public String getPartnerMbti() { return partner_mbti; }
+    public void setPartnerMbti(String partner_mbti) { this.partner_mbti = partner_mbti; }
 }

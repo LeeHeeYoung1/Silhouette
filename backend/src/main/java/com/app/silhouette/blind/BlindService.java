@@ -46,6 +46,20 @@ public class BlindService {
     // 대기열 등록 → 조건 맞는 상대가 있으면 바로 매칭
     // =========================================================
     public void joinQueue(String loginId, String sessionId) {
+        if (!chatService.isMatchingEnabled()) {
+            messagingTemplate.convertAndSend("/sub/user/" + loginId + "/match",
+                    Map.of("status", "MAINTENANCE", "message", "현재 블라인드 매칭 시스템 점검 중입니다."));
+            return;
+        }
+
+        // 블라인드 매칭 일일 무료 횟수 및 이용권 잔여 서버 검증
+        MatchLimitStatusDTO limit = chatService.checkMatchLimit(loginId);
+        if (limit.getRemainingFreeCount() <= 0 && limit.getTicketBalance() <= 0) {
+            messagingTemplate.convertAndSend("/sub/user/" + loginId + "/match",
+                    Map.of("status", "NO_TICKET", "message", "오늘 무료 매칭을 모두 사용했습니다. 이용권을 구매해 주세요."));
+            return;
+        }
+
         BlindQueueMemberDTO member = dao.selectQueueMember(loginId);
         if (member == null) {
             return;
@@ -91,11 +105,18 @@ public class BlindService {
         while (it.hasNext()) {
             Waiting w = it.next();
             if (w.memberSeq() == me.memberSeq()) continue;
-            if (w.gender() == null || w.gender().equals(me.gender())) continue;
+            if (!isOppositeGender(w.gender(), me.gender())) continue;
             if (dao.isBlocked(me.memberSeq(), w.memberSeq())) continue;
             return w;
         }
         return null;
+    }
+
+    private boolean isOppositeGender(String g1, String g2) {
+        if (g1 == null || g2 == null) return false;
+        boolean m1 = "MALE".equalsIgnoreCase(g1) || "M".equalsIgnoreCase(g1);
+        boolean m2 = "MALE".equalsIgnoreCase(g2) || "M".equalsIgnoreCase(g2);
+        return m1 != m2;
     }
 
     // =========================================================
