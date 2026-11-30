@@ -4,6 +4,7 @@ import Client from '../../../api/client';
 import useAuthStore from '../../../stores/useAuthStore';
 import PageHero from '../../../components/PageHero/PageHero';
 import TicketStore from '../../ticket/TicketStore';
+import globalToast from '../../../utils/toast';
 import styles from './mypage.module.css';
 import ob from '../../onboarding/onboarding.module.css';   // 수정 모드 칩 · 입력칸 (온보딩 · 프로필과 같은 모양)
 import {
@@ -540,6 +541,8 @@ function MyPage({ initialView }) {
     const [withdrawCheck, setWithdrawCheck] = useState(false);
     const [withdrawPw, setWithdrawPw] = useState('');
     const [withdrawing, setWithdrawing] = useState(false);
+    const [withdrawModalOpen, setWithdrawModalOpen] = useState(false);
+    const [withdrawConfirmText, setWithdrawConfirmText] = useState('');
 
     // 결제 내역 (M010) & 지갑 잔액
     const [payments, setPayments] = useState([]);
@@ -1112,23 +1115,44 @@ function MyPage({ initialView }) {
     };
 
     /* ===================== 회원 탈퇴 (비밀번호 확인만) ===================== */
-    const handleWithdraw = async () => {
-        if (!withdrawCheck) { alert('유의사항 확인 및 탈퇴 동의에 체크해 주세요.'); return; }
-        if (!withdrawPw) { alert('본인 확인 비밀번호를 입력해 주세요.'); return; }
-        if (withdrawing) return;
+    const isWithdrawTextMatched = withdrawConfirmText.trim() === '탈퇴하겠습니다.';
 
-        if (!window.confirm('정말로 탈퇴하시겠습니까? 보유 자산은 즉시 소멸됩니다.')) return;
+    const closeWithdrawModal = () => {
+        setWithdrawModalOpen(false);
+        setWithdrawConfirmText('');
+    };
+
+    const handleWithdraw = () => {
+        if (!withdrawCheck) {
+            globalToast.warning('유의사항 확인 및 탈퇴 동의에 체크해 주세요.');
+            return;
+        }
+        if (!withdrawPw) {
+            globalToast.warning('본인 확인 비밀번호를 입력해 주세요.');
+            return;
+        }
+        setWithdrawConfirmText('');
+        setWithdrawModalOpen(true);
+    };
+
+    const confirmWithdraw = async () => {
+        if (withdrawing) return;
+        if (!isWithdrawTextMatched) {
+            globalToast.warning("'탈퇴하겠습니다.'를 정확히 입력해 주세요.");
+            return;
+        }
+        closeWithdrawModal();
 
         try {
             setWithdrawing(true);
             const resp = await Client.post('/api/mypage/withdraw', {
                 password: withdrawPw
             });
-            alert(resp.data?.message || '탈퇴 처리가 완료되었습니다.');
+            globalToast.success(resp.data?.message || '탈퇴 처리가 완료되었습니다.');
             useAuthStore.getState().logout();
             navigate('/login');
         } catch (err) {
-            alert(errorMessage(err, '회원 탈퇴에 실패했습니다.'));
+            globalToast.error(errorMessage(err, '회원 탈퇴에 실패했습니다.'));
         } finally {
             setWithdrawing(false);
         }
@@ -1997,6 +2021,74 @@ function MyPage({ initialView }) {
                             </>
                         );
                     })()}
+                </div>
+            </div>
+
+            {/* ===== 회원 탈퇴 확인 모달 ===== */}
+            <div className={cx('modal-overlay', withdrawModalOpen && 'open')} onClick={(e) => e.target === e.currentTarget && closeWithdrawModal()}>
+                <div className={cx('modal-window')} style={{ maxWidth: 420 }}>
+                    <div className={cx('modal-header')}>
+                        <h3 className={cx('modal-title')} style={{ color: '#ef4444', display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <i className={cx('fa-solid', 'fa-triangle-exclamation')}></i>
+                            회원 탈퇴 확인
+                        </h3>
+                        <button className={cx('modal-close-btn')} onClick={closeWithdrawModal}>&times;</button>
+                    </div>
+                    <div style={{ padding: '16px 0 8px', textAlign: 'center' }}>
+                        <p style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-main)', marginBottom: 8 }}>
+                            정말로 탈퇴하시겠습니까?
+                        </p>
+                        <p style={{ fontSize: '0.85rem', color: 'var(--text-sub)', lineHeight: 1.5, marginBottom: 16, wordBreak: 'keep-all' }}>
+                            탈퇴 시 보유 중인 채팅 이용권, 마일리지 및 매칭 데이터가 모두 즉시 소멸되며 복구할 수 없습니다.
+                        </p>
+
+                        <div style={{ background: 'var(--sand, #f9fafb)', padding: '12px 14px', borderRadius: 12, marginBottom: 18, textAlign: 'left', border: '1px solid var(--border, #e5e7eb)' }}>
+                            <label style={{ display: 'block', fontSize: '0.82rem', color: 'var(--text-sub)', marginBottom: 6 }}>
+                                확인을 위해 아래에 <strong style={{ color: '#ef4444' }}>탈퇴하겠습니다.</strong>를 입력해 주세요.
+                            </label>
+                            <input
+                                type="text"
+                                className={cx('web-input')}
+                                value={withdrawConfirmText}
+                                onChange={(e) => setWithdrawConfirmText(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && isWithdrawTextMatched) confirmWithdraw();
+                                }}
+                                placeholder="탈퇴하겠습니다."
+                                style={{
+                                    width: '100%',
+                                    borderColor: isWithdrawTextMatched ? '#10b981' : undefined,
+                                    background: '#ffffff'
+                                }}
+                                autoFocus
+                            />
+                        </div>
+
+                        <div style={{ display: 'flex', gap: 10 }}>
+                            <button
+                                className={cx('btn-secondary')}
+                                style={{ flex: 1, padding: '12px 0' }}
+                                onClick={closeWithdrawModal}
+                            >
+                                취소
+                            </button>
+                            <button
+                                className={cx('btn-primary-gradient')}
+                                style={{
+                                    flex: 1,
+                                    padding: '12px 0',
+                                    background: isWithdrawTextMatched ? 'linear-gradient(135deg, #f87171, #ef4444)' : '#9ca3af',
+                                    color: '#fff',
+                                    opacity: isWithdrawTextMatched ? 1 : 0.6,
+                                    cursor: isWithdrawTextMatched ? 'pointer' : 'not-allowed'
+                                }}
+                                onClick={confirmWithdraw}
+                                disabled={withdrawing || !isWithdrawTextMatched}
+                            >
+                                {withdrawing ? '탈퇴 처리 중...' : '탈퇴 확정'}
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
 

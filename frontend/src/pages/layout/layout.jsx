@@ -8,6 +8,7 @@ import { Client as StompClient } from '@stomp/stompjs';
 import FriendChatProvider from '../../components/FriendChat/FriendChatProvider';
 import FloatingDock from '../../components/FloatingDock/FloatingDock';
 import Footer from '../../components/Footer/Footer';
+import globalToast from '../../utils/toast';
 
 // 기본 프로필 아바타 이미지 (SVG - 실루엣 홈 테마 잉크 & 허니 골드)
 const DEFAULT_AVATAR =
@@ -124,12 +125,19 @@ function Layout() {
     };
   }, [token]);
 
-  // 로그아웃 처리
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
+
+  // 로그아웃 확인 모달 열기
   const handleLogout = () => {
-    if (window.confirm('로그아웃 하시겠습니까?')) {
-      logout();
-      navigate('/login');
-    }
+    setShowLogoutModal(true);
+  };
+
+  // 실제 로그아웃 확정
+  const confirmLogout = () => {
+    setShowLogoutModal(false);
+    logout();
+    globalToast.success('로그아웃 되었습니다.');
+    navigate('/login');
   };
 
 
@@ -540,6 +548,47 @@ function Layout() {
       </FriendChatProvider>
 
       {!isAuthPage && !isBlindChatPage && <Footer />}
+
+      {/* 로그아웃 확인 모달 */}
+      {showLogoutModal && (
+        <div
+          className={styles.modalOverlay}
+          onClick={() => setShowLogoutModal(false)}
+        >
+          <div
+            className={styles.confirmModal}
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+          >
+            <div className={styles.modalIconWrap}>
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+            </div>
+            <h3 className={styles.modalTitle}>로그아웃</h3>
+            <p className={styles.modalDesc}>정말 로그아웃 하시겠습니까?</p>
+            <div className={styles.modalBtnGroup}>
+              <button
+                type="button"
+                className={styles.modalCancelBtn}
+                onClick={() => setShowLogoutModal(false)}
+              >
+                취소
+              </button>
+              <button
+                type="button"
+                className={styles.modalConfirmBtn}
+                onClick={confirmLogout}
+              >
+                로그아웃
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -302,11 +302,20 @@ function Login() {
       toast.success('로그인 성공! 환영합니다.');
       navigate('/');
     } catch (error) {
+      const status = error.response?.status;
       const data = error.response?.data;
-      const msg =
-        typeof data === 'string'
-          ? data
-          : data?.message || '아이디 또는 비밀번호가 일치하지 않습니다.';
+      let msg = '아이디 또는 비밀번호가 다릅니다.';
+
+      if (status === 401) {
+        msg = '아이디 또는 비밀번호가 다릅니다.';
+      } else if (typeof data === 'string' && data && !data.includes('일시적인 문제')) {
+        msg = data;
+      } else if (data?.message && typeof data.message === 'string' && !data.message.includes('일시적인 문제')) {
+        msg = data.message;
+      } else if (status >= 500) {
+        msg = '서버와의 연결이 원활하지 않습니다. 잠시 후 다시 시도해 주세요.';
+      }
+
       setErrorMessage(msg);
       toast.error(msg);
     } finally {
