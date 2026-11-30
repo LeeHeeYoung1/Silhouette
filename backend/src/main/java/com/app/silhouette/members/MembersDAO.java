@@ -30,13 +30,22 @@ public class MembersDAO {
         return this.mybatis.selectOne("Members.nicknameCheck", nickname);
     }
     
- // 로그인
+    // 로그인
     public int login(String id, String password) {
         Map<String, String> user = new HashMap<>();
         user.put("id", id);
         user.put("password", password);
 
         return this.mybatis.selectOne("Members.login", user);
+    }
+
+    // 비밀번호 일치 시 회원 상태 조회 (계정 상태 노출 방지)
+    public String selectStatusByCredentials(String id, String password) {
+        Map<String, String> user = new HashMap<>();
+        user.put("id", id);
+        user.put("password", password);
+
+        return this.mybatis.selectOne("Members.selectStatusByCredentials", user);
     }
 
     // 회원 상태 조회

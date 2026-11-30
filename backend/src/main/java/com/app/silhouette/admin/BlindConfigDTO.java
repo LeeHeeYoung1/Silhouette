@@ -39,9 +39,6 @@ public class BlindConfigDTO {
     public int getDailyMatchLimit() { return daily_match_limit; }
     public void setDailyMatchLimit(int daily_match_limit) { this.daily_match_limit = daily_match_limit; }
 
-    public int getBlindDailyLimit() { return daily_match_limit; }
-    public void setBlindDailyLimit(int daily_match_limit) { this.daily_match_limit = daily_match_limit; }
-
     public int getIdealDailyLimit() { return ideal_daily_limit; }
     public void setIdealDailyLimit(int ideal_daily_limit) { this.ideal_daily_limit = ideal_daily_limit; }
 

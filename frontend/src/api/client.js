@@ -38,7 +38,7 @@ export const sanitizeErrorMessage = (status, rawMsg) => {
             return '서버에 연결할 수 없습니다. 네트워크 상태를 확인하거나 잠시 후 다시 시도해 주세요.';
         }
         if (status === 401) {
-            return '아이디 또는 비밀번호가 일치하지 않습니다.';
+            return '로그인이 필요하거나 인증이 만료되었습니다.';
         }
         if (status === 403) {
             return '해당 작업에 대한 권한이 없거나 제한된 계정입니다.';

@@ -49,9 +49,14 @@ public class MembersServices {
         return dao.insert(dto);
     }
     
- // 로그인
+    // 로그인
     public int login(String id, String password) {
         return dao.login(id, password);
+    }
+
+    // 비밀번호 일치 시 회원 상태 조회 (계정 상태 노출 방지)
+    public String selectStatusByCredentials(String id, String password) {
+        return dao.selectStatusByCredentials(id, password);
     }
 
     // 회원 상태 조회
