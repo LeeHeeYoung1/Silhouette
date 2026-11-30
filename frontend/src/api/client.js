@@ -37,6 +37,12 @@ export const sanitizeErrorMessage = (status, rawMsg) => {
         if (!status || status === 0) {
             return '서버에 연결할 수 없습니다. 네트워크 상태를 확인하거나 잠시 후 다시 시도해 주세요.';
         }
+        if (status === 401) {
+            return '아이디 또는 비밀번호가 일치하지 않습니다.';
+        }
+        if (status === 403) {
+            return '해당 작업에 대한 권한이 없거나 제한된 계정입니다.';
+        }
         if (status >= 500) {
             return '데이터베이스 또는 서버와의 연결이 일시적으로 원활하지 않습니다. 잠시 후 다시 시도해 주세요.';
         }

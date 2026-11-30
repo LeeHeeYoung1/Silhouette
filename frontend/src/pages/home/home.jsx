@@ -1273,14 +1273,12 @@ function Home() {
             <div className={styles.previewPhotoBox}>
               {nearbyImageUrls[Number(previewProfile.memberSeq ?? previewProfile.member_seq)] ||
                 friendImageUrls[Number(previewProfile.memberSeq ?? previewProfile.member_seq)] ||
-                previewProfile.profileImage ||
-                previewProfile.profile_image ? (
+                previewProfile.profileImage ? (
                 <img
                   src={
                     nearbyImageUrls[Number(previewProfile.memberSeq ?? previewProfile.member_seq)] ||
                     friendImageUrls[Number(previewProfile.memberSeq ?? previewProfile.member_seq)] ||
-                    previewProfile.profileImage ||
-                    previewProfile.profile_image
+                    previewProfile.profileImage
                   }
                   alt={previewProfile.nickname}
                   className={styles.previewPhotoImg}
