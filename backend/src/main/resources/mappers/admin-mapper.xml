@@ -157,7 +157,8 @@
     <update id="updatePhotoReviewDecision" parameterType="com.app.silhouette.admin.PhotoReviewDTO">
         UPDATE PHOTO_REVIEW
         SET STATUS        = #{status},
-        REJECT_REASON = #{rejectReason},
+        <!-- 승인이면 반려 사유가 null → Oracle은 jdbcType 없는 null을 받지 못해서(Invalid column type: 1111) 지정 -->
+        REJECT_REASON = #{rejectReason, jdbcType=VARCHAR},
         REVIEWED_AT   = SYSDATE
         WHERE PHOTO_REVIEW_SEQ = #{photoReviewSeq}
     </update>
