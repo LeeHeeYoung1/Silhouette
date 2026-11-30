@@ -6,6 +6,7 @@ import useAuthStore from '../../stores/useAuthStore';
 import ReportButton from './reportbutton';   // 🚨 신고 버튼 (게시글 · 댓글 공통)
 import MemberAvatar from '../profile/memberavater';   // 동그란 프로필 사진
 import MemberProfileModal from '../memberProfileModal/memberProfileModal';   // 친구 추가 프로필 팝업
+import toast from '../../utils/toast';
 
 /* =========================================================
    실루엣 게시글 상세 컴포넌트 (PostDetail) - 담당: 권형석
@@ -136,7 +137,7 @@ function PostDetail() {
     // 로그인 안 했으면 알림 후 로그인 페이지로
     const requireLogin = (message) => {
         if (token) return true;
-        alert(message);
+        toast.warning(message);
         navigate('/login');
         return false;
     };
@@ -155,17 +156,17 @@ function PostDetail() {
         console.error(err);
         const status = err.response?.status;
         if (status === 401) {
-            alert('로그인 정보가 없습니다. 다시 로그인해 주세요.');
+            toast.error('로그인 정보가 없습니다. 다시 로그인해 주세요.');
             navigate('/login');
         } else if (status === 403) {
-            alert('본인이 작성한 댓글만 수정/삭제할 수 있습니다.');
+            toast.error('본인이 작성한 댓글만 수정/삭제할 수 있습니다.');
         } else if (status === 404) {
-            alert('이미 삭제되었거나 존재하지 않는 댓글/게시글입니다.');
+            toast.error('이미 삭제되었거나 존재하지 않는 댓글/게시글입니다.');
             loadComments();
         } else if (status === 400) {
-            alert(`댓글은 1~${MAX_COMMENT}자로 입력해 주세요.`);
+            toast.warning(`댓글은 1~${MAX_COMMENT}자로 입력해 주세요.`);
         } else {
-            alert(fallback);
+            toast.error(fallback);
         }
     };
 
@@ -182,13 +183,14 @@ function PostDetail() {
         if (!requireLogin('로그인한 회원만 댓글을 작성할 수 있습니다.')) return;
         const content = commentText.trim();
         if (!content) {
-            alert('댓글 내용을 입력해 주세요.');
+            toast.warning('댓글 내용을 입력해 주세요.');
             return;
         }
         if (submitting) return;
         setSubmitting(true);
         try {
             await Client.post(`/api/posts/${id}/comments`, { loginId, content });
+            toast.success('댓글이 등록되었습니다.');
             setCommentText('');
             loadComments();
             changeCommentCount(1);
@@ -211,7 +213,7 @@ function PostDetail() {
         if (!requireLogin('로그인한 회원만 답글을 작성할 수 있습니다.')) return;
         const content = replyText.trim();
         if (!content) {
-            alert('답글 내용을 입력해 주세요.');
+            toast.warning('답글 내용을 입력해 주세요.');
             return;
         }
         if (submitting) return;
@@ -222,6 +224,7 @@ function PostDetail() {
                 content,
                 parentPostCommentSeq: parentSeq,
             });
+            toast.success('답글이 등록되었습니다.');
             setReplyText('');
             setReplyToId(null);
             loadComments();
@@ -249,7 +252,7 @@ function PostDetail() {
         if (!requireLogin('로그인한 회원만 수정할 수 있습니다.')) return;
         const content = editText.trim();
         if (!content) {
-            alert('수정할 내용을 입력해 주세요.');
+            toast.warning('수정할 내용을 입력해 주세요.');
             return;
         }
         if (content === comment.content) {
@@ -260,6 +263,7 @@ function PostDetail() {
         setSubmitting(true);
         try {
             await Client.put(`/api/posts/${id}/comments/${comment.postCommentSeq}`, { loginId, content });
+            toast.success('댓글이 수정되었습니다.');
             cancelEdit();
             loadComments();
         } catch (err) {
@@ -278,6 +282,7 @@ function PostDetail() {
             await Client.delete(`/api/posts/${id}/comments/${comment.postCommentSeq}`, {
                 params: { loginId },
             });
+            toast.success(isReply ? '답글이 삭제되었습니다.' : '댓글이 삭제되었습니다.');
             if (editingId === comment.postCommentSeq) cancelEdit();
             if (replyToId === comment.postCommentSeq) setReplyToId(null);
             loadComments();
@@ -300,11 +305,11 @@ function PostDetail() {
         if (!window.confirm('게시글을 삭제하시겠습니까?')) return;
         try {
             await Client.delete(`/api/posts/${id}`, { params: { loginId } });
-            alert('게시글이 삭제되었습니다.');
+            toast.success('게시글이 삭제되었습니다.');
             navigate(boardPath);   // 원래 게시판 목록으로
         } catch (err) {
             console.error(err);
-            alert('게시글을 삭제할 수 없습니다.');
+            toast.error('게시글을 삭제할 수 없습니다.');
         }
     };
 
@@ -314,9 +319,14 @@ function PostDetail() {
             const res = await Client.post(`/api/posts/${id}/recommend`, null, { params: { loginId } });
             setHasLiked(res.data.liked);
             setPost((prev) => ({ ...prev, recommendCount: res.data.recommendCount }));
+            if (res.data.liked) {
+                toast.success('게시글을 추천했습니다!');
+            } else {
+                toast.info('추천을 취소했습니다.');
+            }
         } catch (err) {
             console.error(err);
-            alert('추천 처리에 실패했습니다.');
+            toast.error('추천 처리에 실패했습니다.');
         }
     };
 
@@ -328,16 +338,21 @@ function PostDetail() {
         try {
             const res = await Client.post(`/api/bookmarks/posts/${id}`);
             setBookmarked(res.data.bookmarked);
+            if (res.data.bookmarked) {
+                toast.success('북마크에 저장되었습니다!');
+            } else {
+                toast.info('북마크가 해제되었습니다.');
+            }
         } catch (err) {
             console.error(err);
             const status = err.response?.status;
             if (status === 401) {
-                alert('로그인 정보가 없습니다. 다시 로그인해 주세요.');
+                toast.error('로그인 정보가 없습니다. 다시 로그인해 주세요.');
                 navigate('/login');
             } else if (status === 404) {
-                alert('삭제되었거나 존재하지 않는 게시글입니다.');
+                toast.error('삭제되었거나 존재하지 않는 게시글입니다.');
             } else {
-                alert('북마크 처리에 실패했습니다.');
+                toast.error('북마크 처리에 실패했습니다.');
             }
         } finally {
             setBookmarkBusy(false);
@@ -360,9 +375,10 @@ function PostDetail() {
             a.click();
             a.remove();
             window.URL.revokeObjectURL(url);
+            toast.success(`'${file.originalName}' 다운로드를 시작합니다.`);
         } catch (err) {
             console.error(err);
-            alert('다운로드에 실패했습니다.');
+            toast.error('다운로드에 실패했습니다.');
         }
     };
 
