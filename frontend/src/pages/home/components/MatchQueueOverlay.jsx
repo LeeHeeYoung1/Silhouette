@@ -157,13 +157,17 @@ export default function MatchQueueOverlay({
             }
           }}
         >
-          <div className={styles.modalBox} role="dialog" aria-modal="true">
+          <div
+            className={`${styles.modalBox} ${isIdealMatching ? styles.idealModalBox : ''}`}
+            role="dialog"
+            aria-modal="true"
+          >
             {/* 상단 미세 로즈 핑크 하이라이트 라인 */}
             <div className={styles.modalHighlightLine} />
 
-            <div className={styles.modalContent}>
+            <div className={`${styles.modalContent} ${isIdealMatching ? styles.idealModalContent : ''}`}>
               {/* 상단 미니멀 헤더 */}
-              <header className={styles.headerBar}>
+              <header className={`${styles.headerBar} ${isIdealMatching ? styles.headerBarIdeal : ''}`}>
                 <div className={styles.headerBrand}>
                   <div className={styles.brandIconWrap}>
                     <IconSilhouetteLogo />
@@ -216,7 +220,7 @@ export default function MatchQueueOverlay({
               </header>
 
               {/* 매칭 종류 배지 */}
-              <div className={styles.queueBadgeWrap}>
+              <div className={`${styles.queueBadgeWrap} ${isIdealMatching ? styles.queueBadgeWrapIdeal : ''}`}>
                 <span className={styles.queueBadge}>
                   <span className={styles.badgePulseDot} />
                   {isIdealMatching ? 'AI IDEAL MATCHING QUEUE' : 'BLIND MATCHING QUEUE'}
@@ -224,7 +228,7 @@ export default function MatchQueueOverlay({
               </div>
 
               {/* 중앙 오비탈 레이더 & 3겹 리플 파동 애니메이션 */}
-              <div className={styles.radarStage}>
+              <div className={`${styles.radarStage} ${isIdealMatching ? styles.radarStageIdeal : ''}`}>
                 {/* 확장 리플 파동 3겹 */}
                 <div className={styles.radarRipple} />
                 <div className={`${styles.radarRipple} ${styles.radarRippleDelay1}`} />
@@ -241,7 +245,7 @@ export default function MatchQueueOverlay({
                 {/* 외곽 궤도 익명 노드 (시계 방향) */}
                 <div className={styles.orbitCw}>
                   <div className={styles.outerAvatarNode}>
-                    <IconSilhouetteAvatar size={13} />
+                    <IconSilhouetteAvatar size={isIdealMatching ? 11 : 13} />
                   </div>
                   <div className={styles.outerRoseDot} />
                 </div>
@@ -255,13 +259,13 @@ export default function MatchQueueOverlay({
                 {/* 중앙 소프트 로즈 글로우 실루엣 코어 */}
                 <div className={styles.centerCore}>
                   <div className={styles.centerCoreAvatar}>
-                    <IconSilhouetteAvatar size={24} />
+                    <IconSilhouetteAvatar size={isIdealMatching ? 18 : 24} />
                   </div>
                 </div>
               </div>
 
               {/* 대형 대기 시간 카운터 박스 */}
-              <div className={styles.timerCard}>
+              <div className={`${styles.timerCard} ${isIdealMatching ? styles.timerCardIdeal : ''}`}>
                 <div className={styles.timerLabelRow}>
                   <span className={`${styles.timerTickDot} ${isTickPulsing ? styles.tickPulse : ''}`} />
                   <span className={styles.timerLabelText}>대기 시간</span>
@@ -327,7 +331,7 @@ export default function MatchQueueOverlay({
               )}
 
               {/* 크로스페이드 상태 메시지 */}
-              <div className={styles.statusMessageWrap}>
+              <div className={`${styles.statusMessageWrap} ${isIdealMatching ? styles.statusMessageWrapIdeal : ''}`}>
                 <p key={statusMsgIndex} className={styles.statusMessageText}>
                   {currentStatusMsg}
                 </p>
@@ -337,12 +341,12 @@ export default function MatchQueueOverlay({
               </div>
 
               {/* 슬림 로딩 쉬머 바 */}
-              <div className={styles.shimmerBarWrap}>
+              <div className={`${styles.shimmerBarWrap} ${isIdealMatching ? styles.shimmerBarWrapIdeal : ''}`}>
                 <div className={styles.shimmerBarFill} />
               </div>
 
               {/* 하단 액션 버튼 (둘러보며 대기하기 & 매칭 취소) */}
-              <div className={styles.actionBtnsRow}>
+              <div className={`${styles.actionBtnsRow} ${isIdealMatching ? styles.actionBtnsRowIdeal : ''}`}>
                 <button
                   type="button"
                   className={styles.btnSecondaryPill}

@@ -790,22 +790,140 @@
 }
 
 /* ==========================================================================
-   10. AI 이상형 매칭 뷰 (isIdealMatching 일 때 호환 렌더링)
+   10. AI 이상형 매칭 뷰 (isIdealMatching 일 때 컴팩트 렌더링 - 블라인드 매칭과 동일 높이 유지)
    ========================================================================== */
+.idealModalBox {
+  overflow-y: hidden;
+}
+@media (max-height: 600px) {
+  .idealModalBox {
+    overflow-y: auto;
+  }
+}
+
+.idealModalContent {
+  padding: 18px 24px 22px !important;
+}
+
+.headerBarIdeal {
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+}
+
+.queueBadgeWrapIdeal {
+  margin-bottom: 4px;
+}
+
+/* 이상형 궤도 레이더 컴팩트 (148px) */
+.radarStageIdeal {
+  width: 148px;
+  height: 148px;
+  margin: 8px auto 10px;
+}
+
+.radarStageIdeal .radarRipple {
+  width: 86px;
+  height: 86px;
+}
+
+.radarStageIdeal .orbitRingOuter,
+.radarStageIdeal .orbitSweep,
+.radarStageIdeal .orbitCw {
+  width: 134px;
+  height: 134px;
+}
+
+.radarStageIdeal .orbitRingMid,
+.radarStageIdeal .orbitCcw {
+  width: 94px;
+  height: 94px;
+}
+
+.radarStageIdeal .orbitRingInner {
+  width: 58px;
+  height: 58px;
+}
+
+.radarStageIdeal .centerCore {
+  width: 44px;
+  height: 44px;
+}
+
+.radarStageIdeal .centerCoreAvatar {
+  width: 34px;
+  height: 34px;
+}
+
+.radarStageIdeal .outerAvatarNode {
+  top: -10px;
+  width: 20px;
+  height: 20px;
+}
+
+.radarStageIdeal .outerRoseDot {
+  bottom: 12px;
+  right: 2px;
+  width: 13px;
+  height: 13px;
+}
+.radarStageIdeal .outerRoseDot::after {
+  width: 4px;
+  height: 4px;
+}
+
+.radarStageIdeal .midRoseDot {
+  top: 14px;
+  left: -7px;
+  width: 13px;
+  height: 13px;
+}
+.radarStageIdeal .midRoseDot::after {
+  width: 4px;
+  height: 4px;
+}
+
+.radarStageIdeal .midEspressoDot {
+  bottom: -4px;
+  right: 18px;
+  width: 13px;
+  height: 13px;
+}
+.radarStageIdeal .midEspressoDot::after {
+  width: 4px;
+  height: 4px;
+}
+
+/* 이상형 타이머 카드 컴팩트 */
+.timerCardIdeal {
+  max-width: 236px;
+  padding: 8px 16px 10px;
+  border-radius: 16px;
+}
+
+.timerCardIdeal .timerDigits {
+  font-size: 30px;
+  margin-top: 2px;
+}
+
+.timerCardIdeal .timerKoreanLabel {
+  margin-top: 3px;
+  font-size: 11px;
+}
+
 .idealChipRow {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   justify-content: center;
-  margin: 18px 0 12px;
+  margin: 10px 0 6px;
 }
 
 .idealChip {
   display: inline-flex;
   align-items: center;
-  padding: 6px 12px;
+  padding: 4px 10px;
   border-radius: 9999px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -825,12 +943,46 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
   color: #9e8d96;
-  margin: 12px 0 6px;
+  margin: 6px 0 4px;
 }
 .stepTrackActive {
   color: #db2777;
   font-weight: 700;
+}
+
+/* 이상형 상태 문구 및 쉬머 바 컴팩트 */
+.statusMessageWrapIdeal {
+  margin-top: 10px;
+  min-height: 38px;
+}
+
+.statusMessageWrapIdeal .statusMessageText {
+  font-size: 13.5px;
+}
+
+.statusMessageWrapIdeal .statusMessageSub {
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+.shimmerBarWrapIdeal {
+  margin: 8px auto 0;
+  width: 150px;
+  height: 3px;
+}
+
+/* 하단 버튼 컴팩트 */
+.actionBtnsRowIdeal {
+  margin-top: 14px;
+  gap: 8px;
+}
+
+.actionBtnsRowIdeal .btnSecondaryPill,
+.actionBtnsRowIdeal .btnCancelOutline {
+  padding: 8px 16px;
+  font-size: 12.5px;
+  border-radius: 12px;
 }
