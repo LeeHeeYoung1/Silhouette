@@ -2334,3 +2334,11 @@
 .ticketBuyBtn:hover {
   filter: brightness(1.05);
 }
+
+/* ===== 라이브 방송이 적을 때: 반복 없이 고정 표시 (흐르는 목록과 같은 카드 간격) ===== */
+.liveStaticRow {
+  display: flex;
+  gap: 20px;
+  padding: 12px 0 24px;
+  overflow-x: auto;
+}
