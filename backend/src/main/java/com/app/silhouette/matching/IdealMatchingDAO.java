@@ -105,6 +105,32 @@ public class IdealMatchingDAO {
         return mybatis.selectOne(NS + "selectLatestMatching", memberSeq);
     }
 
+    // ===== 매칭권 =====
+
+    // 하루 무료 횟수 (기본 3)
+    public int selectDailyFreeLimit() {
+        Integer limit = mybatis.selectOne(NS + "selectDailyFreeLimit");
+        return limit == null ? 3 : limit;
+    }
+
+    // 오늘 성사된 내 이상형 매칭 수
+    public int countTodayMatches(int memberSeq) {
+        return mybatis.selectOne(NS + "countTodayMatches", memberSeq);
+    }
+
+    // 오늘 구매 매칭권으로 매칭한 수
+    public int countTodayPaidUses(int memberSeq) {
+        return mybatis.selectOne(NS + "countTodayPaidUses", memberSeq);
+    }
+
+    // 구매 매칭권 1장 사용 기록
+    public int insertTicketUse(int memberSeq, int balanceAfter) {
+        Map<String, Object> param = new HashMap<>();
+        param.put("memberSeq", memberSeq);
+        param.put("balanceAfter", balanceAfter);
+        return mybatis.insert(NS + "insertTicketUse", param);
+    }
+
     // ===== 채팅창 사이드 프로필 =====
 
     // 이상형 매칭 방의 상대 프로필 (방이 없거나 내가 참여자가 아니면 null)

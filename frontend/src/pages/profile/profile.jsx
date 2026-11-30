@@ -4,6 +4,7 @@ import useAuthStore from '../../stores/useAuthStore';
 import Client from '../../api/client';
 import styles from './profile.module.css';
 import ob from '../onboarding/onboarding.module.css';   // 수정 모드 칩·입력칸 (온보딩과 같은 모양)
+import toast from '../../utils/toast';
 import {
     MBTI_LIST, JOB_LIST, DRINKING_LIST, SMOKING_LIST, RELIGION_LIST,
     FACE_TYPE_LIST, SKIN_TYPE_LIST, LOVE_TYPE_LIST, HOBBY_LIST,
@@ -307,8 +308,8 @@ function Profile() {
     const handlePhotoChange = async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        if (!file.type.startsWith('image/')) { alert('이미지 파일만 올릴 수 있어요.'); return; }
-        if (file.size > MAX_PHOTO_SIZE) { alert('사진은 10MB까지 올릴 수 있어요.'); return; }
+        if (!file.type.startsWith('image/')) { toast.warning('이미지 파일만 올릴 수 있어요.'); return; }
+        if (file.size > MAX_PHOTO_SIZE) { toast.warning('사진은 10MB까지 올릴 수 있어요.'); return; }
 
         // 고른 사진을 업로드 전에 바로 보여주기 (기다리는 동안 미리보기)
         const localPreview = URL.createObjectURL(file);
@@ -328,13 +329,13 @@ function Profile() {
             setPhotoVersion((v) => v + 1);       // 주소가 같아도 서버에서 새 사진 다시 받기
             window.dispatchEvent(new Event('silhouette-profile-updated'));
             window.dispatchEvent(new Event('profileUpdated'));
-            alert('프로필 사진이 변경되었습니다.');
+            toast.success('프로필 사진이 변경되었습니다!');
         } catch (err) {
             setPhotoVersion((v) => v + 1);       // 실패하면 원래 사진으로 되돌리기
             const status = err.response?.status;
-            if (status === 401) { alert('로그인이 필요합니다.'); navigate('/login'); }
-            else if (status === 413) alert('사진 용량이 너무 커요.');
-            else { console.error(err); alert('사진 변경에 실패했습니다.'); }
+            if (status === 401) { toast.error('로그인이 필요합니다.'); navigate('/login'); }
+            else if (status === 413) toast.error('사진 용량이 너무 커요.');
+            else { console.error(err); toast.error('사진 변경에 실패했습니다.'); }
         } finally {
             setUploading(false);
             // 미리보기 주소는 서버 사진이 다시 그려진 뒤 정리
@@ -486,10 +487,10 @@ function Profile() {
             setEditing(false);
             setForm(null);
             window.scrollTo({ top: 0, behavior: 'smooth' });
-            alert('프로필이 수정되었습니다.');
+            toast.success('프로필이 수정되었습니다!');
         } catch (err) {
             const status = err.response?.status;
-            if (status === 401) { alert('로그인이 필요합니다.'); navigate('/login'); }
+            if (status === 401) { toast.error('로그인이 필요합니다.'); navigate('/login'); }
             else if (status === 400) setError(typeof err.response.data === 'string' ? err.response.data : '입력값을 다시 확인해 주세요.');
             else { console.error(err); setError('저장에 실패했습니다. 잠시 후 다시 시도해 주세요.'); }
         } finally {

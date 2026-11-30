@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../../stores/useAuthStore';
 import Client from '../../api/client';
 import styles from './reportbutton.module.css';
+import toast from '../../utils/toast';
 
 /* =========================================================
    신고 버튼 + 사유 선택 창 (게시글 · 댓글 공통) - 담당: 권형석
@@ -48,12 +49,12 @@ function ReportButton({ targetType, targetSeq, small = false }) {
     const openModal = (e) => {
         e.stopPropagation();   // 댓글 줄 클릭 이벤트와 겹치지 않게
         if (!token) {
-            alert('로그인 후 신고할 수 있어요.');
+            toast.warning('로그인 후 신고할 수 있어요.');
             navigate('/login');
             return;
         }
         if (reported) {
-            alert(`이미 신고한 ${label}이에요.`);
+            toast.info(`이미 신고한 ${label}이에요.`);
             return;
         }
         setOpen(true);
@@ -84,13 +85,13 @@ function ReportButton({ targetType, targetSeq, small = false }) {
             setOpen(false);
             setReason('');
             setDetail('');
-            alert('신고가 접수되었어요. 관리자가 확인 후 처리할게요.');
+            toast.success('신고가 접수되었어요. 관리자가 확인 후 처리할게요.');
         } catch (err) {
             const status = err.response?.status;
             const msg = err.response?.data?.message;
-            if (status === 401) { alert('로그인이 필요합니다.'); navigate('/login'); }
-            else if (status === 409) { setReported(true); setOpen(false); alert(`이미 신고한 ${label}이에요.`); }
-            else if (status === 404) { setOpen(false); alert(`삭제되었거나 없는 ${label}이에요.`); }
+            if (status === 401) { toast.error('로그인이 필요합니다.'); navigate('/login'); }
+            else if (status === 409) { setReported(true); setOpen(false); toast.info(`이미 신고한 ${label}이에요.`); }
+            else if (status === 404) { setOpen(false); toast.error(`삭제되었거나 없는 ${label}이에요.`); }
             else if (status === 400) setError(msg || '본인 글은 신고할 수 없거나, 입력값이 올바르지 않아요.');
             else { console.error(err); setError('신고에 실패했어요. 잠시 후 다시 시도해 주세요.'); }
         } finally {

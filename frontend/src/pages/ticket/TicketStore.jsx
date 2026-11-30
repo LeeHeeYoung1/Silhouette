@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Client from '../../api/client';
 import styles from './ticket.module.css';
 import * as PortOne from '@portone/browser-sdk/v2';
+import toast from '../../utils/toast';
 
 // 이용권 수량별 비주얼 일러스트 이미지
 const getTicketImage = (ticketCount) => {
@@ -141,22 +142,22 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
   // [결제하기] 클릭 -> 주문 생성 -> PortOne 결제창 -> 서버 검증
   const handlePayment = async () => {
     if (!selectedProduct) {
-      alert('구매할 이용권을 선택해 주세요.');
+      toast.warning('구매할 이용권을 선택해 주세요.');
       return;
     }
     if (!agreeTerms || !agreePrivacy || !agreeConfirm) {
-      alert('주문 진행을 위해 필수 약관에 모두 동의해 주세요.');
+      toast.warning('주문 진행을 위해 필수 약관에 모두 동의해 주세요.');
       return;
     }
     if (finalPrice <= 0) {
-      alert('결제 금액이 0원인 주문은 결제할 수 없습니다.');
+      toast.warning('결제 금액이 0원인 주문은 결제할 수 없습니다.');
       return;
     }
 
     const storeId = import.meta.env.VITE_PORTONE_STORE_ID;
     const channelKey = import.meta.env.VITE_PORTONE_CHANNEL_KEY;
     if (!storeId || !channelKey) {
-      alert('frontend/.env.local에 PortOne Store ID와 Channel Key를 설정해 주세요.');
+      toast.error('PortOne 결제 환경설정(Store ID / Channel Key)을 확인해 주세요.');
       return;
     }
 
@@ -186,7 +187,7 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
       });
 
       if (payRequest?.code) {
-        alert(payRequest.message || '결제가 취소되었거나 실패했습니다.');
+        toast.error(payRequest.message || '결제가 취소되었거나 실패했습니다.');
         return;
       }
 
@@ -204,12 +205,13 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
         onWalletUpdate({ ticketBalance: newTicketCount, mileageBalance: newMileage });
       }
 
+      toast.success('이용권 결제가 완료되었습니다!');
       setShowSuccessModal(true);
       setUsedMileage(0);
       setMileageInput('');
     } catch (err) {
       console.error('결제 오류:', err);
-      alert(err.response?.data?.message || err.message || '결제 처리 중 오류가 발생했습니다.');
+      toast.error(err.response?.data?.message || err.message || '결제 처리 중 오류가 발생했습니다.');
     } finally {
       setIsProcessing(false);
     }

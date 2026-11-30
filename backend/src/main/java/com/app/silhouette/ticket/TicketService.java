@@ -304,6 +304,41 @@ public class TicketService {
         return result;
     }
 
+    /**
+     * 추가 매칭 진행 등을 위해 보유 이용권 1장을 차감
+     */
+    @Transactional
+    public MemberWalletDTO useTicket(Long memberSeq, String description) {
+        return useTicket(memberSeq, "MATCH_USE", description);
+    }
+
+    /**
+     * 매칭 성사 시 또는 추가 매칭을 위해 보유 이용권 1장을 특정 SourceType으로 차감
+     */
+    @Transactional
+    public MemberWalletDTO useTicket(Long memberSeq, String sourceType, String description) {
+        MemberWalletDTO wallet = lockAndReadBalances(memberSeq);
+        if (wallet.getTicketBalance() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "보유 중인 이용권이 없습니다.");
+        }
+        int nextBalance = wallet.getTicketBalance() - 1;
+        syncWallet(memberSeq, nextBalance, wallet.getMileageBalance());
+
+        TicketLedgerDTO ticketLedger = new TicketLedgerDTO();
+        ticketLedger.setMemberSeq(memberSeq);
+        ticketLedger.setSourceType(sourceType != null ? sourceType : "MATCH_USE");
+        ticketLedger.setChangeAmount(-1);
+        ticketLedger.setBalanceAfter(nextBalance);
+        ticketLedger.setDescription(description != null ? description : "매칭 추가 이용권 사용");
+        ticketDAO.insertTicketLedger(ticketLedger);
+
+        MemberWalletDTO result = new MemberWalletDTO();
+        result.setMemberSeq(memberSeq);
+        result.setTicketBalance(nextBalance);
+        result.setMileageBalance(wallet.getMileageBalance());
+        return result;
+    }
+
     /*
      * 잔액의 기준은 원장(MILEAGE_LEDGER · TICKET_LEDGER)의 가장 최근 BALANCE_AFTER
      * - 출석체크 · 룰렛 · 이벤트 보상과 같은 기준이라, 이벤트로 받은 마일리지·이용권도 결제에 함께 반영됨

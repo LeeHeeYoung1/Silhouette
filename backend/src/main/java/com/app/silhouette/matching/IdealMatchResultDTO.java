@@ -4,6 +4,7 @@ package com.app.silhouette.matching;
 public class IdealMatchResultDTO {
 
     private String status;               // WAITING(상대 대기 중) / MATCHED(매칭 성공) / IDLE(대기열에 없음)
+                                         // NO_TICKET(대기 중 매칭권이 없어져 대기 종료)
     private Integer partner_seq;         // 매칭된 상대 (WAITING이면 null)
     private Integer ideal_matching_seq;
     private Integer chat_room_seq;

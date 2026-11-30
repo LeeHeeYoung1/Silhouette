@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import useAuthStore from '../../stores/useAuthStore';
 import styles from './login.module.css';
 import Client from '../../api/client';
+import toast from '../../utils/toast';
 
 const REGEX_PASSWORD =
   /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[!@#$%^&*()_+[\]{};':"\\|,.<>/?~`-]).{8,20}$/;
@@ -255,15 +256,15 @@ function Login() {
         newPassword,
       });
 
-      alert(resp.data?.message || '비밀번호가 성공적으로 변경되었습니다.');
+      toast.success(resp.data?.message || '비밀번호가 성공적으로 변경되었습니다.');
       setLoginId(findPwForm.id.trim());
       setPassword('');
       handleViewChange('login');
     } catch (err) {
       setFindPwStatus('ERROR');
-      setFindPwMessage(
-        err.response?.data?.message || '비밀번호 재설정에 실패했습니다.'
-      );
+      const errMsg = err.response?.data?.message || '비밀번호 재설정에 실패했습니다.';
+      setFindPwMessage(errMsg);
+      toast.error(errMsg);
     } finally {
       setIsResettingPw(false);
     }
@@ -275,11 +276,13 @@ function Login() {
 
     if (!loginId.trim()) {
       setErrorMessage('아이디를 입력해 주세요.');
+      toast.warning('아이디를 입력해 주세요.');
       return;
     }
 
     if (!password) {
       setErrorMessage('비밀번호를 입력해 주세요.');
+      toast.warning('비밀번호를 입력해 주세요.');
       return;
     }
 
@@ -296,6 +299,7 @@ function Login() {
         role: resp.data.role
       });
 
+      toast.success('로그인 성공! 환영합니다.');
       navigate('/');
     } catch (error) {
       const data = error.response?.data;
@@ -304,6 +308,7 @@ function Login() {
           ? data
           : data?.message || '아이디 또는 비밀번호가 일치하지 않습니다.';
       setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setIsLoading(false);
     }

@@ -5,11 +5,14 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.LongSupplier;
 
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
+
+import com.app.silhouette.blind.BlindService;
 
 @Service
 public class IdealMatchingService {
@@ -20,12 +23,23 @@ public class IdealMatchingService {
     private static final String QUEUE_WAITING = "WAITING";
     private static final String QUEUE_MATCHED = "MATCHED";
 
+    // 매칭권이 없어 매칭할 수 없음 (프론트로 가는 상태값)
+    static final String NO_TICKET = "NO_TICKET";
+    // 상대가 매칭권이 없음 (내부용: 상대를 대기열에서 빼고 다른 후보를 찾음)
+    private static final String TARGET_NO_TICKET = "TARGET_NO_TICKET";
+    static final String NO_TICKET_MESSAGE =
+            "오늘 무료 이상형 매칭(하루 3회)을 모두 사용했어요. 매칭권을 구매하면 계속 이용할 수 있어요.";
+
     // 이 시간 동안 상태 확인(3초 폴링)이 없으면 창을 닫고 나간 대기자로 보고 대기열에서 뺀다
     // 브라우저는 백그라운드 탭의 타이머를 최대 1분에 한 번으로 늦추므로 1분보다 넉넉하게 잡음
     static final long STALE_MILLIS = 90_000;
 
     private final IdealMatchingDAO dao;
     private final TransactionTemplate tx;
+    private final IdealTicketService tickets;
+    private final BlindService blindService;
+
+    static final String BLIND_BUSY_MESSAGE = "블라인드 매칭 대기 중이에요. 블라인드 매칭을 먼저 취소해 주세요.";
 
     // 회원별 대기 시작 시각(ms). 대기가 길수록 매칭 기준점을 낮추는 데 사용
     // 서버가 재시작되면 비워지고, 그 뒤 처음 확인한 시각부터 다시 잰다
@@ -37,9 +51,12 @@ public class IdealMatchingService {
     // 현재 시각 (테스트에서 시간을 바꿔 끼우기 위해 분리)
     LongSupplier clock = System::currentTimeMillis;
 
-    IdealMatchingService(IdealMatchingDAO dao, TransactionTemplate tx) {
+    IdealMatchingService(IdealMatchingDAO dao, TransactionTemplate tx, IdealTicketService tickets,
+            BlindService blindService) {
         this.dao = dao;
         this.tx = tx;
+        this.tickets = tickets;
+        this.blindService = blindService;
     }
 
     // =========================================================
@@ -62,10 +79,24 @@ public class IdealMatchingService {
 
         // 처음 신청이면 대기열 등록 (WAITING이면 이미 대기 중 → 그대로 후보 탐색)
         if (queue == null) {
+            // 오늘 무료 횟수도, 구매 매칭권도 없으면 대기열에 넣지 않음 (실제 차감은 매칭 성사 때)
+            // 블라인드 매칭 대기 중이면 이상형 매칭을 같이 돌리지 않음
+            if (blindService.isWaiting(me)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, BLIND_BUSY_MESSAGE);
+            }
+            if (!tickets.summary(me).canUse()) {
+                throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, NO_TICKET_MESSAGE);
+            }
             try {
                 dao.insertQueue(me);
             } catch (DuplicateKeyException e) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 매칭이 진행 중이에요.");
+            }
+            // 등록 후 한 번 더 확인: 위 확인과 등록 사이에 블라인드 대기에 들어간 경우
+            // (블라인드 쪽은 대기열 잠금 안에서 이상형 대기열을 확인하므로, 둘 다 통과하는 경우는 없음)
+            if (blindService.isWaiting(me)) {
+                dao.deleteWaitingQueue(me);
+                throw new ResponseStatusException(HttpStatus.CONFLICT, BLIND_BUSY_MESSAGE);
             }
             waitStartedAt.put(me, clock.getAsLong());
         }
@@ -88,11 +119,28 @@ public class IdealMatchingService {
                 return IdealMatchResultDTO.waiting();   // 후보 없음 → 대기
             }
 
-            IdealMatchResultDTO result = tx.execute(status -> confirm(me, cand, status));
-            if (result != null) {
-                return result;                          // 매칭 성공
+            IdealMatchResultDTO result;
+            try {
+                result = tx.execute(status -> confirm(me, cand, status));
+            } catch (PessimisticLockingFailureException e) {
+                // 두 사람이 동시에 서로를 매칭하다 교착(ORA-00060) → 롤백됐으니 다시 시도
+                continue;
             }
-            // null → 다른 사람이 그 후보를 먼저 데려감 → 다시 시도
+            if (result == null) {
+                continue;                               // 다른 사람이 그 후보를 먼저 데려감 → 다시 시도
+            }
+            if (TARGET_NO_TICKET.equals(result.getStatus())) {
+                // 대기 중에 상대 매칭권이 없어짐(환불 등) → 상대를 대기열에서 빼고 다른 후보 탐색
+                dao.deleteWaitingQueue(cand.getCandidateSeq());
+                forget(cand.getCandidateSeq());
+                continue;
+            }
+            if (NO_TICKET.equals(result.getStatus())) {
+                // 대기 중에 내 매칭권이 없어짐 → 대기 종료
+                dao.deleteWaitingQueue(me);
+                forget(me);
+            }
+            return result;                              // 매칭 성공 또는 매칭권 없음
         }
         return IdealMatchResultDTO.waiting();
     }
@@ -107,6 +155,22 @@ public class IdealMatchingService {
             status.setRollbackOnly();
             return null;
         }
+
+        // 매칭권 확인 + 차감 (두 사람 지갑을 번호 순서대로 잠가 교착 방지)
+        tickets.lock(Math.min(me, target));
+        tickets.lock(Math.max(me, target));
+        IdealTicketDTO myTicket = tickets.summary(me);
+        IdealTicketDTO targetTicket = tickets.summary(target);
+        if (!myTicket.canUse()) {
+            status.setRollbackOnly();
+            return new IdealMatchResultDTO(NO_TICKET, null, null, null, null);
+        }
+        if (!targetTicket.canUse()) {
+            status.setRollbackOnly();
+            return new IdealMatchResultDTO(TARGET_NO_TICKET, null, null, null, null);
+        }
+        tickets.consume(me, myTicket);
+        tickets.consume(target, targetTicket);
 
         IdealMatchingDTO dto = new IdealMatchingDTO();
         dto.setMemberSeq1(me);
@@ -170,6 +234,13 @@ public class IdealMatchingService {
             }
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "대기 중인 매칭이 없어요.");
         }
+    }
+
+    // =========================================================
+    // 잔여 매칭권 (메인 화면 표시용)
+    // =========================================================
+    public IdealTicketDTO ticket(String loginId) {
+        return tickets.summary(getMemberSeq(loginId));
     }
 
     // =========================================================

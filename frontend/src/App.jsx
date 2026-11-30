@@ -30,12 +30,16 @@ import Ticket from './pages/ticket/ticket';
 
 import Onboarding from './pages/onboarding/onboarding';
 import BlindChatting from './pages/blindChatting/blindChatting';
+import { Toaster } from 'sonner';
+import './utils/toast';
 
 
 function App() {
   return (
-    <Routes>
-      {/* 상단 헤더 및 공통 레이아웃 */}
+    <>
+      <Toaster position="top-center" richColors closeButton />
+      <Routes>
+        {/* 상단 헤더 및 공통 레이아웃 */}
       <Route element={<Layout />}>
         <Route path="/" element={<Home />} />
         <Route path="/home" element={<Home />} />
@@ -107,6 +111,7 @@ function App() {
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   );
 }
 

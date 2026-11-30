@@ -39,6 +39,12 @@ public class IdealMatchingController {
         return ResponseEntity.ok("매칭 대기를 취소했어요.");
     }
 
+    // 잔여 매칭권 → { dailyLimit, dailyUsed, dailyRemaining, paidTickets }
+    @GetMapping("/ticket")
+    public ResponseEntity<IdealTicketDTO> ticket(@RequestAttribute("id") String loginId) {
+        return ResponseEntity.ok(service.ticket(loginId));
+    }
+
     // 이상형 매칭 채팅방의 상대 프로필 (채팅창 사이드 표시용, 이상형 방이 아니면 404)
     @GetMapping("/room/{chatRoomSeq}/partner")
     public ResponseEntity<IdealPartnerProfileDTO> partner(@RequestAttribute("id") String loginId,
