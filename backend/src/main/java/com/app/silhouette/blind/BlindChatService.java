@@ -64,6 +64,9 @@ public class BlindChatService {
     @Value("${blind.daily-match-limit:3}")
     private volatile int dailyMatchLimit = 3;
 
+    @Value("${blind.matching-enabled:true}")
+    private volatile boolean matchingEnabled = true;
+
     public BlindChatService(BlindDAO dao, TransactionTemplate tx, SimpMessagingTemplate messagingTemplate) {
         this.dao = dao;
         this.tx = tx;
@@ -103,10 +106,21 @@ public class BlindChatService {
         }
     }
 
+    public boolean isMatchingEnabled() {
+        return matchingEnabled;
+    }
+
+    public void setMatchingEnabled(boolean matchingEnabled) {
+        this.matchingEnabled = matchingEnabled;
+    }
+
     // =========================================================
     // 매칭 제한 및 이용권 상태 확인
     // =========================================================
     public MatchLimitStatusDTO checkMatchLimit(String loginId) {
+        if (loginId == null || loginId.trim().isEmpty()) {
+            return new MatchLimitStatusDTO(dailyMatchLimit, 0, dailyMatchLimit, 0, matchingEnabled);
+        }
         long memberSeq = getMemberSeq(loginId);
         int todayMatches = dao.countTodayMatches(memberSeq);
         int todayTicketsUsed = dao.countTodayMatchTicketUse(memberSeq);
@@ -120,7 +134,7 @@ public class BlindChatService {
             ticketBalance = ticketDAO.selectLatestTicketBalance(memberSeq);
         }
 
-        return new MatchLimitStatusDTO(dailyMatchLimit, todayMatches, remainingFree, ticketBalance);
+        return new MatchLimitStatusDTO(dailyMatchLimit, todayMatches, remainingFree, ticketBalance, matchingEnabled);
     }
 
     public void resetTodayMatchesForTest() {

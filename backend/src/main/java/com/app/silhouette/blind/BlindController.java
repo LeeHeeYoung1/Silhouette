@@ -42,7 +42,7 @@ public class BlindController {
     // ===================== 매칭 제한 및 이용권 확인 =====================
 
     @GetMapping("/match/status")
-    public MatchLimitStatusDTO checkMatchLimit(@RequestAttribute("id") String loginId) {
+    public MatchLimitStatusDTO checkMatchLimit(@RequestAttribute(value = "id", required = false) String loginId) {
         return chatService.checkMatchLimit(loginId);
     }
 

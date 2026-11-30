@@ -7,16 +7,22 @@ public class MatchLimitStatusDTO {
     private int ticketBalance;       // 보유 중인 이용권 잔여 개수
     private boolean hasTicket;       // ticketBalance > 0
     private boolean canMatchFree;    // 무료 매칭 가능 여부 (remainingFreeCount > 0)
+    private boolean matchingEnabled = true; // 매칭 시스템 활성화 여부 (ON/OFF)
 
     public MatchLimitStatusDTO() {}
 
     public MatchLimitStatusDTO(int dailyMatchLimit, int todayMatchCount, int remainingFreeCount, int ticketBalance) {
+        this(dailyMatchLimit, todayMatchCount, remainingFreeCount, ticketBalance, true);
+    }
+
+    public MatchLimitStatusDTO(int dailyMatchLimit, int todayMatchCount, int remainingFreeCount, int ticketBalance, boolean matchingEnabled) {
         this.dailyMatchLimit = dailyMatchLimit;
         this.todayMatchCount = todayMatchCount;
         this.remainingFreeCount = remainingFreeCount;
         this.ticketBalance = ticketBalance;
         this.hasTicket = ticketBalance > 0;
         this.canMatchFree = remainingFreeCount > 0;
+        this.matchingEnabled = matchingEnabled;
     }
 
     public int getDailyMatchLimit() { return dailyMatchLimit; }
@@ -36,4 +42,7 @@ public class MatchLimitStatusDTO {
 
     public boolean isCanMatchFree() { return canMatchFree; }
     public void setCanMatchFree(boolean canMatchFree) { this.canMatchFree = canMatchFree; }
+
+    public boolean isMatchingEnabled() { return matchingEnabled; }
+    public void setMatchingEnabled(boolean matchingEnabled) { this.matchingEnabled = matchingEnabled; }
 }

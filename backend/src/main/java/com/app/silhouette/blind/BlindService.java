@@ -46,6 +46,12 @@ public class BlindService {
     // 대기열 등록 → 조건 맞는 상대가 있으면 바로 매칭
     // =========================================================
     public void joinQueue(String loginId, String sessionId) {
+        if (!chatService.isMatchingEnabled()) {
+            messagingTemplate.convertAndSend("/sub/user/" + loginId + "/match",
+                    Map.of("status", "MAINTENANCE", "message", "현재 블라인드 매칭 시스템 점검 중입니다."));
+            return;
+        }
+
         BlindQueueMemberDTO member = dao.selectQueueMember(loginId);
         if (member == null) {
             return;
