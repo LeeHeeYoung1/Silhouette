@@ -62,7 +62,7 @@ public class BlindService {
     public void joinQueue(String loginId, String sessionId) {
         if (!chatService.isMatchingEnabled()) {
             messagingTemplate.convertAndSend("/sub/user/" + loginId + "/match",
-                    Map.of("status", "MAINTENANCE", "message", "현재 블라인드 매칭 시스템 점검 중입니다."));
+                    (Object) Map.of("status", "MAINTENANCE", "message", "현재 블라인드 매칭 시스템 점검 중입니다."));
             return;
         }
 
@@ -70,7 +70,7 @@ public class BlindService {
         MatchLimitStatusDTO limit = chatService.checkMatchLimit(loginId);
         if (limit.getRemainingFreeCount() <= 0 && limit.getTicketBalance() <= 0) {
             messagingTemplate.convertAndSend("/sub/user/" + loginId + "/match",
-                    Map.of("status", "NO_TICKET", "message", "오늘 무료 매칭을 모두 사용했습니다. 이용권을 구매해 주세요."));
+                    (Object) Map.of("status", "NO_TICKET", "message", "오늘 무료 매칭을 모두 사용했습니다. 이용권을 구매해 주세요."));
             return;
         }
 
@@ -92,7 +92,7 @@ public class BlindService {
             if (idealDao.selectQueueStatus(member.getMemberSeq().intValue()) != null) {
                 queue.remove(loginId);
                 messagingTemplate.convertAndSend("/sub/user/" + loginId + "/match",
-                        Map.of("status", "BUSY", "message", BUSY_MESSAGE));
+                        (Object) Map.of("status", "BUSY", "message", BUSY_MESSAGE));
                 return;
             }
 
