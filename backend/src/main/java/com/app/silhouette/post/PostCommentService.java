@@ -13,7 +13,6 @@ import org.springframework.web.server.ResponseStatusException;
 import com.app.silhouette.admin.AdminService;
 import com.app.silhouette.commons.AuthMemberDTO;
 import com.app.silhouette.commons.AuthMemberService;
-import com.app.silhouette.commons.XssUtils;
 
 /* =========================================================
    댓글 Service
@@ -66,10 +65,10 @@ public class PostCommentService {
 			}
 		}
 
-		// 5) 서버가 정하는 값 채우기 (화면이 보낸 회원번호는 무시, XSS 방어 + 금칙어 필터링)
+		// 5) 서버가 정하는 값 채우기 (화면이 보낸 회원번호는 무시, 금칙어 필터링)
 		dto.setPostSeq(postSeq);
 		dto.setMemberSeq(memberSeq);
-		dto.setContent(adminService.filterText(XssUtils.sanitize(content)));
+		dto.setContent(adminService.filterText(content));
 
 		// 6) 저장 + 댓글 수 +1
 		postCommentDAO.insertComment(dto);
@@ -145,7 +144,7 @@ public class PostCommentService {
 		String content = checkContent(dto.getContent());
 		checkActivePost(postSeq);
 
-		content = adminService.filterText(XssUtils.sanitize(content));
+		content = adminService.filterText(content);
 		int result = postCommentDAO.updateComment(postSeq, postCommentSeq, memberSeq, content);
 		if (result == 0) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "본인 댓글만 수정할 수 있습니다.");

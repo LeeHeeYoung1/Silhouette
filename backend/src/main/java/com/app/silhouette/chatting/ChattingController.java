@@ -20,8 +20,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.app.silhouette.commons.XssUtils;
-
 import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
@@ -443,7 +441,6 @@ public class ChattingController {
         }
 
         message.setSender_seq(memberSeq);
-        message.setMessage_content(XssUtils.sanitize(message.getMessage_content()));
         message.setMessage_type("TEXT");
         message.setSystem_event_type(null);
         message.setCreated_at(new Date());

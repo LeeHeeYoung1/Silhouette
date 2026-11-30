@@ -16,7 +16,6 @@ import org.springframework.web.server.ResponseStatusException;
 import com.app.silhouette.admin.AdminService;
 import com.app.silhouette.commons.AuthMemberDTO;
 import com.app.silhouette.commons.AuthMemberService;
-import com.app.silhouette.commons.XssUtils;
 
 import com.google.cloud.storage.Blob;
 import com.google.cloud.storage.BlobId;
@@ -89,9 +88,9 @@ public class PostService {
 		dto.setBoardType(boardType);
 		checkPostInput(dto, boardType);
 
-		// 금칙어 필터링 및 XSS 방어 적용
-		dto.setTitle(adminService.filterText(XssUtils.sanitize(dto.getTitle())));
-		dto.setContent(adminService.filterText(XssUtils.sanitize(dto.getContent())));
+		// 금칙어 필터링 적용
+		dto.setTitle(adminService.filterText(dto.getTitle()));
+		dto.setContent(adminService.filterText(dto.getContent()));
 
 		// ③ 첨부파일 검사 (개수 · 크기 · 확장자) — 저장 전에 전부 검사
 		if (files != null && files.size() > MAX_FILES) {
@@ -289,9 +288,9 @@ public class PostService {
 		// 2) 원래 게시판 기준으로 입력값 검사 (익명 글이면 카테고리 '익명' 고정)
 		checkPostInput(dto, saved.getBoardType());
 
-		// 금칙어 필터링 및 XSS 방어 적용
-		dto.setTitle(adminService.filterText(XssUtils.sanitize(dto.getTitle())));
-		dto.setContent(adminService.filterText(XssUtils.sanitize(dto.getContent())));
+		// 금칙어 필터링 적용
+		dto.setTitle(adminService.filterText(dto.getTitle()));
+		dto.setContent(adminService.filterText(dto.getContent()));
 
 		// 3) 서버가 정하는 값 채우고 수정 (화면이 보낸 회원번호 · 게시판은 무시)
 		dto.setPostSeq(postSeq);
