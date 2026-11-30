@@ -208,11 +208,7 @@ public class AdminService {
 		blindChatService.setVoteSeconds(dto.getVoteSeconds());
 		blindChatService.setDailyMatchLimit(dto.getDailyMatchLimit());
 		blindChatService.setMatchingEnabled(dto.isMatchingEnabled());
+		blindChatService.persistBlindConfig();
 		return new BlindConfigDTO(blindChatService.getTimeLimitMin(), blindChatService.getVoteSeconds(), blindChatService.getDailyMatchLimit(), blindChatService.isMatchingEnabled());
-	}
-
-	public void resetTodayMatchesForTest(String authorization) {
-		authMemberService.adminMember(authorization);
-		blindChatService.resetTodayMatchesForTest();
 	}
 }

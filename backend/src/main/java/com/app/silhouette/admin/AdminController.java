@@ -126,11 +126,4 @@ public class AdminController {
 			@RequestBody BlindConfigDTO dto) {
 		return ResponseEntity.ok(adminService.updateBlindConfig(authorization, dto));
 	}
-
-	@PostMapping("/blind-config/reset-today")
-	public ResponseEntity<Map<String, Object>> resetTodayMatches(
-			@RequestHeader(value = "Authorization", required = false) String authorization) {
-		adminService.resetTodayMatchesForTest(authorization);
-		return ResponseEntity.ok(Map.of("message", "오늘 매칭 이력 및 티켓 사용 카운트가 초기화되었습니다."));
-	}
 }
