@@ -306,7 +306,10 @@ function Login() {
       const data = error.response?.data;
       let msg = '아이디 또는 비밀번호가 다릅니다.';
 
-      if (status === 401) {
+      if (!error.response) {
+        // 응답 자체가 없음: 서버가 꺼져 있거나 주소·CORS 문제로 요청이 막힘 (비밀번호 문제가 아님)
+        msg = '서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.';
+      } else if (status === 401) {
         msg = '아이디 또는 비밀번호가 다릅니다.';
       } else if (typeof data === 'string' && data && !data.includes('일시적인 문제')) {
         msg = data;
