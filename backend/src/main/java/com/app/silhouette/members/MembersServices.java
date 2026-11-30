@@ -54,6 +54,11 @@ public class MembersServices {
         return dao.login(id, password);
     }
 
+    // 회원 상태 조회
+    public String selectMemberStatus(String loginId) {
+        return dao.selectMemberStatus(loginId);
+    }
+
     // 회원 권한 조회
     public String selectRole(String loginId) {
         return dao.selectRole(loginId);

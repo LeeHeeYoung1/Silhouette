@@ -26,10 +26,15 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<Map<String, String>> login(@RequestBody Map<String, String> user) throws Exception {
+    public ResponseEntity<?> login(@RequestBody Map<String, String> user) throws Exception {
 
         String id = user.get("id");
         String pw = user.get("pw");
+
+        if (id == null || id.isBlank() || pw == null || pw.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("message", "아이디와 비밀번호를 모두 입력해 주세요."));
+        }
+
         String password = SHA512.encrypt(pw);
 
         int result1 = mServ.login(id, password);
@@ -46,6 +51,18 @@ public class AuthController {
             return ResponseEntity.ok(result);
         }
 
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(null);
+        // 로그인 실패 시 상태 확인 (탈퇴 회원, 정지 회원 등)
+        String status = this.mServ.selectMemberStatus(id);
+        if ("WITHDRAWN".equalsIgnoreCase(status)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "탈퇴처리된 회원입니다."));
+        }
+        if ("SUSPENDED".equalsIgnoreCase(status)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "이용이 정지된 계정입니다. 관리자에게 문의해 주세요."));
+        }
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .body(Map.of("message", "아이디 또는 비밀번호가 일치하지 않습니다."));
     }
 }
