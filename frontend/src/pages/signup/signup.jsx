@@ -1,13 +1,23 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Client from '../../api/client';
 import { INITIAL_TERMS } from '../../mockData';
 import styles from './signup.module.css';
 import toast from '../../utils/toast';
 
+// 만 19세 이상만 가입 가능 (오늘 날짜 기준 만 19세가 되는 최대 생년월일 YYYY-MM-DD)
+const getMaxAdultDate = () => {
+  const today = new Date();
+  const year = today.getFullYear() - 19;
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 function Signup() {
   const navigate = useNavigate();
+  const maxAdultDate = useMemo(() => getMaxAdultDate(), []);
 
   // 현재 스텝 상태
   const [currentStep, setCurrentStep] = useState(1);
@@ -136,6 +146,22 @@ function Signup() {
     if (name === 'password' || name === 'passwordConfirm') {
       setPwConfirmMessage('');
       setIsPwMatched(false);
+    }
+
+    // 생년월일 변경 시 만 19세 이상 성인 여부 실시간 검증
+    if (name === 'birthDate') {
+      if (value && value > maxAdultDate) {
+        setErrors((prev) => ({
+          ...prev,
+          birthDate: '만 19세 이상의 성인만 가입할 수 있습니다.'
+        }));
+      } else {
+        setErrors((prev) => {
+          const next = { ...prev };
+          delete next.birthDate;
+          return next;
+        });
+      }
     }
 
     setFormData((prev) => ({
@@ -486,6 +512,9 @@ function Signup() {
     if (!formData.birthDate) {
       newErrors.birthDate =
         '생년월일을 선택해 주세요.';
+    } else if (formData.birthDate > maxAdultDate) {
+      newErrors.birthDate =
+        '만 19세 이상의 성인만 가입할 수 있습니다.';
     }
 
     if (!formData.zipcode || !formData.address1) {
@@ -918,7 +947,7 @@ function Signup() {
                 className={styles.formLabel}
                 htmlFor="birthDate"
               >
-                생년월일 *
+                생년월일 (만 19세 이상) *
               </label>
 
               <input
@@ -928,7 +957,8 @@ function Signup() {
                 className={styles.input}
                 value={formData.birthDate}
                 onChange={handleChange}
-                max="2027-12-31"
+                max={maxAdultDate}
+                min="1920-01-01"
               />
 
               {errors.birthDate && (
