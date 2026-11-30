@@ -12,6 +12,8 @@ import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.app.silhouette.blind.BlindService;
+
 @Service
 public class IdealMatchingService {
 
@@ -35,6 +37,9 @@ public class IdealMatchingService {
     private final IdealMatchingDAO dao;
     private final TransactionTemplate tx;
     private final IdealTicketService tickets;
+    private final BlindService blindService;
+
+    static final String BLIND_BUSY_MESSAGE = "블라인드 매칭 대기 중이에요. 블라인드 매칭을 먼저 취소해 주세요.";
 
     // 회원별 대기 시작 시각(ms). 대기가 길수록 매칭 기준점을 낮추는 데 사용
     // 서버가 재시작되면 비워지고, 그 뒤 처음 확인한 시각부터 다시 잰다
@@ -46,10 +51,12 @@ public class IdealMatchingService {
     // 현재 시각 (테스트에서 시간을 바꿔 끼우기 위해 분리)
     LongSupplier clock = System::currentTimeMillis;
 
-    IdealMatchingService(IdealMatchingDAO dao, TransactionTemplate tx, IdealTicketService tickets) {
+    IdealMatchingService(IdealMatchingDAO dao, TransactionTemplate tx, IdealTicketService tickets,
+            BlindService blindService) {
         this.dao = dao;
         this.tx = tx;
         this.tickets = tickets;
+        this.blindService = blindService;
     }
 
     // =========================================================
@@ -73,6 +80,10 @@ public class IdealMatchingService {
         // 처음 신청이면 대기열 등록 (WAITING이면 이미 대기 중 → 그대로 후보 탐색)
         if (queue == null) {
             // 오늘 무료 횟수도, 구매 매칭권도 없으면 대기열에 넣지 않음 (실제 차감은 매칭 성사 때)
+            // 블라인드 매칭 대기 중이면 이상형 매칭을 같이 돌리지 않음
+            if (blindService.isWaiting(me)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, BLIND_BUSY_MESSAGE);
+            }
             if (!tickets.summary(me).canUse()) {
                 throw new ResponseStatusException(HttpStatus.PAYMENT_REQUIRED, NO_TICKET_MESSAGE);
             }
@@ -80,6 +91,12 @@ public class IdealMatchingService {
                 dao.insertQueue(me);
             } catch (DuplicateKeyException e) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 매칭이 진행 중이에요.");
+            }
+            // 등록 후 한 번 더 확인: 위 확인과 등록 사이에 블라인드 대기에 들어간 경우
+            // (블라인드 쪽은 대기열 잠금 안에서 이상형 대기열을 확인하므로, 둘 다 통과하는 경우는 없음)
+            if (blindService.isWaiting(me)) {
+                dao.deleteWaitingQueue(me);
+                throw new ResponseStatusException(HttpStatus.CONFLICT, BLIND_BUSY_MESSAGE);
             }
             waitStartedAt.put(me, clock.getAsLong());
         }

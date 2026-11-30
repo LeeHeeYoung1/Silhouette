@@ -607,6 +607,11 @@ function Home() {
                 isBlindWaitingRef.current = false;
                 setIsBlindMatching(false);
                 toast.error(response.message || '현재 블라인드 매칭 시스템 점검 중입니다.');
+              } else if (response.status === 'BUSY') {
+                // 이상형 매칭이 진행 중이라 블라인드 매칭을 같이 할 수 없음 (서버 확인)
+                isBlindWaitingRef.current = false;
+                setIsBlindMatching(false);
+                toast.warning(response.message || '이상형 매칭이 진행 중이에요. 이상형 매칭을 먼저 취소해 주세요.');
               } else if (response.status === 'NO_TICKET') {
                 isBlindWaitingRef.current = false;
                 setIsBlindMatching(false);

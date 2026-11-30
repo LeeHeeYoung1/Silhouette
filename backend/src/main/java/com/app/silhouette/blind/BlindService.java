@@ -11,6 +11,8 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 
+import com.app.silhouette.matching.IdealMatchingDAO;
+
 /*
  * 블라인드 랜덤 매칭 대기열 (메모리)
  *  - 이성끼리만, 서로 차단한 사이는 제외, 먼저 온 순서대로 매칭
@@ -32,11 +34,23 @@ public class BlindService {
     private final BlindDAO dao;
     private final BlindChatService chatService;
     private final SimpMessagingTemplate messagingTemplate;
+    private final IdealMatchingDAO idealDao;
 
-    public BlindService(BlindDAO dao, BlindChatService chatService, SimpMessagingTemplate messagingTemplate) {
+    public BlindService(BlindDAO dao, BlindChatService chatService, SimpMessagingTemplate messagingTemplate,
+            IdealMatchingDAO idealDao) {
         this.dao = dao;
         this.chatService = chatService;
         this.messagingTemplate = messagingTemplate;
+        this.idealDao = idealDao;
+    }
+
+    static final String BUSY_MESSAGE = "이상형 매칭이 진행 중이에요. 이상형 매칭을 먼저 취소해 주세요.";
+
+    // 블라인드 매칭 대기 중인지 (이상형 매칭 신청 시 동시 진행 막기용)
+    public boolean isWaiting(long memberSeq) {
+        synchronized (queue) {
+            return queue.values().stream().anyMatch(w -> w.memberSeq() == memberSeq);
+        }
     }
 
     private record Waiting(String loginId, long memberSeq, String gender, String sessionId) {
@@ -73,6 +87,15 @@ public class BlindService {
         }
 
         synchronized (queue) {
+            // 이상형 매칭 대기(또는 매칭 결과 수신 전)면 블라인드 매칭을 같이 돌리지 않음
+            // 대기열 잠금 안에서 확인 → 이상형 신청 쪽(등록 후 isWaiting 확인)과 동시에 둘 다 통과할 수 없음
+            if (idealDao.selectQueueStatus(member.getMemberSeq().intValue()) != null) {
+                queue.remove(loginId);
+                messagingTemplate.convertAndSend("/sub/user/" + loginId + "/match",
+                        Map.of("status", "BUSY", "message", BUSY_MESSAGE));
+                return;
+            }
+
             queue.remove(loginId);   // 재등록이면 세션 정보만 갱신 (순서는 맨 뒤로)
             Waiting me = new Waiting(loginId, member.getMemberSeq(), member.getGender(), sessionId);
 
