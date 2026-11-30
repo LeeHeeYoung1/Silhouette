@@ -1,16 +1,16 @@
 /* FAQ 작성 · 수정 — Bumble 스타일 */
 .card {
     --fw-accent: #22201e;
-    --fw-bg: #f7f3e6;
+    --fw-bg: #ffffff;
     --fw-input: #ffffff;
-    --fw-border: #e7e0ce;
+    --fw-border: rgba(46, 35, 41, 0.32);
     --fw-text: #22201e;
     --fw-sub: #5c5549;
     max-width: 760px;
     margin: 0 auto;
     padding: 36px;
     border-radius: 32px;
-    border: 0;
+    border: 1px solid var(--fw-border);
     background: var(--fw-bg);
     color: var(--fw-text);
 }
@@ -42,17 +42,18 @@
 .chip {
     padding: 8px 16px;
     border-radius: 999px;
-    border: 0;
+    border: 1px solid var(--fw-border);
     background: var(--fw-input);
     color: var(--fw-sub);
     font-size: 14px;
     font-weight: 700;
     cursor: pointer;
 }
-.chip:hover { background: #fff1c2; color: var(--ink); }
+.chip:hover { background: #fff1c2; color: var(--ink); border-color: var(--ink); }
 .chipActive {
     background: var(--honey);
     color: var(--ink);
+    border-color: var(--ink);
     font-weight: 800;
 }
 
@@ -85,10 +86,10 @@
     font-size: 15px;
     font-weight: 800;
     cursor: pointer;
-    border: 0;
+    border: 1px solid var(--fw-border);
 }
 .cancelBtn { background: #ffffff; color: var(--ink); }
-.submitBtn { background: var(--ink); color: var(--cream); }
+.submitBtn { background: var(--ink); color: var(--cream); border-color: var(--ink); }
 .submitBtn:hover:not(:disabled) { background: var(--honey); color: var(--ink); }
 .cancelBtn:disabled, .submitBtn:disabled { opacity: 0.6; cursor: not-allowed; }
 .notice { padding: 40px 0; text-align: center; color: var(--fw-sub); }
