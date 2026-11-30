@@ -4,6 +4,21 @@
 
 <mapper namespace="EventSpecialMapper">
 
+    <select id="selectMemberSeqByLoginId" parameterType="string" resultType="long">
+        SELECT MEMBER_SEQ
+        FROM MEMBER
+        WHERE LOGIN_ID = #{loginId}
+          AND MEMBER_STATUS = 'ACTIVE'
+    </select>
+
+    <!-- 동시성(더블 클릭) 방어용 회원 행 잠금 -->
+    <select id="lockMemberForUpdate" parameterType="long" resultType="long">
+        SELECT MEMBER_SEQ
+        FROM MEMBER
+        WHERE MEMBER_SEQ = #{memberSeq}
+        FOR UPDATE
+    </select>
+
     <!-- 1. 오늘 날짜 기준 룰렛 참여 여부 확인 -->
     <select id="countTodayRoulette" parameterType="long" resultType="int">
         SELECT COUNT(*)

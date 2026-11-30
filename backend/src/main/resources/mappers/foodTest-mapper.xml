@@ -4,6 +4,13 @@
 
 <mapper namespace="FoodTest">
 
+    <select id="selectMemberSeqByLoginId" parameterType="string" resultType="long">
+        SELECT MEMBER_SEQ
+        FROM MEMBER
+        WHERE LOGIN_ID = #{loginId}
+          AND MEMBER_STATUS = 'ACTIVE'
+    </select>
+
     <!-- 테스트 결과 저장 -->
     <insert id="insertFoodTestResult" parameterType="com.app.silhouette.event.FoodTestResultDTO">
         INSERT INTO FOOD_TEST_RESULT (
@@ -32,15 +39,15 @@
     <!-- 회원의 가장 최근 테스트 결과 1건 조회 -->
     <select id="selectLatestResultByMemberSeq" parameterType="long" resultType="com.app.silhouette.event.FoodTestResultDTO">
         SELECT
-            FOOD_TEST_RESULT_SEQ AS foodTestResultSeq,
-            MEMBER_SEQ           AS memberSeq,
-            RESULT_TYPE          AS resultType,
-            RESULT_TITLE         AS resultTitle,
-            RESULT_EMOJI         AS resultEmoji,
-            TAGS                 AS tags,
-            RECOMMEND_MENU       AS recommendMenu,
-            ANSWERS              AS answers,
-            CREATED_AT           AS createdAt
+            FOOD_TEST_RESULT_SEQ,
+            MEMBER_SEQ,
+            RESULT_TYPE,
+            RESULT_TITLE,
+            RESULT_EMOJI,
+            TAGS,
+            RECOMMEND_MENU,
+            ANSWERS,
+            CREATED_AT
         FROM (
             SELECT *
             FROM FOOD_TEST_RESULT
