@@ -30,8 +30,6 @@ function Layout() {
 
   const isAuthPage = location.pathname === '/login' || location.pathname === '/signup';
   const isChatRoomPage = /^\/(chatting|chat)\//.test(location.pathname);
-
-  const [theme, setTheme] = useState(() => localStorage.getItem('silhouette_theme') || 'light');
   const [showNotifications, setShowNotifications] = useState(false);
   const notificationAreaRef = useRef(null);
   const [notifications, setNotifications] = useState([]);
@@ -44,12 +42,6 @@ function Layout() {
     nickname: '',
     photoUrl: null
   });
-
-  useEffect(() => {
-    if (theme === 'light') document.body.classList.add('theme-light');
-    else document.body.classList.remove('theme-light');
-    localStorage.setItem('silhouette_theme', theme);
-  }, [theme]);
 
   // 로그인 시 관리자 권한(role) 동기화 (항상 관리자 여부 검사)
   useEffect(() => {
@@ -133,8 +125,27 @@ function Layout() {
 
   // 로그아웃 처리
   const handleLogout = () => {
-    logout();
-    navigate('/login');
+    if (window.confirm('로그아웃 하시겠습니까?')) {
+      logout();
+      navigate('/login');
+    }
+  };
+
+  // 회원탈퇴 처리
+  const handleWithdraw = async () => {
+    const confirmed = window.confirm(
+      '정말 회원 탈퇴를 진행하시겠습니까?\n탈퇴 시 계정 정보 및 매칭 데이터가 모두 삭제되며 복구할 수 없습니다.'
+    );
+    if (!confirmed) return;
+
+    try {
+      const resp = await Client.post('/members/withdraw');
+      alert(resp.data?.message || '회원 탈퇴가 완료되었습니다. 그동안 실루엣을 이용해 주셔서 감사합니다.');
+      logout();
+      navigate('/');
+    } catch (error) {
+      alert(error.response?.data?.message || error.response?.data || '회원 탈퇴 처리에 실패했습니다.');
+    }
   };
 
   // 알림 목록과 읽지 않은 개수를 서버에서 다시 가져옵니다.
@@ -344,11 +355,11 @@ function Layout() {
             <span className={styles.brandWordmark}>Silhouette</span>
           </div>
 
-          {/* 로그인/회원가입 화면에서는 메뉴 버튼들을 숨기고, 일반 화면에서만 중앙에 배치 */}
-          {!isAuthPage && location.pathname !== '/' && (
+          {/* 네비게이션 링크: 홈, 이벤트, 게시판, 라이브 (비로그인이거나 히어로/메인네비가 없는 페이지에서만 표시) */}
+          {!isAuthPage && (!token || !isHeroPage) && (
             <nav className={styles.navLinks}>
               {token ? (
-                /* 로그인 이후: 홈, 이벤트, 게시판, 라이브, (관리자일 때 관리자 메뉴) */
+                /* 로그인 이후: 홈, 이벤트, 게시판, 라이브만 남음 (관리자일 때 관리자 메뉴 포함) */
                 <>
                   <NavLink to="/" end className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>홈</NavLink>
                   <NavLink to="/event" end className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>이벤트</NavLink>
@@ -374,14 +385,14 @@ function Layout() {
             </nav>
           )}
 
-          <div className={styles.headerRight}>
-          </div>
+          {/* 상단바 우측 공간 유지 */}
+          <div className={styles.headerRight} />
         </header>
 
-        {/* ================= 2. 로그인 시 우측에 나타나는 새로운 상단바 (로그인/회원가입 페이지에서는 숨김) ================= */}
+        {/* ================= 2. 로그인 시 우측 새 div (친구목록/채팅방 div와 가로길이 340px 일치) ================= */}
         {token && !isAuthPage && (
           <aside className={styles.userBar}>
-            {/* 1. 로그인된 내 프로필 사진 및 닉네임 */}
+            {/* 로그인된 내 프로필 사진 및 닉네임 */}
             <div
               className={styles.userProfileGroup}
               onClick={() => navigate('/mypage')}
@@ -389,13 +400,13 @@ function Layout() {
             >
               <img
                 src={profile.photoUrl || DEFAULT_AVATAR}
-                alt="프로필 사진"
+                alt="내 프로필 사진"
                 className={styles.userAvatar}
               />
               <span className={styles.userNickname}>{profile.nickname || '회원'}</span>
             </div>
 
-            {/* 2. 종모양 알림 이모티콘 및 드롭다운 (닉네임/프로필 오른쪽) */}
+            {/* 종모양 알림 버튼 (프로필 닉네임과 마이페이지 버튼 사이) */}
             <div className={styles.notificationArea} ref={notificationAreaRef}>
               <button
                 type="button"
@@ -508,23 +519,32 @@ function Layout() {
               )}
             </div>
 
-            {/* 3. 마이페이지 버튼 */}
-            <button
-              type="button"
-              className={styles.userActionBtn}
-              onClick={() => navigate('/mypage')}
-            >
-              마이페이지
-            </button>
+            {/* 마이페이지, 회원탈퇴, 로그아웃 버튼 */}
+            <div className={styles.userButtonGroup}>
+              <button
+                type="button"
+                className={styles.userActionBtn}
+                onClick={() => navigate('/mypage')}
+              >
+                마이페이지
+              </button>
 
-            {/* 4. 로그아웃 버튼 */}
-            <button
-              type="button"
-              className={`${styles.userActionBtn} ${styles.logoutBtn}`}
-              onClick={handleLogout}
-            >
-              로그아웃
-            </button>
+              <button
+                type="button"
+                className={`${styles.userActionBtn} ${styles.withdrawBtn}`}
+                onClick={handleWithdraw}
+              >
+                회원탈퇴
+              </button>
+
+              <button
+                type="button"
+                className={`${styles.userActionBtn} ${styles.logoutBtn}`}
+                onClick={handleLogout}
+              >
+                로그아웃
+              </button>
+            </div>
           </aside>
         )}
       </div>
