@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.app.silhouette.commons.XssUtils;
 import com.app.silhouette.profile.ProfileDAO;
 import com.app.silhouette.ticket.TicketDAO;
 import com.app.silhouette.ticket.TicketService;
@@ -318,6 +319,7 @@ public class BlindChatService {
         if (text.length() > MAX_MESSAGE_LENGTH) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "메시지는 " + MAX_MESSAGE_LENGTH + "자까지 보낼 수 있어요.");
         }
+        text = XssUtils.sanitize(text);
 
         // AI 추천을 골라서 보낸 경우: 내 추천이고 이 방의 것이며 아직 안 쓴 것만 인정
         BlindSuggestionDTO suggestion = null;

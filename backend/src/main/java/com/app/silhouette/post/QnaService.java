@@ -16,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.app.silhouette.commons.AuthMemberDTO;
 import com.app.silhouette.commons.AuthMemberService;
+import com.app.silhouette.commons.XssUtils;
 
 @Service
 public class QnaService {
@@ -268,8 +269,8 @@ public class QnaService {
         if (content.isEmpty()) throw bad("내용을 입력해 주세요.");
         if (content.length() > MAX_CONTENT) throw bad("내용은 " + MAX_CONTENT + "자까지 입력할 수 있어요.");
 
-        dto.setTitle(title);
-        dto.setContent(content);
+        dto.setTitle(XssUtils.sanitize(title));
+        dto.setContent(XssUtils.sanitize(content));
         dto.setIsSecret("Y".equals(dto.getIsSecret()) ? "Y" : "N");
     }
 
@@ -284,7 +285,7 @@ public class QnaService {
         String text = content == null ? "" : content.trim();
         if (text.isEmpty()) throw bad("답변 내용을 입력해 주세요.");
         if (text.length() > MAX_ANSWER) throw bad("답변은 " + MAX_ANSWER + "자까지 입력할 수 있어요.");
-        return text;
+        return XssUtils.sanitize(text);
     }
 
     private void changeStatus(long qnaSeq, String status) {
