@@ -38,9 +38,10 @@
 
 	<!-- ===================== 목록 (페이징 + 검색) ===================== -->
 
-	<!-- 목록 조건: 게시판 + 카테고리 + 검색 (count와 목록이 같이 사용) -->
+	<!-- 목록 조건: 게시판 + 카테고리 + 검색 (count와 목록이 같이 사용, 탈퇴 회원 게시글 제외) -->
 	<sql id="postListWhere">
 		where p.is_deleted = 'N'
+		  and m.member_status &lt;&gt; 'WITHDRAWN'
 		  and p.board_type = #{boardType}
 		<if test="category != null and category != ''">
 		  and p.category = #{category}
@@ -129,6 +130,7 @@
 		  join member m on p.member_seq = m.member_seq
 		 where p.post_seq = #{postSeq}
 		   and p.is_deleted = 'N'
+		   and m.member_status &lt;&gt; 'WITHDRAWN'
 	</select>
 
 	<!-- 첨부파일 목록 -->
@@ -158,6 +160,7 @@
 		  join member m on p.member_seq = m.member_seq
 		 where p.post_seq = #{postSeq}
 		   and p.is_deleted = 'N'
+		   and m.member_status &lt;&gt; 'WITHDRAWN'
 	</select>
 
 	<!-- 게시글 수정 (본인 글 + 삭제 안 된 글만, BOARD_TYPE은 못 바꿈) -->

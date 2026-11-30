@@ -13,6 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.app.silhouette.blind.BlindChatService;
 import com.app.silhouette.commons.AuthMemberService;
+import com.app.silhouette.mypage.MyPageService;
 import com.app.silhouette.profile.ProfileDAO;
 import com.app.silhouette.profile.ProfileImageDTO;
 import com.app.silhouette.profile.ProfileService;
@@ -26,14 +27,18 @@ public class AdminService {
 	private final ProfileDAO profileDao;
 	private final ProfileService profileService;
 	private final BlindChatService blindChatService;
+	private final MyPageService myPageService;
 
-	public AdminService(AdminDAO adminDao, SightEngineService sightEngineService, AuthMemberService authMemberService, ProfileDAO profileDao, ProfileService profileService, BlindChatService blindChatService) {
+	public AdminService(AdminDAO adminDao, SightEngineService sightEngineService, AuthMemberService authMemberService,
+			ProfileDAO profileDao, ProfileService profileService, BlindChatService blindChatService,
+			MyPageService myPageService) {
 		this.adminDao = adminDao;
 		this.sightEngineService = sightEngineService;
 		this.authMemberService = authMemberService;
 		this.profileDao = profileDao;
 		this.profileService = profileService;
 		this.blindChatService = blindChatService;
+		this.myPageService = myPageService;
 	}
 
 	@Transactional(readOnly = true)
@@ -63,6 +68,7 @@ public class AdminService {
 	@Transactional
 	public void deleteMember(String authorization, Long memberSeq) {
 		authMemberService.adminMember(authorization);
+		myPageService.deleteMemberBoardAndBeautyTestData(memberSeq);
 		adminDao.deleteMember(memberSeq);
 	}
 
