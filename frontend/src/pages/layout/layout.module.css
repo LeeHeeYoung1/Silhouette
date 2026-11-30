@@ -585,9 +585,16 @@
   display: none;
 }
 
-/* 라이브 방송방 안: 오른쪽 채팅 입력창을 가리지 않도록 플로팅 버튼(친구 · 채팅, AI 챗봇) 숨김 */
+/* 라이브 방송방 안: 방송에 온전히 집중할 수 있도록 상단 헤더, 하단 푸터, 플로팅 독 모두 고정 해제 및 숨김 */
+.appContainer:has(:global([data-live-room])) {
+  padding-top: 16px;
+  padding-bottom: 20px;
+}
+
+.appContainer:has(:global([data-live-room])) .headerRow,
+.appContainer:has(:global([data-live-room])) :global(footer),
 .appContainer:has(:global([data-live-room])) :global([data-floating-dock]) {
-  display: none;
+  display: none !important;
 }
 
 .headerRow { margin-bottom: 8px; }
