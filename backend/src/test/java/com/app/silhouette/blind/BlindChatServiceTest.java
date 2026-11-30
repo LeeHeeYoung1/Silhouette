@@ -15,6 +15,10 @@ import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.app.silhouette.profile.ProfileDAO;
+import com.app.silhouette.ticket.TicketDAO;
+import com.app.silhouette.ticket.TicketService;
+
 // BlindChatService의 대화·GO/STOP 흐름 단위 테스트 (DB 없이 DAO를 가짜로 대체)
 class BlindChatServiceTest {
     BlindDAO dao; SimpMessagingTemplate mt; BlindChatService svc; BlindRoomDTO room;
@@ -26,7 +30,8 @@ class BlindChatServiceTest {
 
     @BeforeEach void setUp() {
         dao = mock(BlindDAO.class); mt = mock(SimpMessagingTemplate.class);
-        svc = new BlindChatService(dao, new DirectTx(), mt);
+        svc = new BlindChatService(dao, new DirectTx(), mt,
+                mock(ProfileDAO.class), mock(TicketDAO.class), mock(TicketService.class));
         ReflectionTestUtils.setField(svc, "timeLimitMin", 15);
         ReflectionTestUtils.setField(svc, "voteSeconds", 30);
         when(dao.selectMemberSeqByLoginId("a")).thenReturn(1L);

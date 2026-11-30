@@ -16,6 +16,10 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.app.silhouette.profile.ProfileDAO;
+import com.app.silhouette.ticket.TicketDAO;
+import com.app.silhouette.ticket.TicketService;
+
 // AI 추천답변(고스트채팅) 단위 테스트 (DB·Gemini 없이 가짜로 대체)
 class BlindAiServiceTest {
     BlindDAO dao; ChatModel model; ObjectProvider<ChatModel> provider; BlindChatService chat; BlindAiService ai; BlindRoomDTO room;
@@ -26,8 +30,9 @@ class BlindAiServiceTest {
         dao = mock(BlindDAO.class); model = mock(ChatModel.class);
         provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(model);
-        chat = new BlindChatService(dao, mock(TransactionTemplate.class), mock(SimpMessagingTemplate.class));
-        ai = new BlindAiService(provider, dao, chat);
+        chat = new BlindChatService(dao, mock(TransactionTemplate.class), mock(SimpMessagingTemplate.class),
+                mock(ProfileDAO.class), mock(TicketDAO.class), mock(TicketService.class));
+        ai = new BlindAiService(provider, mock(ObjectProvider.class), dao, chat);   // AiCaller 없음 → ChatModel 사용
         when(dao.selectMemberSeqByLoginId("a")).thenReturn(1L);
         room = new BlindRoomDTO();
         room.setBlindChatRoomSeq(100L); room.setBlindMatchingSeq(7L); room.setMemberSeq1(1L); room.setMemberSeq2(2L);
