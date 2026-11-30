@@ -833,3 +833,110 @@
   justify-content: center;
   align-items: center;
 }
+
+/* 로그아웃 확인 모달 */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(15, 10, 14, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: fadeInModal 0.2s ease-out;
+}
+
+.confirmModal {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  background: #ffffff;
+  border: 1px solid var(--hairline, rgba(244, 114, 182, 0.25));
+  border-radius: 24px;
+  padding: 28px 24px 22px;
+  box-shadow: 0 20px 48px rgba(34, 32, 30, 0.18), 0 0 0 1px rgba(255, 255, 255, 0.8) inset;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: popInModal 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes fadeInModal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes popInModal {
+  from { opacity: 0; transform: scale(0.92) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.modalIconWrap {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(249, 168, 212, 0.25);
+  color: #db2777;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.modalTitle {
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--text-main, #2e2329);
+  margin: 0 0 8px;
+}
+
+.modalDesc {
+  font-size: 14px;
+  color: var(--text-sub, #6e5d66);
+  margin: 0 0 24px;
+  line-height: 1.5;
+}
+
+.modalBtnGroup {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+}
+
+.modalCancelBtn,
+.modalConfirmBtn {
+  flex: 1;
+  padding: 12px 0;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s ease;
+}
+
+.modalCancelBtn {
+  background: #f3f4f6;
+  color: #4b5563;
+}
+
+.modalCancelBtn:hover {
+  background: #e5e7eb;
+  color: #111827;
+}
+
+.modalConfirmBtn {
+  background: linear-gradient(135deg, #fbcfe8, #f472b6);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(244, 114, 182, 0.35);
+}
+
+.modalConfirmBtn:hover {
+  background: linear-gradient(135deg, #f9a8d4, #ec4899);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(244, 114, 182, 0.45);
+}
