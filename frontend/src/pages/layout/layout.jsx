@@ -239,10 +239,7 @@ function Layout() {
         await Client.post(`/api/chat/invite/${item.reference_seq}/${endpoint}`);
         await markRead(item.notification_seq);
 
-        if (action === 'accept' && item.chat_room_seq) {
-          navigate(`/chatting/${item.chat_room_seq}`);
-        }
-
+        window.dispatchEvent(new Event('silhouette-rooms-updated'));
         return;
       }
 

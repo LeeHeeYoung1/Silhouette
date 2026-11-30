@@ -665,8 +665,8 @@
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 4px;
+  justify-content: center;
+  gap: 6px;
   padding: 6px 10px;
   border: 1px solid var(--hairline);
   border-radius: 9999px;
@@ -737,6 +737,83 @@
 .userBar .notificationDropdown {
   top: calc(100% + 14px);
   right: -100px;
+}
+
+/* ==========================================================================
+   반응형 (1100px 이하): 마이페이지바를 상단바(MainNav)와 동일한 520px 규격 및 스타일로 맞춤
+   - 맨 위 실루엣 로고와 밑의 실루엣 로고 사이의 세로 정가운데(대칭 간격) 배치
+   ========================================================================== */
+@media (max-width: 1100px) {
+  .headerRow {
+    flex-direction: column;
+    align-items: center;
+    max-width: 1140px;
+    gap: 32px;
+    margin-bottom: 32px;
+  }
+
+  .header {
+    flex: none;
+    width: 100%;
+    max-width: 1140px;
+    justify-content: center;
+  }
+
+  .brandLogo {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .userBar {
+    width: 100% !important;
+    max-width: 520px !important;
+    min-width: 0 !important;
+    flex: none !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(244, 114, 182, 0.28);
+    box-shadow: 0 6px 20px rgba(244, 114, 182, 0.1);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    padding: 6px 16px;
+    gap: 8px !important;
+    margin: 0 auto;
+  }
+
+  .userNickname {
+    max-width: 90px;
+  }
+
+  .userActionBtn {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+}
+
+@media (max-width: 540px) {
+  .headerRow {
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+  .userBar {
+    padding: 6px 8px;
+    gap: 3px;
+  }
+  .userNickname {
+    max-width: 50px;
+    font-size: 11.5px;
+  }
+  .userActionBtn {
+    font-size: 11px;
+    padding: 4px 5px;
+  }
+  .withdrawBtn,
+  .logoutBtn {
+    font-size: 10.5px;
+  }
 }
 
 /* 블라인드 채팅방 전용 레이아웃: 상단바/풋터 없이 화면 중앙 100vh 채움 */
