@@ -18,6 +18,14 @@ public class AttendanceDAO {
         this.mybatis = sqlSession;
     }
 
+    public Long selectMemberSeqByLoginId(String loginId) {
+        return mybatis.selectOne(NAMESPACE + "selectMemberSeqByLoginId", loginId);
+    }
+
+    public Long lockMemberForUpdate(Long memberSeq) {
+        return mybatis.selectOne(NAMESPACE + "lockMemberForUpdate", memberSeq);
+    }
+
     public List<AttendanceDTO> selectWeeklyAttendance(Long memberSeq, LocalDate startDate, LocalDate endDate) {
         Map<String, Object> params = new HashMap<>();
         params.put("memberSeq", memberSeq);

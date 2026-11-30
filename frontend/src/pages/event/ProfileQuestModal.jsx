@@ -24,9 +24,6 @@ const ProfileQuestModal = ({ isOpen, onClose, onRewardClaimed }) => {
     const checkStatus = async () => {
       setIsLoading(true);
       try {
-        const { data: seq } = await Client.get('/api/chat/member-seq');
-        const memberSeq = Number(seq);
-
         // 1. 프로필 온보딩 완료 여부
         let profileDone = false;
         try {
@@ -34,10 +31,8 @@ const ProfileQuestModal = ({ isOpen, onClose, onRewardClaimed }) => {
           profileDone = !!profileRes.data?.completed;
         } catch (e) {}
 
-        // 2. 백엔드 DB에서 3종 테스트 완료 상태 및 보상 수령 여부 조회 (GET /api/event/quest-status)
-        const questRes = await Client.get('/api/event/quest-status', {
-          params: { memberSeq },
-        });
+        // 2. 백엔드 DB에서 3종 테스트 완료 상태 및 보상 수령 여부 조회 (GET /api/event/quest-status, JWT 기준)
+        const questRes = await Client.get('/api/event/quest-status');
 
         const { foodDone, loveValueDone, mbtiDone, rewardClaimed } = questRes.data || {};
 
@@ -69,15 +64,12 @@ const ProfileQuestModal = ({ isOpen, onClose, onRewardClaimed }) => {
   const completedCount = Object.values(questStatus).filter(Boolean).length;
   const isAllCleared = completedCount === 4;
 
-  // 보상 수령 (이용권 1장 지급 - 백엔드 POST /api/event/all-tests-reward 연동)
+  // 보상 수령 (이용권 1장 지급 - 백엔드 POST /api/event/all-tests-reward 연동, JWT 기준)
   const handleClaimReward = async () => {
     if (!isAllCleared || isRewardClaimed) return;
     try {
-      const { data: seq } = await Client.get('/api/chat/member-seq');
-      const memberSeq = Number(seq);
-
       // 백엔드로 올클리어 보상 지급 요청
-      const res = await Client.post('/api/event/all-tests-reward', { memberSeq });
+      const res = await Client.post('/api/event/all-tests-reward');
 
       setIsRewardClaimed(true);
       alert(res.data?.message || '축하합니다! 무료 매칭 이용권 1장이 지급되었습니다.');

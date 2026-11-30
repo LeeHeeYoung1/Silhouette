@@ -5,9 +5,8 @@ import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -21,20 +20,15 @@ public class AttendanceController {
     }
 
     @GetMapping("/weekly")
-    public ResponseEntity<AttendanceDTO> getWeeklyAttendance(@RequestParam Long memberSeq) {
-        return ResponseEntity.ok(attendanceService.getWeeklyStatus(memberSeq));
+    public ResponseEntity<AttendanceDTO> getWeeklyAttendance(@RequestAttribute("id") String loginId) {
+        return ResponseEntity.ok(attendanceService.getWeeklyStatus(loginId));
     }
 
     @PostMapping("/check")
-    public ResponseEntity<?> checkInToday(@RequestBody Map<String, Object> body) {
+    public ResponseEntity<?> checkInToday(@RequestAttribute("id") String loginId) {
         try {
-            Object rawSeq = body != null ? body.get("memberSeq") : null;
-            if (rawSeq == null) {
-                return ResponseEntity.badRequest().body(Map.of("message", "회원 번호가 필요합니다."));
-            }
-            Long memberSeq = (rawSeq instanceof Number) ? ((Number) rawSeq).longValue() : Long.parseLong(rawSeq.toString());
-            return ResponseEntity.ok(attendanceService.checkInToday(memberSeq));
-        } catch (IllegalStateException e) {
+            return ResponseEntity.ok(attendanceService.checkInToday(loginId));
+        } catch (IllegalStateException | IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
         }
     }

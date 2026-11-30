@@ -3,6 +3,13 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="MBTITestResult">
 	
+    <select id="selectMemberSeqByLoginId" parameterType="string" resultType="long">
+        SELECT MEMBER_SEQ
+        FROM MEMBER
+        WHERE LOGIN_ID = #{loginId}
+          AND MEMBER_STATUS = 'ACTIVE'
+    </select>
+	
 	<insert id="insertMbtiTestResult" parameterType="com.app.silhouette.event.MBTITestResultDTO">
         INSERT INTO MBTI_TEST_RESULT ( MBTI_TEST_RESULT_SEQ, MEMBER_SEQ, MBTI_TYPE, RESULT_TITLE,
             RESULT_EMOJI, TAGS, BEST_MATCH_MBTI, MATCH_DESC, ANSWERS, CREATED_AT) VALUES (
@@ -12,16 +19,16 @@
 
     <select id="selectLatestResultByMember" parameterType="long" resultType="com.app.silhouette.event.MBTITestResultDTO">
         SELECT * FROM ( SELECT
-                MBTI_TEST_RESULT_SEQ AS mbtiTestResultSeq,
-                MEMBER_SEQ           AS memberSeq,
-                MBTI_TYPE            AS mbtiType,
-                RESULT_TITLE         AS resultTitle,
-                RESULT_EMOJI         AS resultEmoji,
-                TAGS                 AS tags,
-                BEST_MATCH_MBTI      AS bestMatchMbti,
-                MATCH_DESC           AS matchDesc,
-                ANSWERS              AS answers,
-                CREATED_AT           AS createdAt
+                MBTI_TEST_RESULT_SEQ,
+                MEMBER_SEQ,
+                MBTI_TYPE,
+                RESULT_TITLE,
+                RESULT_EMOJI,
+                TAGS,
+                BEST_MATCH_MBTI,
+                MATCH_DESC,
+                ANSWERS,
+                CREATED_AT
             FROM MBTI_TEST_RESULT
             WHERE MEMBER_SEQ = #{memberSeq}
             ORDER BY MBTI_TEST_RESULT_SEQ DESC

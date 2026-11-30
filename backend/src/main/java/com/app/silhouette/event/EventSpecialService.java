@@ -26,10 +26,49 @@ public class EventSpecialService {
     }
 
     @Transactional
+    public Map<String, Object> spinDailyRoulette(String loginId) {
+        Long memberSeq = eventSpecialDao.selectMemberSeqByLoginId(loginId);
+        if (memberSeq == null) {
+            throw new IllegalArgumentException("존재하지 않거나 비활성화된 회원입니다.");
+        }
+        return spinDailyRoulette(memberSeq);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Boolean> getQuestStatus(String loginId) {
+        Long memberSeq = eventSpecialDao.selectMemberSeqByLoginId(loginId);
+        if (memberSeq == null) {
+            throw new IllegalArgumentException("존재하지 않거나 비활성화된 회원입니다.");
+        }
+        return getQuestStatus(memberSeq);
+    }
+
+    @Transactional
+    public Map<String, Object> claimAllTestsReward(String loginId) {
+        Long memberSeq = eventSpecialDao.selectMemberSeqByLoginId(loginId);
+        if (memberSeq == null) {
+            throw new IllegalArgumentException("존재하지 않거나 비활성화된 회원입니다.");
+        }
+        return claimAllTestsReward(memberSeq);
+    }
+
+    @Transactional
+    public Map<String, Object> claimFirstBlindChatReward(String loginId) {
+        Long memberSeq = eventSpecialDao.selectMemberSeqByLoginId(loginId);
+        if (memberSeq == null) {
+            throw new IllegalArgumentException("존재하지 않거나 비활성화된 회원입니다.");
+        }
+        return claimFirstBlindChatReward(memberSeq);
+    }
+
+    @Transactional
     public Map<String, Object> spinDailyRoulette(Long memberSeq) {
         if (memberSeq == null) {
             throw new IllegalArgumentException("회원 번호가 누락되었습니다.");
         }
+        // 동시성(중복 클릭/연타) 방어: 회원 행 비관적 락 획득
+        eventSpecialDao.lockMemberForUpdate(memberSeq);
+
         if (eventSpecialDao.hasPlayedTodayRoulette(memberSeq)) {
             throw new IllegalStateException("오늘의 행운 룰렛은 이미 참여했습니다. 내일 다시 도전해 주세요!");
         }
@@ -73,6 +112,8 @@ public class EventSpecialService {
         if (memberSeq == null) {
             throw new IllegalArgumentException("회원 번호가 누락되었습니다.");
         }
+        eventSpecialDao.lockMemberForUpdate(memberSeq);
+
         String sourceType = "EVENT_ALL_TESTS";
 
         if (eventSpecialDao.hasClaimedTicketEvent(memberSeq, sourceType)) {
@@ -104,6 +145,8 @@ public class EventSpecialService {
         if (memberSeq == null) {
             throw new IllegalArgumentException("회원 번호가 누락되었습니다.");
         }
+        eventSpecialDao.lockMemberForUpdate(memberSeq);
+
         String sourceType = "EVENT_FIRST_CHAT";
 
         if (eventSpecialDao.hasClaimedMileageEvent(memberSeq, sourceType)) {

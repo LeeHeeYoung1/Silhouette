@@ -202,19 +202,32 @@ public class AdminService {
 
 	public BlindConfigDTO getBlindConfig(String authorization) {
 		authMemberService.adminMember(authorization);
-		return new BlindConfigDTO(blindChatService.getTimeLimitMin(), blindChatService.getVoteSeconds(), blindChatService.getDailyMatchLimit(), blindChatService.isMatchingEnabled());
+		return new BlindConfigDTO(
+				blindChatService.getTimeLimitMin(),
+				blindChatService.getVoteSeconds(),
+				blindChatService.getDailyMatchLimit(),
+				blindChatService.getIdealDailyLimit(),
+				blindChatService.isMatchingEnabled()
+		);
 	}
 
 	public BlindConfigDTO updateBlindConfig(String authorization, BlindConfigDTO dto) {
 		authMemberService.adminMember(authorization);
-		if (dto.getTimeLimitMin() <= 0 || dto.getVoteSeconds() <= 0 || dto.getDailyMatchLimit() < 0) {
-			throw new IllegalArgumentException("제한 시간과 투표 시간은 1 이상이어야 하고, 1일 매칭 제한 횟수는 0 이상이어야 합니다.");
+		if (dto.getTimeLimitMin() <= 0 || dto.getVoteSeconds() <= 0 || dto.getDailyMatchLimit() < 0 || dto.getIdealDailyLimit() < 0) {
+			throw new IllegalArgumentException("제한 시간과 투표 시간은 1 이상이어야 하고, 무료 매칭 제한 횟수는 0 이상이어야 합니다.");
 		}
 		blindChatService.setTimeLimitMin(dto.getTimeLimitMin());
 		blindChatService.setVoteSeconds(dto.getVoteSeconds());
 		blindChatService.setDailyMatchLimit(dto.getDailyMatchLimit());
+		blindChatService.setIdealDailyLimit(dto.getIdealDailyLimit());
 		blindChatService.setMatchingEnabled(dto.isMatchingEnabled());
 		blindChatService.persistBlindConfig();
-		return new BlindConfigDTO(blindChatService.getTimeLimitMin(), blindChatService.getVoteSeconds(), blindChatService.getDailyMatchLimit(), blindChatService.isMatchingEnabled());
+		return new BlindConfigDTO(
+				blindChatService.getTimeLimitMin(),
+				blindChatService.getVoteSeconds(),
+				blindChatService.getDailyMatchLimit(),
+				blindChatService.getIdealDailyLimit(),
+				blindChatService.isMatchingEnabled()
+		);
 	}
 }

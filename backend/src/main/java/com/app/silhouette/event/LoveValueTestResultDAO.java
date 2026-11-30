@@ -12,6 +12,10 @@ public class LoveValueTestResultDAO {
 	public LoveValueTestResultDAO(SqlSessionTemplate mybatis) {
 		this.mybatis = mybatis;
 	}
+
+	public Long selectMemberSeqByLoginId(String loginId) {
+		return mybatis.selectOne(NAMESPACE + ".selectMemberSeqByLoginId", loginId);
+	}
 	
 	public int insertLoveValueTestResult(LoveValueTestResultDTO loveValueTestResultDto) {
 		return mybatis.insert(NAMESPACE + ".insertLoveValueTestResult", loveValueTestResultDto);

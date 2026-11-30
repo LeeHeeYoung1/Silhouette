@@ -151,31 +151,42 @@ function AdminMain() {
   };
 
   // ========================================================
-  // [A001] 블라인드 채팅방 설정 데이터 & 함수
+  // [A003] 매칭 시스템 설정 데이터 & 함수 (블라인드 & 이상형)
   // ========================================================
-  const [blindConfig, setBlindConfig] = useState({ timeLimitMin: 15, voteSeconds: 30, dailyMatchLimit: 3, matchingEnabled: true });
+  const [blindConfig, setBlindConfig] = useState({
+    timeLimitMin: 15,
+    voteSeconds: 30,
+    dailyMatchLimit: 3,
+    idealDailyLimit: 3,
+    matchingEnabled: true
+  });
 
   const loadBlindConfig = () => {
     Client.get('/api/admin/blind-config')
       .then((res) => {
         if (res.data) setBlindConfig(res.data);
       })
-      .catch((err) => console.error('블라인드 설정 조회 실패:', err));
+      .catch((err) => console.error('매칭 설정 조회 실패:', err));
   };
 
   const handleSaveBlindConfig = (e) => {
     e.preventDefault();
-    if (blindConfig.timeLimitMin <= 0 || blindConfig.voteSeconds <= 0 || blindConfig.dailyMatchLimit < 0) {
+    if (
+      blindConfig.timeLimitMin <= 0 ||
+      blindConfig.voteSeconds <= 0 ||
+      blindConfig.dailyMatchLimit < 0 ||
+      blindConfig.idealDailyLimit < 0
+    ) {
       toast.warning('대화 제한 시간과 투표 시간은 1 이상이어야 하고, 1일 무료 매칭 제한은 0 이상이어야 합니다.');
       return;
     }
 
     Client.put('/api/admin/blind-config', blindConfig)
       .then((res) => {
-        toast.success('블라인드 채팅 설정이 저장되었습니다.');
+        toast.success('매칭 시스템 설정이 저장되었습니다.');
         setBlindConfig(res.data);
       })
-      .catch((err) => toast.error(err.message || '블라인드 채팅 설정 저장에 실패했습니다.'));
+      .catch((err) => toast.error(err.message || '매칭 시스템 설정 저장에 실패했습니다.'));
   };
 
   // ========================================================
@@ -256,7 +267,7 @@ function AdminMain() {
           className={`${styles.tab} ${currentTab === 'BLIND' ? styles.tabActive : ''}`}
           onClick={() => setCurrentTab('BLIND')}
         >
-          💬 블라인드 설정 (A001)
+          ⚙️ 매칭 설정 (A003)
         </button>
       </div>
        
@@ -428,22 +439,22 @@ function AdminMain() {
       )}
 
       {/* =========================================================
-          탭 4. [A001] 블라인드 채팅방 설정
+          탭 4. [A003] 매칭 시스템 환경설정 (블라인드 & 이상형)
       ========================================================= */}
       {currentTab === 'BLIND' && (
         <div className={styles.card}>
           <div className={styles.topRow}>
-            <h3 style={{ margin: 0 }}>💬 블라인드 채팅방 환경설정</h3>
+            <h3 style={{ margin: 0 }}>⚙️ 매칭 시스템 환경설정 (블라인드 & 이상형)</h3>
             <button className={styles.btnGhost} onClick={loadBlindConfig}>새로고침</button>
           </div>
           <p className={styles.dim} style={{ fontSize: '0.88rem', margin: '10px 0 24px' }}>
-            * 설정된 대화 제한 시간과 최종 투표 시간은 새로 생성되는 모든 블라인드 채팅방에 실시간으로 적용됩니다.
+            * 설정된 대화 제한 시간, 투표 시간 및 1일 무료 매칭 횟수(블라인드/이상형)는 실시간으로 즉시 적용됩니다.
           </p>
 
-          <form onSubmit={handleSaveBlindConfig} style={{ maxWidth: '420px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <form onSubmit={handleSaveBlindConfig} style={{ maxWidth: '440px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
             <div>
               <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', fontWeight: 'bold' }}>
-                대화 제한 시간 (분 단위)
+                블라인드 대화 제한 시간 (분 단위)
               </label>
               <input
                 type="number"
@@ -468,7 +479,7 @@ function AdminMain() {
 
             <div>
               <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', fontWeight: 'bold' }}>
-                최종 매칭 투표 제한 시간 (초 단위)
+                블라인드 최종 매칭 투표 제한 시간 (초 단위)
               </label>
               <input
                 type="number"
@@ -491,9 +502,9 @@ function AdminMain() {
               </span>
             </div>
 
-            <div>
-              <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', fontWeight: 'bold' }}>
-                1일 무료 매칭 제한 횟수 (회 단위)
+            <div style={{ padding: '14px', background: '#13131a', borderRadius: '8px', border: '1px solid #2a2a38' }}>
+              <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', fontWeight: 'bold', color: '#60a5fa' }}>
+                💬 1일 블라인드 무료 매칭 횟수 (회 단위)
               </label>
               <input
                 type="number"
@@ -512,7 +523,32 @@ function AdminMain() {
                 }}
               />
               <span className={styles.dim} style={{ fontSize: '0.8rem', marginTop: '4px', display: 'block' }}>
-                기본값: 3회 (초과 시 보유 이용권 1장 소진 후 매칭 진행)
+                기본값: 3회 (초과 시 보유 매칭권 1장 소진 후 대기열 참여, 매일 자정 00:00 초기화)
+              </span>
+            </div>
+
+            <div style={{ padding: '14px', background: '#13131a', borderRadius: '8px', border: '1px solid #2a2a38' }}>
+              <label style={{ display: 'block', marginBottom: '8px', fontSize: '0.9rem', fontWeight: 'bold', color: '#ec4899' }}>
+                ✨ 1일 이상형 무료 매칭 횟수 (회 단위)
+              </label>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                value={blindConfig.idealDailyLimit ?? 3}
+                onChange={(e) => setBlindConfig({ ...blindConfig, idealDailyLimit: parseInt(e.target.value, 10) || 0 })}
+                style={{
+                  width: '100%',
+                  padding: '10px 14px',
+                  background: '#1c1c24',
+                  border: '1px solid #33333f',
+                  color: '#fff',
+                  borderRadius: '6px',
+                  fontSize: '0.95rem'
+                }}
+              />
+              <span className={styles.dim} style={{ fontSize: '0.8rem', marginTop: '4px', display: 'block' }}>
+                기본값: 3회 (초과 시 보유 매칭권 1장 소진 후 매칭 성사, 매일 자정 00:00 초기화)
               </span>
             </div>
 

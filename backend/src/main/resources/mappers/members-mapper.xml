@@ -72,6 +72,21 @@
     AND MEMBER_STATUS = 'ACTIVE'
 </select>
 
+    <!-- 비밀번호 일치 시 회원 상태 조회 (보안: 비밀번호가 맞을 때만 계정 상태 확인) -->
+    <select id="selectStatusByCredentials" parameterType="map" resultType="string">
+        SELECT MEMBER_STATUS
+        FROM MEMBER
+        WHERE LOGIN_ID = #{id}
+        AND PASSWORD = #{password}
+    </select>
+
+    <!-- 회원 상태 조회 -->
+    <select id="selectMemberStatus" parameterType="string" resultType="string">
+        SELECT MEMBER_STATUS
+        FROM MEMBER
+        WHERE LOGIN_ID = #{loginId}
+    </select>
+
     <!-- 회원 권한 조회 -->
     <select id="selectRole" parameterType="string" resultType="string">
         SELECT ROLE
