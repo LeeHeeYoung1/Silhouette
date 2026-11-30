@@ -160,7 +160,7 @@ function QnaWrite() {
             </div>
 
             {form.isSecret && (
-                <div className={styles.row}>
+                <div className={styles.formRow}>
                     <div className={styles.field}>
                         <label className={styles.label}>비밀번호</label>
                         <input type={showPw ? 'text' : 'password'} className={styles.input}

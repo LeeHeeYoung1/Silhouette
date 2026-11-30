@@ -20,8 +20,11 @@
     </select>
 
     <!--
-        추천 대상: 활성 회원 / 이성 / 온보딩(프로필) 완료 / 서로 차단하지 않음 / 같은 시·도
-        정렬: 같은 시·군·구(1) → 같은 시·도(2), 같은 순위 안에서는 랜덤
+        추천 대상: 활성 회원 / 이성 / 온보딩(프로필) 완료 / 서로 차단하지 않음
+        정렬: 같은 시·군·구(1) → 같은 시·도(2) → 다른 지역(3), 같은 순위 안에서는 랜덤
+          - 근처 회원이 적어도 limit명을 채우도록 다른 지역(주소 미입력 포함)도 뒤에 붙인다
+          - 시·군·구 이름은 시·도가 달라도 겹칠 수 있어서(서울 중구, 부산 중구) 시·도까지 같아야 1
+          - 내 주소가 없으면 모두 3
     -->
     <select id="selectNearbyMembers" resultType="com.app.silhouette.nearby.NearbyMemberDTO">
     <![CDATA[
@@ -53,27 +56,27 @@
             WHERE m.MEMBER_SEQ <> me.MEMBER_SEQ
               AND m.MEMBER_STATUS = 'ACTIVE'
               AND m.GENDER <> me.GENDER
-              AND m.ADDRESS1 IS NOT NULL
               AND NOT EXISTS (
                   SELECT 1 FROM MEMBER_BLOCK b
                   WHERE (b.MEMBER_SEQ = me.MEMBER_SEQ AND b.BLOCKED_MEMBER_SEQ = m.MEMBER_SEQ)
                      OR (b.MEMBER_SEQ = m.MEMBER_SEQ  AND b.BLOCKED_MEMBER_SEQ = me.MEMBER_SEQ))
         )
-        SELECT * FROM (
+        SELECT member_seq, nickname, age, region, near_rank, introduction, mbti, job, profile_image
+        FROM (
             SELECT c.MEMBER_SEQ                                   AS member_seq,
                    c.NICKNAME                                     AS nickname,
                    c.AGE                                          AS age,
-                   c.SIDO || ' ' || c.SIGUNGU                     AS region,
-                   CASE WHEN c.SIGUNGU = me.SIGUNGU THEN 1 ELSE 2 END AS near_rank,
+                   TRIM(c.SIDO || ' ' || c.SIGUNGU)               AS region,
+                   CASE WHEN c.SIDO = me.SIDO AND c.SIGUNGU = me.SIGUNGU THEN 1
+                        WHEN c.SIDO = me.SIDO THEN 2
+                        ELSE 3 END                                AS near_rank,
                    c.INTRODUCTION                                 AS introduction,
                    c.MBTI                                         AS mbti,
                    c.JOB                                          AS job,
                    c.PROFILE_IMAGE                                AS profile_image
             FROM cand c
             CROSS JOIN me
-            WHERE c.SIDO = me.SIDO
-            ORDER BY CASE WHEN c.SIGUNGU = me.SIGUNGU THEN 1 ELSE 2 END,
-                     DBMS_RANDOM.VALUE
+            ORDER BY near_rank, DBMS_RANDOM.VALUE
         )
         WHERE ROWNUM <= #{limit}
     ]]>
