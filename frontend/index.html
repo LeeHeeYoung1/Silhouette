@@ -10,8 +10,269 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Comfortaa:wght@700&family=Fredoka:wght@600;700&family=Jua&display=swap" rel="stylesheet" />
   </head>
+  <style>
+    /* ============================================================
+       초기 번들 로딩용 반투명 분홍 실크 커튼 + 로고 오버레이 스타일
+       (React/Tailwind 로드 전 0.1초 만에 즉시 렌더링되도록 순수 CSS 작성)
+       ============================================================ */
+    #sil-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #FAF9F6;
+      background-image:
+        radial-gradient(720px circle at 50% 44%, rgba(244, 194, 204, 0.24), transparent 64%),
+        radial-gradient(540px circle at 50% 48%, rgba(217, 146, 30, 0.08), transparent 58%);
+      perspective: 1200px;
+      transition: opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.75s;
+    }
+
+    /* React 마운트 & 연출 완료 후 로그인 화면으로 부드럽게 페이드아웃 */
+    #sil-loader.is-finished {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* 중앙 SILHOUETTE 로고 스테이지 (커튼 뒤에서 은은히 비치다가 줌-인) */
+    .sil-logo-wrap {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 0 24px;
+      user-select: none;
+      transform: scale(0.92);
+      filter: blur(4px);
+      opacity: 0.85;
+      transition:
+        transform 3.0s cubic-bezier(0.22, 0.61, 0.36, 1),
+        filter 2.9s cubic-bezier(0.22, 0.61, 0.36, 1),
+        opacity 2.2s ease-out;
+    }
+
+    #sil-loader.is-open .sil-logo-wrap {
+      transform: scale(1);
+      filter: blur(0px);
+      opacity: 1;
+    }
+
+    .sil-sub-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Pretendard', sans-serif;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.28em;
+      color: #7A756D;
+    }
+
+    .sil-sub-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: #D9921E;
+    }
+
+    .sil-wordmark {
+      margin: 0;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(36px, 6vw, 54px);
+      font-weight: 300;
+      letter-spacing: 0.28em;
+      color: #151517;
+    }
+
+    .sil-divider {
+      width: 40px;
+      height: 1px;
+      margin: 16px auto;
+      background-color: rgba(217, 146, 30, 0.55);
+    }
+
+    .sil-tagline {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Pretendard', sans-serif;
+      font-size: 14px;
+      font-weight: 300;
+      letter-spacing: 0.06em;
+      color: #7A756D;
+    }
+
+    /* 좌·우 반투명 분홍빛 실크 커튼 패널 */
+    .sil-curtain {
+      position: absolute;
+      top: -6%;
+      z-index: 2;
+      width: 52.5%;
+      height: 112%;
+      background-color: rgba(248, 212, 220, 0.36);
+      background-image:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 250, 252, 0.62) 0px,
+          rgba(244, 194, 204, 0.38) 20px,
+          rgba(218, 156, 172, 0.52) 44px,
+          rgba(255, 245, 248, 0.60) 68px,
+          rgba(240, 186, 198, 0.36) 96px,
+          rgba(210, 148, 165, 0.48) 122px
+        ),
+        linear-gradient(
+          180deg,
+          rgba(255, 242, 246, 0.48) 0%,
+          rgba(244, 194, 204, 0.42) 48%,
+          rgba(232, 174, 188, 0.50) 100%
+        );
+      -webkit-backdrop-filter: blur(8px) saturate(112%);
+      backdrop-filter: blur(8px) saturate(112%);
+      will-change: transform, filter, opacity;
+      transition:
+        transform 3.0s cubic-bezier(0.22, 0.61, 0.36, 1),
+        filter 2.9s cubic-bezier(0.22, 0.61, 0.36, 1),
+        opacity 2.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+
+    .sil-curtain-left {
+      left: -2%;
+      transform-origin: left center;
+      box-shadow:
+        inset -20px 0 38px rgba(196, 132, 148, 0.24),
+        inset 0 0 48px rgba(255, 255, 255, 0.35);
+    }
+
+    .sil-curtain-right {
+      right: -2%;
+      transform-origin: right center;
+      box-shadow:
+        inset 20px 0 38px rgba(196, 132, 148, 0.24),
+        inset 0 0 48px rgba(255, 255, 255, 0.35);
+    }
+
+    /* 커튼이 천천히 양쪽으로 걷히며 지나가는 모션 */
+    #sil-loader.is-open .sil-curtain-left {
+      transform: translateX(-106%) scale(1.24) rotateY(15deg);
+      filter: blur(6px);
+      opacity: 0;
+    }
+
+    #sil-loader.is-open .sil-curtain-right {
+      transform: translateX(106%) scale(1.24) rotateY(-15deg);
+      filter: blur(6px);
+      opacity: 0;
+    }
+
+    /* 중앙 틈새 은은한 빛 */
+    .sil-seam {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      z-index: 3;
+      width: 2px;
+      transform: translateX(-50%);
+      background: linear-gradient(
+        180deg,
+        transparent 0%,
+        rgba(217, 146, 30, 0.28) 20%,
+        rgba(255, 244, 232, 0.95) 50%,
+        rgba(217, 146, 30, 0.28) 80%,
+        transparent 100%
+      );
+      box-shadow: 0 0 20px 3px rgba(244, 194, 204, 0.55);
+      transition: opacity 0.8s ease-out;
+      pointer-events: none;
+    }
+
+    #sil-loader.is-open .sil-seam {
+      opacity: 0;
+    }
+  </style>
+
   <body>
     <div id="root"></div>
+    <div id="sil-loader" aria-hidden="true">
+      <!-- 커튼 뒤에서 선명해지는 SILHOUETTE 로고 -->
+      <div class="sil-logo-wrap">
+        <div class="sil-sub-badge">
+          <span class="sil-sub-dot"></span>
+          <span>BLIND MATCHING</span>
+        </div>
+        <h1 class="sil-wordmark">SILHOUETTE</h1>
+        <div class="sil-divider"></div>
+        <p class="sil-tagline">선명해지기 전, 가장 설레는 순간</p>
+      </div>
+
+      <!-- 좌·우 반투명 분홍 실크 커튼 -->
+      <div class="sil-curtain sil-curtain-left"></div>
+      <div class="sil-curtain sil-curtain-right"></div>
+      <div class="sil-seam"></div>
+    </div>
+
+    <!-- 3. 커튼 개방 & React 마운트 감지 후 자동 종료 스크립트 -->
+    <script>
+      (function () {
+        var loader = document.getElementById('sil-loader');
+        var root = document.getElementById('root');
+        if (!loader) return;
+
+        /* [배포 팁] 브라우저 첫 접속 시 1번만 보여주고 새로고침(F5) 때는 생략하려면 아래 주석을 해제하세요.
+        if (sessionStorage.getItem('sil_intro_seen')) {
+          loader.remove();
+          return;
+        }
+        sessionStorage.setItem('sil_intro_seen', '1');
+        */
+
+        var isAnimationDone = false;
+        var isReactMounted = false;
+
+        function tryFinish() {
+          if (isAnimationDone && isReactMounted) {
+            loader.classList.add('is-finished');
+            setTimeout(function () {
+              if (loader.parentNode) loader.remove();
+            }, 800);
+          }
+        }
+
+        // 0.6초 뒤 반투명 실크 커튼이 천천히 걷히기 시작
+        setTimeout(function () {
+          loader.classList.add('is-open');
+        }, 600);
+
+        // 커튼 개방(3.0s) + 로고 감상 시간(약 1.0s) 완료 시점
+        setTimeout(function () {
+          isAnimationDone = true;
+          tryFinish();
+        }, 4600);
+
+        // React가 #root에 로그인 화면을 렌더링했는지 자동 감지
+        if (root && root.childElementCount > 0) {
+          isReactMounted = true;
+        } else if (root) {
+          var observer = new MutationObserver(function () {
+            if (root.childElementCount > 0) {
+              isReactMounted = true;
+              observer.disconnect();
+              tryFinish();
+            }
+          });
+          observer.observe(root, { childList: true });
+        }
+
+        // 안전장치: 전체 리소스 로드 완료 시에도 마운트 완료로 간주
+        window.addEventListener('load', function () {
+          isReactMounted = true;
+          tryFinish();
+        });
+      })();
+    </script>
+    
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
