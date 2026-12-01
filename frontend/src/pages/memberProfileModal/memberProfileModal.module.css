@@ -100,3 +100,103 @@
     .closeBtn { top: 10px; right: 10px; }
     .friendBtn { align-self: center; }
 }
+
+
+/* 프로필 정보가 한눈에 구분되도록 팝업 전용 레이아웃 */
+.profileCard {
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  color: #29251f;
+  background: #f7f1e5;
+  border-radius: 24px;
+  box-sizing: border-box;
+}
+
+.profileHero {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 0 22px;
+  border-bottom: 1px solid #ded4c2;
+}
+
+.profilePhotoBox { flex: 0 0 auto; }
+.profilePhotoFrame {
+  width: 118px;
+  height: 150px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid #e8bd4b;
+  border-radius: 18px;
+  background: #29251f;
+}
+.profilePhoto { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.profilePhotoEmpty { color: #f5d77d; font-size: 42px; }
+.profileHeroInfo { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.profileNickname { margin: 0; color: #29251f; font-size: 27px; line-height: 1.25; font-weight: 900; }
+.profileHeroMeta { margin: 0; color: #62594c; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.profileHeroChips { display: flex; flex-wrap: wrap; gap: 7px; }
+.profileHeroChip { padding: 6px 11px; border-radius: 999px; background: #f4d77e; color: #302817; font-size: 12px; font-weight: 800; }
+.profileGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.profileSection {
+  min-width: 0;
+  padding: 19px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid #eee6d8;
+  border-radius: 18px;
+  background: #fff;
+}
+.profileSectionTitle {
+  margin: 0 0 3px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #eee8dc;
+  color: #302a20;
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 900;
+}
+.profileInfoRow {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(72px, 0.7fr) minmax(0, 1.3fr);
+  align-items: start;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.profileInfoLabel { color: #817766; font-weight: 700; white-space: nowrap; }
+.profileInfoValue { color: #29251f; font-weight: 800; text-align: right; overflow-wrap: anywhere; }
+.profileTagRow { display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.profileTags { display: flex; flex-wrap: wrap; gap: 7px; }
+.profileTag { padding: 6px 10px; border-radius: 8px; background: #f4eedf; color: #3d3528; font-size: 12px; font-weight: 750; }
+.profileEmpty { color: #9a9182; font-size: 13px; }
+.profileIntro {
+  margin: 0;
+  padding: 15px 17px;
+  border-radius: 14px;
+  background: #fff;
+  color: #4d4539;
+  font-size: 14px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .profileCard { padding: 18px 14px; gap: 16px; }
+  .profileHero { align-items: flex-start; gap: 14px; }
+  .profilePhotoFrame { width: 88px; height: 116px; }
+  .profileNickname { font-size: 21px; }
+  .profileHeroMeta { font-size: 12px; }
+  .profileGrid { grid-template-columns: 1fr; }
+  .profileSection { padding: 16px; }
+}
