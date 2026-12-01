@@ -200,6 +200,7 @@ public class AdminService {
 		}
 	}
 
+	@Transactional(readOnly = true)
 	public BlindConfigDTO getBlindConfig(String authorization) {
 		authMemberService.adminMember(authorization);
 		return new BlindConfigDTO(
@@ -211,6 +212,7 @@ public class AdminService {
 		);
 	}
 
+	@Transactional
 	public BlindConfigDTO updateBlindConfig(String authorization, BlindConfigDTO dto) {
 		authMemberService.adminMember(authorization);
 		if (dto.getTimeLimitMin() <= 0 || dto.getVoteSeconds() <= 0 || dto.getDailyMatchLimit() < 0 || dto.getIdealDailyLimit() < 0) {

@@ -121,9 +121,15 @@ public class AdminController {
 	}
 
 	@PutMapping("/blind-config")
-	public ResponseEntity<BlindConfigDTO> updateBlindConfig(
+	public ResponseEntity<?> updateBlindConfig(
 			@RequestHeader(value = "Authorization", required = false) String authorization,
 			@RequestBody BlindConfigDTO dto) {
-		return ResponseEntity.ok(adminService.updateBlindConfig(authorization, dto));
+		try {
+			return ResponseEntity.ok(adminService.updateBlindConfig(authorization, dto));
+		} catch (IllegalArgumentException e) {
+			return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
+		} catch (IllegalStateException e) {
+			return ResponseEntity.status(500).body(Map.of("success", false, "message", e.getMessage()));
+		}
 	}
 }

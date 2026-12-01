@@ -306,14 +306,28 @@
         WHERE CONFIG_KEY IN ('BLIND_TIME_LIMIT_MIN', 'BLIND_VOTE_SECONDS', 'BLIND_DAILY_FREE', 'BLIND_MATCHING_ENABLED', 'IDEAL_DAILY_FREE')
     </select>
 
+    <!-- 설정값 저장 1단계: 이미 있는 키면 값만 수정 -->
+    <update id="updateConfigValue" parameterType="map">
+        UPDATE SYS_MATCHING_CONFIG
+           SET CONFIG_VALUE = #{configValue},
+               UPDATED_AT   = SYSTIMESTAMP
+         WHERE CONFIG_KEY = #{configKey}
+    </update>
+
+    <!-- 설정값 저장 2단계: 키가 없을 때만 새로 추가 -->
+    <insert id="insertConfigValue" parameterType="map">
+        INSERT INTO SYS_MATCHING_CONFIG (CONFIG_KEY, CONFIG_VALUE, UPDATED_AT)
+        VALUES (#{configKey}, #{configValue}, SYSTIMESTAMP)
+    </insert>
+
     <update id="upsertConfigValue" parameterType="map">
         MERGE INTO SYS_MATCHING_CONFIG c
         USING (SELECT #{configKey} AS CONFIG_KEY, #{configValue} AS CONFIG_VALUE FROM DUAL) src
         ON (c.CONFIG_KEY = src.CONFIG_KEY)
         WHEN MATCHED THEN
-            UPDATE SET c.CONFIG_VALUE = src.CONFIG_VALUE
+            UPDATE SET c.CONFIG_VALUE = src.CONFIG_VALUE, c.UPDATED_AT = SYSTIMESTAMP
         WHEN NOT MATCHED THEN
-            INSERT (CONFIG_KEY, CONFIG_VALUE) VALUES (src.CONFIG_KEY, src.CONFIG_VALUE)
+            INSERT (CONFIG_KEY, CONFIG_VALUE, UPDATED_AT) VALUES (src.CONFIG_KEY, src.CONFIG_VALUE, SYSTIMESTAMP)
     </update>
 
 </mapper>
