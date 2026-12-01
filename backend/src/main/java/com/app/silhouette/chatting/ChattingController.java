@@ -423,7 +423,8 @@ public class ChattingController {
         if (session == null || session.get("userId") == null
                 || message.getChat_room_seq() == null
                 || message.getMessage_content() == null
-                || message.getMessage_content().trim().isEmpty()) {
+                || message.getMessage_content().trim().isEmpty()
+                || message.getMessage_content().trim().length() > 500) {
             return;
         }
 
