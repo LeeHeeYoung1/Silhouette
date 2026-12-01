@@ -5,12 +5,27 @@ import styles from './ticket.module.css';
 import * as PortOne from '@portone/browser-sdk/v2';
 import toast from '../../utils/toast';
 
-// 이용권 수량별 비주얼 일러스트 이미지
-const getTicketImage = (ticketCount) => {
-  if (ticketCount <= 3) return '/assets/tickets/ticket_single.svg';
-  if (ticketCount <= 12) return '/assets/tickets/ticket_bundle.svg';
-  if (ticketCount <= 40) return '/assets/tickets/ticket_premium.svg';
-  return '/assets/tickets/ticket_vip.svg';
+// 1개당 1,000원 기준 기본 수량 및 보너스 수량 자동 계산
+const getTicketBreakdown = (pkg) => {
+  if (!pkg) return { base: 0, bonus: 0, total: 0 };
+
+  const total = Number(pkg.ticketCount) || 0;
+  const price = Number(pkg.price) || 0;
+  const base = Math.floor(price / 1000);
+  const bonus = Math.max(0, total - base);
+
+  if (bonus > 0 && base > 0) {
+    return { base, bonus, total };
+  }
+
+  return { base: total, bonus: 0, total };
+};
+
+// 텍스트 포맷팅 (예: "10 + 2" 또는 "3개")
+const formatTicketLabel = (pkg) => {
+  const { base, bonus, total } = getTicketBreakdown(pkg);
+  if (bonus > 0) return `${base} + ${bonus}개`;
+  return `${total}개`;
 };
 
 export default function TicketStore({ member: propMember, wallet: propWallet, onWalletUpdate }) {
@@ -66,10 +81,12 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
 
     Promise.all(promises)
       .then(([productRes, walletRes, memberRes]) => {
-        setTicketProducts(productRes.data);
+        // 가격 오름차순 정렬 (1회 -> 3회 -> 6회 -> 12회 -> 38회 -> 62회 -> 88회 -> 125회)
+        const sortedProducts = [...productRes.data].sort((a, b) => a.price - b.price);
+        setTicketProducts(sortedProducts);
 
-        if (productRes.data.length > 0) {
-          setSelectedTicketId(productRes.data[0].ticketProductSeq);
+        if (sortedProducts.length > 0) {
+          setSelectedTicketId(sortedProducts[0].ticketProductSeq);
         }
 
         if (walletRes?.data) {
@@ -268,7 +285,7 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
           </div>
           <h2 className={styles.heroTitle}>더 많은 설렘, 실루엣 프리미엄</h2>
           <p className={styles.heroSubtitle}>
-            대용량 패키지로 최대 21% 할인 혜택을 누리고, 마일리지 1% 적립까지 챙기세요.
+            대용량 패키지로 최대 25개 보너스 혜택을 누리고, 마일리지 1% 적립까지 챙기세요.
           </p>
         </div>
         <div className={styles.heroAssets}>
@@ -300,6 +317,7 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
 
             {ticketProducts.map((pkg) => {
               const isSelected = selectedTicketId === pkg.ticketProductSeq;
+              const { base, bonus, total } = getTicketBreakdown(pkg);
 
               return (
                 <div
@@ -307,40 +325,47 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
                   className={`${styles.ticketCard} ${isSelected ? styles.selected : ''}`}
                   onClick={() => setSelectedTicketId(pkg.ticketProductSeq)}
                 >
-                  {pkg.ticketCount === 12 && (
+                  {total === 12 && (
                     <span className={`${styles.cardTag} ${styles.best}`}>추천 BEST</span>
                   )}
 
-                  {pkg.ticketCount === 120 && (
+                  {total === 125 && (
                     <span className={`${styles.cardTag} ${styles.vip}`}>VIP 대용량</span>
                   )}
 
-                  {/* 이용권 패키지 일러스트 이미지 */}
-                  <div className={styles.ticketImageWrap}>
-                    <img
-                      src={getTicketImage(pkg.ticketCount)}
-                      alt={pkg.productName || `이용권 ${pkg.ticketCount}개`}
-                      className={styles.ticketImage}
-                    />
-                  </div>
-
-                  <div className={styles.ticketCardTop}>
-                    <div className={styles.ticketIconWrap}>
-                      <i className="fa-solid fa-ticket" />
+                  {/* 심플 매트 블랙 카드 비주얼 */}
+                  <div className={styles.blackTicketCard}>
+                    <div className={styles.blackCardTop}>
+                      <span className={styles.blackCardBrand}>SILHOUETTE PASS</span>
+                      {bonus > 0 && (
+                        <span className={styles.blackCardTotal}>총 {total}개</span>
+                      )}
                     </div>
-                    <div className={styles.ticketTitleWrap}>
-                      <span className={styles.ticketCount}>{pkg.ticketCount}개</span>
-                      <span className={styles.ticketUnitPrice}>
-                        개당 {Math.floor(pkg.price / pkg.ticketCount).toLocaleString()}원
+
+                    <div className={styles.blackCardCount}>
+                      <span className={styles.baseNum}>{base}</span>
+                      {bonus > 0 ? (
+                        <span className={styles.bonusNum}>+ {bonus}</span>
+                      ) : (
+                        <span className={styles.countUnit}>개</span>
+                      )}
+                    </div>
+
+                    <div className={styles.blackCardBottom}>
+                      <span className={styles.blackCardPrice}>
+                        {pkg.price.toLocaleString()}원
                       </span>
                     </div>
                   </div>
 
+                  {/* 하단 선택 바 */}
                   <div className={styles.ticketCardBottom}>
-                    <span className={styles.ticketPrice}>{pkg.price.toLocaleString()}원</span>
-                    <div className={styles.selectRadio}>
-                      {isSelected && <div className={styles.selectRadioDot} />}
-                    </div>
+                    <span className={styles.ticketNameText}>
+                      채팅 이용권 {bonus > 0 ? `${base} + ${bonus}` : `${total}개`}
+                    </span>
+                    <span className={`${styles.ticketSelectedLabel} ${isSelected ? styles.active : ''}`}>
+                      {isSelected ? '선택됨' : '선택'}
+                    </span>
                   </div>
                 </div>
               );
@@ -401,7 +426,11 @@ export default function TicketStore({ member: propMember, wallet: propWallet, on
           <div className={styles.summaryRows}>
             <div className={`${styles.summaryRow} ${styles.strong}`}>
               <span>선택 패키지</span>
-              <span>채팅 이용권 {selectedProduct?.ticketCount || 0}개</span>
+              <span>
+                {selectedProduct
+                  ? `채팅 이용권 ${formatTicketLabel(selectedProduct)}`
+                  : '선택된 상품 없음'}
+              </span>
             </div>
 
             <div className={styles.summaryRow}>

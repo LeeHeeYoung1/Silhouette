@@ -448,6 +448,9 @@ public class ChattingService {
         if (content == null || content.trim().isEmpty()) {
             throw new IllegalArgumentException("수정할 내용을 입력해 주세요.");
         }
+        if (content.trim().length() > 500) {
+            throw new IllegalArgumentException("메시지는 500자 이하로 입력해 주세요.");
+        }
         if (chattingDAO.updateMessageContent(roomSeq, messageSeq, memberSeq, content.trim()) == 0) {
             throw new IllegalArgumentException("본인이 작성한 일반 메시지만 수정할 수 있습니다.");
         }

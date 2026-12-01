@@ -112,15 +112,36 @@ public class BlindChatService {
     }
 
     public void persistBlindConfig() {
-        try {
-            dao.upsertConfig("BLIND_TIME_LIMIT_MIN", String.valueOf(timeLimitMin));
-            dao.upsertConfig("BLIND_VOTE_SECONDS", String.valueOf(voteSeconds));
-            dao.upsertConfig("BLIND_DAILY_FREE", String.valueOf(dailyMatchLimit));
-            dao.upsertConfig("BLIND_MATCHING_ENABLED", String.valueOf(matchingEnabled));
-            dao.upsertConfig("IDEAL_DAILY_FREE", String.valueOf(idealDailyLimit));
-        } catch (Exception e) {
-            log.error("SYS_MATCHING_CONFIG 저장 실패: {}", e.getMessage(), e);
-            throw new RuntimeException("매칭 설정 DB 저장 실패: " + e.getMessage(), e);
+        String[][] entries = {
+            {"BLIND_TIME_LIMIT_MIN", String.valueOf(timeLimitMin)},
+            {"BLIND_VOTE_SECONDS", String.valueOf(voteSeconds)},
+            {"BLIND_DAILY_FREE", String.valueOf(dailyMatchLimit)},
+            {"BLIND_MATCHING_ENABLED", String.valueOf(matchingEnabled)},
+            {"IDEAL_DAILY_FREE", String.valueOf(idealDailyLimit)}
+        };
+
+        // 한 항목이 실패해도 나머지는 계속 시도하고, 어떤 항목이 왜 실패했는지 로그에 남긴다
+        StringBuilder failedKeys = new StringBuilder();
+        for (String[] entry : entries) {
+            try {
+                dao.upsertConfig(entry[0], entry[1]);
+            } catch (Exception e) {
+                Throwable root = e;
+                while (root.getCause() != null && root.getCause() != root) {
+                    root = root.getCause();
+                }
+                log.error("SYS_MATCHING_CONFIG 저장 실패 (key={}, value={}): {}", entry[0], entry[1], root.getMessage(), e);
+                if (failedKeys.length() > 0) {
+                    failedKeys.append(", ");
+                }
+                failedKeys.append(entry[0]);
+            }
+        }
+
+        if (failedKeys.length() > 0) {
+            throw new IllegalStateException(
+                    "변경한 설정은 서버에 즉시 적용되었지만 DB 저장에 실패한 항목이 있습니다: " + failedKeys
+                            + " (서버 콘솔의 SYS_MATCHING_CONFIG 저장 실패 로그를 확인해 주세요)");
         }
     }
 

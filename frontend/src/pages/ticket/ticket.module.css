@@ -1,3 +1,4 @@
+
 /* ==========================================================================
    ticket.module.css — Bumble & Home 감성 실루엣 티켓 스토어
    (허니 옐로 #ffd34e / 웜 크림 #fffdf6 / 샌드 #f7f3e6 / 에스프레소 잉크 #22201e)
@@ -408,7 +409,7 @@
 /* 티켓 카드 그리드 */
 .ticketGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 16px;
   margin-bottom: 24px;
 }
@@ -417,7 +418,7 @@
   background: #ffffff;
   border: 2px solid var(--hairline);
   border-radius: 24px;
-  padding: 22px 20px;
+  padding: 14px;
   cursor: pointer;
   position: relative;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
@@ -429,14 +430,14 @@
 
 .ticketCard:hover {
   transform: translateY(-4px);
-  border-color: var(--honey);
-  box-shadow: 0 16px 32px rgba(255, 211, 78, 0.16);
+  border-color: var(--ink);
+  box-shadow: 0 14px 28px rgba(34, 32, 30, 0.1);
 }
 
 .ticketCard.selected {
   border-color: var(--ink);
   background: #ffffff;
-  box-shadow: 0 14px 34px rgba(34, 32, 30, 0.12);
+  box-shadow: 0 16px 34px rgba(34, 32, 30, 0.14);
   transform: translateY(-2px);
 }
 
@@ -444,7 +445,8 @@
 .cardTag {
   position: absolute;
   top: -11px;
-  right: 18px;
+  right: 16px;
+  z-index: 2;
   font-size: 10px;
   font-weight: 900;
   padding: 4px 12px;
@@ -452,7 +454,7 @@
   background: var(--honey);
   color: var(--ink);
   letter-spacing: 0.03em;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
 }
 
 .cardTag.best {
@@ -465,120 +467,141 @@
   color: var(--honey);
 }
 
-/* 이용권 시각 일러스트 배너 */
-.ticketImageWrap {
-  width: 100%;
-  height: 96px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 14px;
-  background: linear-gradient(180deg, #fffcf4 0%, #ffffff 100%);
-  border: 1px solid rgba(255, 211, 78, 0.22);
+/* ==========================================================================
+   심플 매트 블랙 이용권 카드
+   ========================================================================== */
+.blackTicketCard {
+  height: 146px;
+  padding: 18px 18px 16px;
+  margin-bottom: 12px;
   border-radius: 18px;
-  padding: 8px 12px;
-  overflow: hidden;
-  transition: all 0.25s ease;
-}
-
-.ticketCard:hover .ticketImageWrap {
-  transform: translateY(-2px) scale(1.03);
-  border-color: rgba(255, 211, 78, 0.45);
-  box-shadow: 0 8px 16px rgba(255, 211, 78, 0.12);
-}
-
-.ticketCard.selected .ticketImageWrap {
-  background: linear-gradient(180deg, #fff8e1 0%, #ffffff 100%);
-  border-color: rgba(255, 211, 78, 0.6);
-}
-
-.ticketImage {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 4px 8px rgba(34, 32, 30, 0.08));
-}
-
-.ticketCardTop {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 18px;
-}
-
-.ticketIconWrap {
-  width: 48px;
-  height: 48px;
-  border-radius: 16px;
-  background: var(--sand);
-  color: var(--ink);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 20px;
-  transition: all 0.2s;
-}
-
-.ticketCard.selected .ticketIconWrap {
-  background: var(--honey);
-  color: var(--ink);
-}
-
-.ticketTitleWrap {
+  background: linear-gradient(145deg, #242220 0%, #141312 65%, #1d1b19 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #ffffff;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.18);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
 }
 
-.ticketCount {
-  font-size: 20px;
+.blackTicketCard::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.09) 0%, transparent 42%, transparent 100%);
+  pointer-events: none;
+}
+
+.ticketCard:hover .blackTicketCard,
+.ticketCard.selected .blackTicketCard {
+  box-shadow: 0 14px 26px rgba(0, 0, 0, 0.24);
+}
+
+.blackCardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  z-index: 1;
+}
+
+.blackCardBrand {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.blackCardTotal {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.1);
+  padding: 3px 9px;
+  border-radius: 999px;
+  letter-spacing: -0.01em;
+}
+
+.blackCardCount {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  position: relative;
+  z-index: 1;
+}
+
+.baseNum {
+  font-size: 32px;
   font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+}
+
+.bonusNum {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--honey);
+}
+
+.countUnit {
+  font-size: 15px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.blackCardBottom {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  position: relative;
+  z-index: 1;
+}
+
+.blackCardPrice {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+/* 카드 하단 선택 영역 */
+.ticketCardBottom {
+  padding: 2px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ticketNameText {
+  font-size: 13px;
+  font-weight: 800;
   color: var(--ink);
   letter-spacing: -0.02em;
 }
 
-.ticketUnitPrice {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-sub);
-  margin-top: 2px;
+.ticketSelectedLabel {
+  flex-shrink: 0;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: #f4f0e8;
+  color: #756b60;
+  font-size: 11px;
+  font-weight: 800;
+  transition: all 0.2s ease;
 }
 
-.ticketCardBottom {
-  padding-top: 16px;
-  border-top: 1px dashed var(--hairline);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.ticketPrice {
-  font-size: 19px;
-  font-weight: 900;
-  color: var(--ink);
-  letter-spacing: -0.01em;
-}
-
-.selectRadio {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  border: 2px solid var(--hairline);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s;
-}
-
-.ticketCard.selected .selectRadio {
-  border-color: var(--ink);
+.ticketSelectedLabel.active {
   background: var(--ink);
-}
-
-.selectRadioDot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--honey);
+  color: var(--honey);
 }
 
 /* 마일리지 박스 */
@@ -1305,4 +1328,3 @@
   margin: 0 0 24px 0;
   white-space: pre-line;
 }
-

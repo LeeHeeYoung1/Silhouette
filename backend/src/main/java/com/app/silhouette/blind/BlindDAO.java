@@ -187,6 +187,9 @@ public class BlindDAO {
         Map<String, String> param = new HashMap<>();
         param.put("configKey", key);
         param.put("configValue", value);
-        mybatis.update(NS + "upsertConfigValue", param);
+        int updated = mybatis.update(NS + "updateConfigValue", param);
+        if (updated == 0) {
+            mybatis.insert(NS + "insertConfigValue", param);
+        }
     }
 }
