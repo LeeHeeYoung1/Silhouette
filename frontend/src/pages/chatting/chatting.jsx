@@ -1415,11 +1415,13 @@ const Chatting = ({ embedded = false, roomId: roomIdProp, onBack }) => {
             <input
               type="text"
               value={inputMessage}
-              onChange={(e) => setInputMessage(e.target.value)}
+              onChange={(e) => setInputMessage(e.target.value.slice(0, 500))}
+              maxLength={500}
               placeholder={editingMessageSeq ? "수정할 메시지를 입력하세요..." : "메세지를 남겨보세요..."}
               className={styles.textInput}
               disabled={!isConnected}
             />
+            <span className={styles.messageLength}>{inputMessage.length}/500</span>
  
             {editingMessageSeq && (
               <button type="button" className={styles.sendButton}

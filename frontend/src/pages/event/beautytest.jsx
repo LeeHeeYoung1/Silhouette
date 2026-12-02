@@ -68,6 +68,13 @@ const BeautyTest = () => {
   const [result, setResult] = useState(null);   // 방금 받은 결과 (사진별 점수 포함)
   const [barReady, setBarReady] = useState(false);
 
+  // 페이지 진입 시 항상 최상단부터 표시
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, []);
+
   // 비로그인 시 로그인 페이지로
   useEffect(() => {
     if (!token) navi('/login');
@@ -374,106 +381,110 @@ const BeautyTest = () => {
         ) : status?.canTest ? (
           /* 4. 업로드 */
           <section className={styles.upload}>
-            <div className={styles.sectionHead}>
-              <div>
-                <span className={styles.eyebrow}>STEP 01</span>
-                <h2 className={styles.sectionTitle}>사진을 올려 주세요</h2>
+            <div className={styles.panel}>
+              <div className={styles.sectionHead}>
+                <div>
+                  <span className={styles.eyebrow}>STEP 01</span>
+                  <h2 className={styles.sectionTitle}>사진을 올려 주세요</h2>
+                </div>
+                <span className={styles.datePill}>
+                  {photos.length} / {MAX_PHOTOS}장
+                </span>
               </div>
-              <span className={styles.datePill}>
-                {photos.length} / {MAX_PHOTOS}장
-              </span>
-            </div>
 
-            <ul className={styles.guideChips}>
-              <li>얼굴이 잘 보이는 <b>정면 사진</b></li>
-              <li>사진마다 <b>본인 1명만</b></li>
-              <li>밝은 곳에서, 선글라스·마스크 없이</li>
-              <li>jpg · png · webp, 1장당 10MB 이하</li>
-              <li>여러 장이면 <b>같은 사람인지</b> AI가 확인해요</li>
-            </ul>
+              <ul className={styles.guideChips}>
+                <li>얼굴이 잘 보이는 <b>정면 사진</b></li>
+                <li>사진마다 <b>본인 1명만</b></li>
+                <li>밝은 곳에서, 선글라스·마스크 없이</li>
+                <li>jpg · png · webp, 1장당 10MB 이하</li>
+                <li>여러 장이면 <b>같은 사람인지</b> AI가 확인해요</li>
+              </ul>
 
-            <div className={styles.celebBanner}>
-              <span className={styles.celebBadge}>알고 시작하세요!</span>
-              <p className={styles.celebText}>
-                이 AI는 학술 기준의 매우 깐깐한 채점 모델을 사용합니다.{' '}
-                <b>유명 연예인 사진도 평균 65~75점대</b>로 나오니 점수가 박하더라도 절대 낙담하지 마세요!
-              </p>
-            </div>
+              <div className={styles.celebBanner}>
+                <span className={styles.celebBadge}>알고 시작하세요!</span>
+                <p className={styles.celebText}>
+                  이 AI는 학술 기준의 매우 깐깐한 채점 모델을 사용합니다.{' '}
+                  <b>유명 연예인 사진도 평균 65~75점대</b>로 나오니 점수가 박하더라도 절대 낙담하지 마세요!
+                </p>
+              </div>
 
-            <div className={styles.slotRow}>
-              {Array.from({ length: MAX_PHOTOS }).map((_, idx) => {
-                const photo = photos[idx];
-                return photo ? (
-                  <div key={photo.url} className={`${styles.slot} ${styles.slotFilled}`}>
-                    <img src={photo.url} alt={`${idx + 1}번째 사진 미리보기`} />
-                    <span className={styles.slotIndex}>{idx + 1}</span>
+              <div className={styles.slotRow}>
+                {Array.from({ length: MAX_PHOTOS }).map((_, idx) => {
+                  const photo = photos[idx];
+                  return photo ? (
+                    <div key={photo.url} className={`${styles.slot} ${styles.slotFilled}`}>
+                      <img src={photo.url} alt={`${idx + 1}번째 사진 미리보기`} />
+                      <span className={styles.slotIndex}>{idx + 1}</span>
+                      <button
+                        type="button"
+                        className={styles.slotRemove}
+                        onClick={() => handleRemovePhoto(idx)}
+                        disabled={isAnalyzing}
+                        aria-label={`${idx + 1}번째 사진 빼기`}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ) : (
                     <button
+                      key={`empty-${idx}`}
                       type="button"
-                      className={styles.slotRemove}
-                      onClick={() => handleRemovePhoto(idx)}
-                      disabled={isAnalyzing}
-                      aria-label={`${idx + 1}번째 사진 빼기`}
+                      className={`${styles.slot} ${styles.slotEmpty}`}
+                      onClick={openFilePicker}
+                      disabled={isAnalyzing || idx !== photos.length}
                     >
-                      ✕
+                      <span className={styles.slotPlus}>+</span>
+                      <span className={styles.slotText}>{idx === photos.length ? '사진 추가' : `${idx + 1}번째`}</span>
                     </button>
-                  </div>
-                ) : (
-                  <button
-                    key={`empty-${idx}`}
-                    type="button"
-                    className={`${styles.slot} ${styles.slotEmpty}`}
-                    onClick={openFilePicker}
-                    disabled={isAnalyzing || idx !== photos.length}
-                  >
-                    <span className={styles.slotPlus}>+</span>
-                    <span className={styles.slotText}>{idx === photos.length ? '사진 추가' : `${idx + 1}번째`}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              multiple
-              hidden
-              onChange={handleSelectFiles}
-            />
-
-            <div className={styles.sectionHead}>
-              <div>
-                <span className={styles.eyebrow}>STEP 02</span>
-                <h2 className={styles.sectionTitle}>동의하고 분석 시작</h2>
+                  );
+                })}
               </div>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                hidden
+                onChange={handleSelectFiles}
+              />
             </div>
 
-            <label className={`${styles.agree} ${agreed ? styles.agreeOn : ''}`}>
-              <input
-                type="checkbox"
-                className={styles.agreeInput}
-                checked={agreed}
-                onChange={(e) => setAgreed(e.target.checked)}
-                disabled={isAnalyzing}
-              />
-              <span className={styles.agreeCheck} aria-hidden="true">✓</span>
-              <span className={styles.agreeText}>
-                올린 사진은 <b>AI 분석(얼굴 검출·본인 사진 확인·점수 계산)에만 사용</b>되고, 서버에 저장되지 않으며
-                분석이 끝나면 즉시 삭제되는 것에 동의합니다.
-              </span>
-            </label>
+            <div className={`${styles.panel} ${styles.panelStep2}`}>
+              <div className={styles.sectionHead}>
+                <div>
+                  <span className={styles.eyebrow}>STEP 02</span>
+                  <h2 className={styles.sectionTitle}>동의하고 분석 시작</h2>
+                </div>
+              </div>
 
-            <p className={styles.weekNotice}>외모 등급 테스트는 일주일에 1번만 참여할 수 있어요.</p>
+              <label className={`${styles.agree} ${agreed ? styles.agreeOn : ''}`}>
+                <input
+                  type="checkbox"
+                  className={styles.agreeInput}
+                  checked={agreed}
+                  onChange={(e) => setAgreed(e.target.checked)}
+                  disabled={isAnalyzing}
+                />
+                <span className={styles.agreeCheck} aria-hidden="true">✓</span>
+                <span className={styles.agreeText}>
+                  올린 사진은 <b>AI 분석(얼굴 검출·본인 사진 확인·점수 계산)에만 사용</b>되고, 서버에 저장되지 않으며
+                  분석이 끝나면 즉시 삭제되는 것에 동의합니다.
+                </span>
+              </label>
 
-            <button type="button" className={styles.cta} onClick={handleSubmit} disabled={!canSubmit}>
-              {isAnalyzing
-                ? 'AI가 분석하는 중...'
-                : photos.length === 0
-                ? '사진을 1장 이상 올려 주세요'
-                : !agreed
-                ? '동의에 체크해 주세요'
-                : `사진 ${photos.length}장으로 AI 분석 시작`}
-            </button>
+              <p className={styles.weekNotice}>외모 등급 테스트는 일주일에 1번만 참여할 수 있어요.</p>
+
+              <button type="button" className={styles.cta} onClick={handleSubmit} disabled={!canSubmit}>
+                {isAnalyzing
+                  ? 'AI가 분석하는 중...'
+                  : photos.length === 0
+                  ? '사진을 1장 이상 올려 주세요'
+                  : !agreed
+                  ? '동의에 체크해 주세요'
+                  : `사진 ${photos.length}장으로 AI 분석 시작`}
+              </button>
+            </div>
           </section>
         ) : (
           /* 5. 잠금 */
