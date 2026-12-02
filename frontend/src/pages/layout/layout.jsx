@@ -9,15 +9,16 @@ import FriendChatProvider from '../../components/FriendChat/FriendChatProvider';
 import FloatingDock from '../../components/FloatingDock/FloatingDock';
 import Footer from '../../components/Footer/Footer';
 import globalToast from '../../utils/toast';
+import { wsUrl } from '../../api/ws';
 
 // 기본 프로필 아바타 이미지 (SVG - 실루엣 홈 테마 잉크 & 허니 골드)
 const DEFAULT_AVATAR =
   'data:image/svg+xml;utf8,' +
   encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' +
-      '<rect width="100" height="100" fill="#22201e"/>' +
-      '<circle cx="50" cy="38" r="18" fill="#ffd34e" opacity="0.9"/>' +
-      '<path d="M18 88c4-18 18-28 32-28s28 10 32 28z" fill="#ffd34e" opacity="0.9"/></svg>'
+    '<rect width="100" height="100" fill="#22201e"/>' +
+    '<circle cx="50" cy="38" r="18" fill="#ffd34e" opacity="0.9"/>' +
+    '<path d="M18 88c4-18 18-28 32-28s28 10 32 28z" fill="#ffd34e" opacity="0.9"/></svg>'
   );
 
 // 모든 페이지의 공통 상단 메뉴와 알림 드롭다운을 관리합니다.
@@ -54,7 +55,7 @@ function Layout() {
           sessionStorage.setItem('role', userRole);
           useAuthStore.setState({ role: userRole });
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [token, role]);
 
@@ -191,12 +192,7 @@ function Layout() {
   useEffect(() => {
     if (!token || !memberSeq) return undefined;
 
-    const wsProtocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-    const wsHost = window.location.hostname || 'localhost';
-    const wsPort = window.location.port === '5173'
-      ? ':80'
-      : (window.location.port ? `:${window.location.port}` : '');
-    const brokerURL = `${wsProtocol}://${wsHost}${wsPort}/chat`;
+    const brokerURL = wsUrl('/chat');
 
     const client = new StompClient({
       brokerURL,
@@ -342,197 +338,197 @@ function Layout() {
       */}
       {!isBlindChatPage && (
         <div className={`${styles.headerRow} ${isAuthPage ? styles.headerRowLogin : ''}`}>
-        {/* ================= 1. 원래 있던 상단바 ================= */}
-        <header className={`${styles.header} ${isAuthPage ? styles.headerLogin : ''}`}>
-          <div className={styles.brandLogo} onClick={() => navigate('/')}>
-            <span className={styles.brandWordmark}>Silhouette</span>
-          </div>
-
-          {/* 네비게이션 링크: 홈, 이벤트, 게시판, 라이브 (비로그인이거나 히어로/메인네비가 없는 페이지에서만 표시) */}
-          {!isAuthPage && (!token || !isHeroPage) && (
-            <nav className={styles.navLinks}>
-              {token ? (
-                /* 로그인 이후: 홈, 이벤트, 게시판, 라이브만 남음 (관리자일 때 관리자 메뉴 포함) */
-                <>
-                  <NavLink to="/" end className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>홈</NavLink>
-                  <NavLink to="/event" end className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>이벤트</NavLink>
-                  <NavLink to="/post" className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>게시판</NavLink>
-                  <NavLink to="/live" className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>라이브</NavLink>
-                  {role === 'ROLE_ADMIN' && (
-                    <NavLink to="/admin" className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>
-                      관리자
-                    </NavLink>
-                  )}
-                </>
-              ) : (
-                /* 비로그인 시: 홈, 이벤트, 게시판, 라이브, 로그인, 회원가입 */
-                <>
-                  <NavLink to="/" end className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>홈</NavLink>
-                  <NavLink to="/event" end className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>이벤트</NavLink>
-                  <NavLink to="/post" className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>게시판</NavLink>
-                  <NavLink to="/live" className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>라이브</NavLink>
-                  <NavLink to="/login" className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>로그인</NavLink>
-                  <NavLink to="/signup" className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>회원가입</NavLink>
-                </>
-              )}
-            </nav>
-          )}
-
-          {/* 상단바 우측 공간 유지 */}
-          <div className={styles.headerRight} />
-        </header>
-
-        {/* ================= 2. 로그인 시 우측 새 div (친구목록/채팅방 div와 가로길이 340px 일치) ================= */}
-        {token && !isAuthPage && (
-          <aside className={styles.userBar}>
-            {/* 로그인된 내 프로필 사진 및 닉네임 */}
-            <div
-              className={styles.userProfileGroup}
-              onClick={() => navigate('/mypage')}
-              title="마이페이지로 이동"
-            >
-              <img
-                src={profile.photoUrl || DEFAULT_AVATAR}
-                alt="내 프로필 사진"
-                className={styles.userAvatar}
-              />
-              <span className={styles.userNickname}>{profile.nickname || '회원'}</span>
+          {/* ================= 1. 원래 있던 상단바 ================= */}
+          <header className={`${styles.header} ${isAuthPage ? styles.headerLogin : ''}`}>
+            <div className={styles.brandLogo} onClick={() => navigate('/')}>
+              <span className={styles.brandWordmark}>Silhouette</span>
             </div>
 
-            {/* 종모양 알림 버튼 (프로필 닉네임과 마이페이지 버튼 사이) */}
-            <div className={styles.notificationArea} ref={notificationAreaRef}>
-              <button
-                type="button"
-                className={styles.notificationBell}
-                onClick={openNotifications}
-                aria-label="알림 열기"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={styles.bellIcon}><path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" /></svg>
-                {unreadCount > 0 && (
-                  <span className={styles.notificationCount}>
-                    {unreadCount > 99 ? '99+' : unreadCount}
-                  </span>
-                )}
-              </button>
-
-              {showNotifications && (
-                <div className={styles.notificationDropdown}>
-                  <div className={styles.notificationHeader}>
-                    <div>
-                      <strong>알림</strong>
-                      <span>새로운 소식을 확인해보세요.</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={hideAllNotifications}
-                    >
-                      ×
-                    </button>
-                  </div>
-
-                  <div className={styles.notificationList}>
-                    {visibleNotifications.length === 0 ? (
-                      <div className={styles.notificationEmpty}>
-                        새로운 알림이 없습니다.
-                      </div>
-                    ) : (
-                      visibleNotifications.map((item) => {
-                        const isChatInvite = item.notification_type === 'CHAT_INVITE';
-                        const isFriendRequest = item.notification_type === 'FRIEND_REQUEST';
-                        const canRespond =
-                          (isChatInvite || isFriendRequest) && item.read_yn === 'N';
-
-                        return (
-                          <div
-                            key={item.notification_seq}
-                            className={`${styles.notificationItem} ${item.read_yn === 'N' ? styles.notificationUnread : ''}`}
-                          >
-                            <div className={styles.notificationIcon}>
-                              {isChatInvite ? '💬' : isFriendRequest ? '👥' : '💗'}
-                            </div>
-
-                            <div className={styles.notificationBody}>
-                              <strong>{item.sender_nick || '회원'}</strong>
-                              <p>{item.notification_content}</p>
-
-                              {isChatInvite && (
-                                <small>{item.room_name || '채팅방 초대'}</small>
-                              )}
-
-                              {isFriendRequest && (
-                                <small>친구 요청을 수락하면 친구 목록에 추가됩니다.</small>
-                              )}
-
-                              {canRespond && (
-                                <div className={styles.notificationActions}>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleNotificationAction(item, 'accept')}
-                                  >
-                                    수락
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleNotificationAction(item, 'reject')}
-                                  >
-                                    거절
-                                  </button>
-                                </div>
-                              )}
-
-                              {!isChatInvite && !isFriendRequest && item.read_yn === 'N' && (
-                                <button
-                                  type="button"
-                                  className={styles.readButton}
-                                  onClick={() => markRead(item.notification_seq)}
-                                >
-                                  읽음
-                                </button>
-                              )}
-                            </div>
-
-                            <button
-                              type="button"
-                              className={styles.notificationDelete}
-                              onClick={() => hideNotification(item)}
-                              aria-label="알림 숨기기"
-                            >
-                              ×
-                            </button>
-
-                            {item.read_yn === 'N' && (
-                              <span className={styles.unreadDot}></span>
-                            )}
-                          </div>
-                        );
-                      })
+            {/* 네비게이션 링크: 홈, 이벤트, 게시판, 라이브 (비로그인이거나 히어로/메인네비가 없는 페이지에서만 표시) */}
+            {!isAuthPage && (!token || !isHeroPage) && (
+              <nav className={styles.navLinks}>
+                {token ? (
+                  /* 로그인 이후: 홈, 이벤트, 게시판, 라이브만 남음 (관리자일 때 관리자 메뉴 포함) */
+                  <>
+                    <NavLink to="/" end className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>홈</NavLink>
+                    <NavLink to="/event" end className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>이벤트</NavLink>
+                    <NavLink to="/post" className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>게시판</NavLink>
+                    <NavLink to="/live" className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>라이브</NavLink>
+                    {role === 'ROLE_ADMIN' && (
+                      <NavLink to="/admin" className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>
+                        관리자
+                      </NavLink>
                     )}
-                  </div>
-                </div>
-              )}
-            </div>
+                  </>
+                ) : (
+                  /* 비로그인 시: 홈, 이벤트, 게시판, 라이브, 로그인, 회원가입 */
+                  <>
+                    <NavLink to="/" end className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>홈</NavLink>
+                    <NavLink to="/event" end className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>이벤트</NavLink>
+                    <NavLink to="/post" className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>게시판</NavLink>
+                    <NavLink to="/live" className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>라이브</NavLink>
+                    <NavLink to="/login" className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>로그인</NavLink>
+                    <NavLink to="/signup" className={({ isActive }) => `${styles.navBtn} ${isActive ? styles.navBtnActive : ''}`}>회원가입</NavLink>
+                  </>
+                )}
+              </nav>
+            )}
 
-            {/* 마이페이지, 로그아웃 버튼 */}
-            <div className={styles.userButtonGroup}>
-              <button
-                type="button"
-                className={styles.userActionBtn}
+            {/* 상단바 우측 공간 유지 */}
+            <div className={styles.headerRight} />
+          </header>
+
+          {/* ================= 2. 로그인 시 우측 새 div (친구목록/채팅방 div와 가로길이 340px 일치) ================= */}
+          {token && !isAuthPage && (
+            <aside className={styles.userBar}>
+              {/* 로그인된 내 프로필 사진 및 닉네임 */}
+              <div
+                className={styles.userProfileGroup}
                 onClick={() => navigate('/mypage')}
+                title="마이페이지로 이동"
               >
-                마이페이지
-              </button>
+                <img
+                  src={profile.photoUrl || DEFAULT_AVATAR}
+                  alt="내 프로필 사진"
+                  className={styles.userAvatar}
+                />
+                <span className={styles.userNickname}>{profile.nickname || '회원'}</span>
+              </div>
 
-              <button
-                type="button"
-                className={`${styles.userActionBtn} ${styles.logoutBtn}`}
-                onClick={handleLogout}
-              >
-                로그아웃
-              </button>
-            </div>
-          </aside>
-        )}
-      </div>
+              {/* 종모양 알림 버튼 (프로필 닉네임과 마이페이지 버튼 사이) */}
+              <div className={styles.notificationArea} ref={notificationAreaRef}>
+                <button
+                  type="button"
+                  className={styles.notificationBell}
+                  onClick={openNotifications}
+                  aria-label="알림 열기"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={styles.bellIcon}><path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" /></svg>
+                  {unreadCount > 0 && (
+                    <span className={styles.notificationCount}>
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {showNotifications && (
+                  <div className={styles.notificationDropdown}>
+                    <div className={styles.notificationHeader}>
+                      <div>
+                        <strong>알림</strong>
+                        <span>새로운 소식을 확인해보세요.</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={hideAllNotifications}
+                      >
+                        ×
+                      </button>
+                    </div>
+
+                    <div className={styles.notificationList}>
+                      {visibleNotifications.length === 0 ? (
+                        <div className={styles.notificationEmpty}>
+                          새로운 알림이 없습니다.
+                        </div>
+                      ) : (
+                        visibleNotifications.map((item) => {
+                          const isChatInvite = item.notification_type === 'CHAT_INVITE';
+                          const isFriendRequest = item.notification_type === 'FRIEND_REQUEST';
+                          const canRespond =
+                            (isChatInvite || isFriendRequest) && item.read_yn === 'N';
+
+                          return (
+                            <div
+                              key={item.notification_seq}
+                              className={`${styles.notificationItem} ${item.read_yn === 'N' ? styles.notificationUnread : ''}`}
+                            >
+                              <div className={styles.notificationIcon}>
+                                {isChatInvite ? '💬' : isFriendRequest ? '👥' : '💗'}
+                              </div>
+
+                              <div className={styles.notificationBody}>
+                                <strong>{item.sender_nick || '회원'}</strong>
+                                <p>{item.notification_content}</p>
+
+                                {isChatInvite && (
+                                  <small>{item.room_name || '채팅방 초대'}</small>
+                                )}
+
+                                {isFriendRequest && (
+                                  <small>친구 요청을 수락하면 친구 목록에 추가됩니다.</small>
+                                )}
+
+                                {canRespond && (
+                                  <div className={styles.notificationActions}>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleNotificationAction(item, 'accept')}
+                                    >
+                                      수락
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleNotificationAction(item, 'reject')}
+                                    >
+                                      거절
+                                    </button>
+                                  </div>
+                                )}
+
+                                {!isChatInvite && !isFriendRequest && item.read_yn === 'N' && (
+                                  <button
+                                    type="button"
+                                    className={styles.readButton}
+                                    onClick={() => markRead(item.notification_seq)}
+                                  >
+                                    읽음
+                                  </button>
+                                )}
+                              </div>
+
+                              <button
+                                type="button"
+                                className={styles.notificationDelete}
+                                onClick={() => hideNotification(item)}
+                                aria-label="알림 숨기기"
+                              >
+                                ×
+                              </button>
+
+                              {item.read_yn === 'N' && (
+                                <span className={styles.unreadDot}></span>
+                              )}
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 마이페이지, 로그아웃 버튼 */}
+              <div className={styles.userButtonGroup}>
+                <button
+                  type="button"
+                  className={styles.userActionBtn}
+                  onClick={() => navigate('/mypage')}
+                >
+                  마이페이지
+                </button>
+
+                <button
+                  type="button"
+                  className={`${styles.userActionBtn} ${styles.logoutBtn}`}
+                  onClick={handleLogout}
+                >
+                  로그아웃
+                </button>
+              </div>
+            </aside>
+          )}
+        </div>
       )}
 
       {/* 친구 · 채팅 데이터는 여기서 한 번만 불러 홈 사이드바와 모든 페이지의 플로팅 버튼이 같이 씀 */}
