@@ -1,9 +1,39 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import styles from './MatchQueueOverlay.module.css';
 
-// SVG 아이콘 모음 (의존성 없는 인라인 렌더링)
-const IconDice = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+// SVG 아이콘 모음 (의존성 없는 인라인 벡터)
+const IconSilhouetteLogo = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <circle cx="12" cy="8.2" r="3.8" />
+    <path d="M5.2 19.6c1.4-3.8 12.2-3.8 13.6 0" strokeLinecap="round" />
+  </svg>
+);
+
+const IconSilhouetteAvatar = ({ size = 26, className = '' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className}>
+    <circle cx="12" cy="8.5" r="3.5" fill="currentColor" />
+    <path d="M5.8 19.2c1.3-3.4 3.5-4.8 6.2-4.8s4.9 1.4 6.2 4.8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+  </svg>
+);
+
+const IconMinimize = ({ size = 15 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="4 14 10 14 10 20" />
+    <polyline points="20 10 14 10 14 4" />
+    <line x1="14" x2="21" y1="10" y2="3" />
+    <line x1="3" x2="10" y1="21" y2="14" />
+  </svg>
+);
+
+const IconClose = ({ size = 14 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <line x1="18" x2="6" y1="6" y2="18" />
+    <line x1="6" x2="18" y1="6" y2="18" />
+  </svg>
+);
+
+const IconDice = ({ size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <rect width="18" height="18" x="3" y="3" rx="4" />
     <circle cx="8" cy="8" r="1.2" fill="currentColor" />
     <circle cx="16" cy="8" r="1.2" fill="currentColor" />
@@ -13,77 +43,42 @@ const IconDice = ({ className }) => (
   </svg>
 );
 
-const IconMinimize = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-    <polyline points="4 14 10 14 10 20" />
-    <polyline points="20 10 14 10 14 4" />
-    <line x1="14" x2="21" y1="10" y2="3" />
-    <line x1="3" x2="10" y1="21" y2="14" />
+const IconSparkles = ({ size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 3v3m0 12v3m9-9h-3M6 12H3m15.364-6.364l-2.121 2.121M8.757 15.243l-2.121 2.121m12.728 0l-2.121-2.121M8.757 8.757L6.636 6.636" />
   </svg>
 );
 
-const IconHelp = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-    <circle cx="12" cy="12" r="10" />
-    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
-    <path d="M12 17h.01" />
-  </svg>
-);
+// 크로스페이드 상태 문구 목록
+const BLIND_MESSAGES = [
+  '당신과 대화할 실루엣을 찾고 있어요',
+  '100% 랜덤으로 새로운 인연을 연결하는 중...',
+  '익명 속에서 시작되는 10분의 대화',
+  '곧 매칭이 완료됩니다'
+];
 
-const IconClose = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-    <line x1="18" x2="6" y1="6" y2="18" />
-    <line x1="6" x2="18" y1="6" y2="18" />
-  </svg>
-);
-
-const IconList = ({ className }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-    <line x1="10" x2="21" y1="6" y2="6" />
-    <line x1="10" x2="21" y1="12" y2="12" />
-    <line x1="10" x2="21" y1="18" y2="18" />
-    <path d="M4 6h1v4" />
-    <path d="M4 10h2" />
-    <path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" />
-  </svg>
-);
+const IDEAL_MESSAGES = [
+  '당신의 취향과 가치관에 맞는 인연을 탐색 중이에요',
+  'AI 이상형 알고리즘으로 TOP 후보를 정밀 분석 중...',
+  '가장 설레는 대화 상대를 매칭하고 있어요',
+  '곧 최적의 이상형 매칭이 완료됩니다'
+];
 
 export default function MatchQueueOverlay({
   isBlindMatching,
   isIdealMatching,
-  matchSeconds,
-  waitingBlindUsers,
-  waitingIdealUsers,
+  matchSeconds = 0,
+  waitingBlindUsers = 24,
+  waitingIdealUsers = 18,
   onCancel
 }) {
-  // 모달 상태: false(기본 모달 열림) | true(우측 하단 미니 플로팅 알약으로 최소화)
+  // 모달 상태: false(기본 팝업 모달 열림) | true(우측 하단 미니 플로팅 알약으로 최소화)
   const [isMinimized, setIsMinimized] = useState(false);
+  const [statusMsgIndex, setStatusMsgIndex] = useState(0);
+  const [toastText, setToastText] = useState('');
+  const [isTickPulsing, setIsTickPulsing] = useState(false);
 
-  // 블라인드 3D 회전 카드 컬러 팔레트 (Uiverse ilkhoeri 10색)
-  const BLIND_CARDS = [
-    '142, 249, 252',
-    '142, 252, 204',
-    '142, 252, 157',
-    '215, 252, 142',
-    '252, 252, 142',
-    '252, 208, 142',
-    '252, 142, 142',
-    '252, 142, 239',
-    '204, 142, 252',
-    '142, 202, 252'
-  ];
-
-  // AI 이상형 실시간 랭킹 보드 상태
-  const [rankingPhase, setRankingPhase] = useState('SCORING'); // 'SCORING' | 'RE-RANKING' | 'TOP 1 SURGE'
-  const [rankingItems, setRankingItems] = useState([
-    { id: 'b1', alias: '후보 #204', mbti: 'INTJ', region: '마포구', dist: '2.4km', score: 86, isWinner: false, eliminated: false },
-    { id: 'b2', alias: '후보 #418', mbti: 'ENTP', region: '서초구', dist: '3.1km', score: 84, isWinner: false, eliminated: false },
-    { id: 'b3', alias: '후보 #129', mbti: 'ISFP', region: '성동구', dist: '1.2km', score: 82, isWinner: false, eliminated: false },
-    { id: 'winner', alias: '후보 #087', mbti: 'ENFP', region: '용산구', dist: '1.5km', score: 91, isWinner: true, eliminated: false },
-    { id: 'b4', alias: '후보 #511', mbti: 'INFP', region: '광진구', dist: '1.9km', score: 78, isWinner: false, eliminated: false }
-  ]);
-
-  // 가중치 칩 활성 상태
+  // 이상형 매칭 가중치 칩 상태
   const [boostChips, setBoostChips] = useState({
     values: true,
     region: true,
@@ -91,459 +86,333 @@ export default function MatchQueueOverlay({
     nonsmoke: false
   });
 
-  const [toastText, setToastText] = useState('');
-
-  // 시간 포맷 (00:00)
-  const formatTime = (sec) => {
-    const m = String(Math.floor(sec / 60)).padStart(2, '0');
-    const s = String(sec % 60).padStart(2, '0');
-    return `${m}:${s}`;
-  };
-
   const showToast = (msg) => {
     setToastText(msg);
-    setTimeout(() => setToastText(''), 2500);
+    setTimeout(() => setToastText(''), 2400);
   };
 
-  // AI 이상형 매칭 대기 중: 가중치 점수 및 랭킹 순위 실시간 변동(스왑 애니메이션)
+  // 초 변경 시 미세 펄스
   useEffect(() => {
-    if (!isIdealMatching) return;
+    setIsTickPulsing(true);
+    const pulseTimer = setTimeout(() => setIsTickPulsing(false), 850);
+    return () => clearTimeout(pulseTimer);
+  }, [matchSeconds]);
 
-    const rankCycleTimer = setInterval(() => {
-      setRankingItems((prev) => {
-        return prev.map((item) => {
-          const delta = (Math.floor(Math.random() * 7) - 3); // -3 ~ +3
-          const base = item.isWinner ? 94 : 82;
-          const newScore = Math.min(99, Math.max(70, base + delta));
-          return { ...item, score: newScore };
-        });
-      });
-
-      const phases = ['SCORING', 'RE-RANKING', 'COMPARING'];
-      setRankingPhase(phases[Math.floor(Math.random() * phases.length)]);
-    }, 2800);
-
-    return () => clearInterval(rankCycleTimer);
+  // 3.2초 주기 상태 문구 크로스페이드
+  useEffect(() => {
+    const list = isIdealMatching ? IDEAL_MESSAGES : BLIND_MESSAGES;
+    const msgTimer = setInterval(() => {
+      setStatusMsgIndex((prev) => (prev + 1) % list.length);
+    }, 3200);
+    return () => clearInterval(msgTimer);
   }, [isIdealMatching]);
 
-  // 가중치 칩 클릭
+  // ESC 키 누르면 플로팅 알약으로 최소화
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && !isMinimized) {
+        setIsMinimized(true);
+        showToast('우측 하단에서 매칭 큐가 계속 진행됩니다.');
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isMinimized]);
+
+  // 분/초 포맷팅
+  const minutes = Math.floor(matchSeconds / 60);
+  const seconds = matchSeconds % 60;
+  const mm = String(minutes).padStart(2, '0');
+  const ss = String(seconds).padStart(2, '0');
+
+  // 대기 인원
+  const currentWaitingCount = isIdealMatching ? waitingIdealUsers : waitingBlindUsers;
+
+  // 상태 메시지 텍스트
+  const currentMessages = isIdealMatching ? IDEAL_MESSAGES : BLIND_MESSAGES;
+  const currentStatusMsg = currentMessages[statusMsgIndex] || currentMessages[0];
+
+  // 가중치 칩 토글
   const toggleChip = (key, label) => {
     setBoostChips((prev) => {
       const next = !prev[key];
       if (next) showToast(`✓ '${label}' 가중치 반영`);
       return { ...prev, [key]: next };
     });
-
-    // 칩 누를 때 즉시 점수 재계산 펄스
-    setRankingItems((prev) =>
-      prev.map((item) => {
-        const bonus = Math.floor(Math.random() * 4);
-        return { ...item, score: Math.min(99, item.score + bonus) };
-      })
-    );
   };
-
-  // 점수 기준 정렬된 랭킹 아이템
-  const sortedRanking = [...rankingItems].sort((a, b) => b.score - a.score);
 
   return (
     <>
-      {/* 1. 메인 모달 오버레이 (최소화 상태가 아닐 때 렌더링) */}
+      {/* ========================================================= */}
+      {/* 1. 메인 팝업 모달 오버레이 (최소화 상태가 아닐 때 렌더링)      */}
+      {/* ========================================================= */}
       {!isMinimized && (
         <div
-          className={`${styles.overlay} ${isBlindMatching ? styles.overlayBlind : ''}`}
+          className={styles.overlay}
           onClick={(e) => {
+            // 배경(백드롭) 클릭 시 둘러보기 플로팅 알약으로 축소
             if (e.target === e.currentTarget) {
               setIsMinimized(true);
               showToast('우측 하단에서 매칭 큐가 계속 진행됩니다.');
             }
           }}
         >
-          <div className={`${styles.modalBox} ${isBlindMatching ? styles.modalBoxBlind : ''}`}>
-            {/* =========================================================
-                블라인드 매칭 큐: SUTERA 스타일 아키텍처 다이어그램 + 중앙 홀로그램 카드
-                ========================================================= */}
-            {isBlindMatching && (
-              <div className={styles.suteraContainer}>
-                {/* 1) 시작 인트로: Silhouette 메인 로고 스플래시 (1.6초 후 페이드 아웃) */}
-                <div className={styles.suteraIntroOverlay} aria-hidden="true">
-                  <div className={styles.suteraIntroCenter}>
-                    <h2 className={styles.suteraIntroLogo}>Silhouette</h2>
-                    <p className={styles.suteraIntroSub}>실시간 블라인드 매칭 엔진 가동 중</p>
+          <div
+            className={`${styles.modalBox} ${isIdealMatching ? styles.idealModalBox : ''}`}
+            role="dialog"
+            aria-modal="true"
+          >
+            {/* 상단 미세 로즈 핑크 하이라이트 라인 */}
+            <div className={styles.modalHighlightLine} />
+
+            <div className={`${styles.modalContent} ${isIdealMatching ? styles.idealModalContent : ''}`}>
+              {/* 상단 미니멀 헤더 */}
+              <header className={`${styles.headerBar} ${isIdealMatching ? styles.headerBarIdeal : ''}`}>
+                <div className={styles.headerBrand}>
+                  <div className={styles.brandIconWrap}>
+                    <IconSilhouetteLogo />
                   </div>
-                  <div className={styles.suteraIntroBottom}>
-                    <span className={styles.suteraIntroPct}>매칭 알고리즘 트리 초기화 100%</span>
-                    <div className={styles.suteraIntroBar}>
-                      <div className={styles.suteraIntroBarFill} />
-                    </div>
-                  </div>
-                </div>
-
-                {/* 2) 배경 테크니컬 그리드 & 십자(+) 마커 */}
-                <div className={styles.suteraGridBg} aria-hidden="true">
-                  <span className={`${styles.suteraCross} ${styles.cross1}`}>+</span>
-                  <span className={`${styles.suteraCross} ${styles.cross2}`}>+</span>
-                  <span className={`${styles.suteraCross} ${styles.cross3}`}>+</span>
-                  <span className={`${styles.suteraCross} ${styles.cross4}`}>+</span>
-                  <span className={`${styles.suteraCross} ${styles.cross5}`}>+</span>
-                  <span className={`${styles.suteraCross} ${styles.cross6}`}>+</span>
-                </div>
-
-                {/* 3) 메인 스테이지 */}
-                <div className={styles.suteraStage}>
-                  {/* 상단 헤더 바 */}
-                  <header className={styles.suteraTopBar}>
-                    <div className={styles.suteraTopLeft}>
-                      <span className={styles.suteraBrandMini}>SILHOUETTE // 실시간 매칭</span>
-                    </div>
-                    <div className={styles.suteraTopCenter}>
-                      <span className={styles.suteraTopBox}>블라인드 매칭 프로토콜</span>
-                    </div>
-                    <div className={styles.suteraTopRight}>
-                      <span>실시간 대기 인원 · {waitingBlindUsers.toLocaleString()}명</span>
-                      <span className={styles.suteraTimerMono}>경과 {formatTime(matchSeconds)}</span>
-                      <button
-                        type="button"
-                        className={styles.suteraMinimizeBtn}
-                        onClick={() => {
-                          setIsMinimized(true);
-                          showToast('우측 하단에서 매칭 큐가 계속 진행됩니다.');
-                        }}
-                        title="둘러보며 대기하기 (화면 축소)"
-                      >
-                        <IconMinimize className={styles.iconSm} />
-                      </button>
-                    </div>
-                  </header>
-
-                  {/* 좌상단 대형 헤드라인 */}
-                  <div className={styles.suteraHeroTitle}>
-                    <h3>DESTINY,</h3>
-                    <h3>BY DESIGN.</h3>
-                  </div>
-
-                  {/* 중앙: 홀로그램 매칭 카드 + 3방향 트리 리더 라인 & 한글 알고리즘 설명 */}
-                  <div className={styles.suteraCenterArea}>
-                    {/* SVG 꺾은선 트리 커넥터 */}
-                    <svg
-                      className={styles.suteraSvgLines}
-                      viewBox="0 0 900 440"
-                      preserveAspectRatio="none"
-                      aria-hidden="true"
-                    >
-                      {/* Top-Right Branch */}
-                      <polyline
-                        className={styles.suteraLinePath}
-                        points="460,82 515,42 640,42"
-                      />
-                      <rect x="456" y="78" width="7" height="7" className={styles.suteraNodeAnchor} />
-
-                      {/* Left Branch */}
-                      <polyline
-                        className={styles.suteraLinePath}
-                        points="350,185 280,145 190,145"
-                      />
-                      <rect x="346" y="181" width="7" height="7" className={styles.suteraNodeAnchor} />
-
-                      {/* Bottom-Left Branch */}
-                      <polyline
-                        className={styles.suteraLinePath}
-                        points="415,358 345,398 245,398"
-                      />
-                      <rect x="411" y="354" width="7" height="7" className={styles.suteraNodeAnchor} />
-                    </svg>
-
-                    {/* 노드 1 (Top-Right): 무편견 블라인드 필터 */}
-                    <div className={`${styles.suteraCallout} ${styles.calloutTopRight}`}>
-                      <p className={styles.calloutTitle}>무편견 블라인드 매칭</p>
-                      <p className={styles.calloutDesc}>
-                        외모와 조건에 대한 선입견을 모두 지우고 오직 대화의 결만으로 상대를 연결합니다
-                      </p>
-                    </div>
-
-                    {/* 노드 2 (Mid-Left): 실시간 STOMP 큐 */}
-                    <div className={`${styles.suteraCallout} ${styles.calloutMidLeft}`}>
-                      <p className={styles.calloutTitle}>실시간 STOMP 대기열</p>
-                      <p className={styles.calloutDesc}>
-                        현재 접속 중인 대기 풀에서 웹소켓 채널을 통해 가장 빠른 상대를 즉시 매칭합니다
-                      </p>
-                    </div>
-
-                    {/* 노드 3 (Bottom-Left): 단계적 프로필 공개 */}
-                    <div className={`${styles.suteraCallout} ${styles.calloutBottomLeft}`}>
-                      <p className={styles.calloutTitle}>단계적 실루엣 공개</p>
-                      <p className={styles.calloutDesc}>
-                        대화가 이어지고 서로의 호감과 신뢰가 쌓일수록 프로필과 사진이 서서히 열립니다
-                      </p>
-                    </div>
-
-                    {/* 중앙 오브제 (돌 대신 들어간 이쁜 홀로그램 프리즘 카드 + 픽셀 스캔 효과) */}
-                    <div className={styles.suteraCardFloatWrap}>
-                      <div className={styles.suteraHoloCard}>
-                        <div className={styles.suteraCardGlow} />
-                        <div className={styles.suteraCardInnerBorder}>
-                          <div className={styles.suteraCardTopMeta}>
-                            <span>실루엣 // #01</span>
-                            <span>100% 블라인드</span>
-                          </div>
-
-                          <div className={styles.suteraCardEmblem}>
-                            <div className={styles.suteraCardRingOuter} />
-                            <div className={styles.suteraCardRingInner} />
-                            <span className={styles.suteraCardS}>S</span>
-                          </div>
-
-                          <div className={styles.suteraCardBottomMeta}>
-                            <span className={styles.suteraCardStatusDot} />
-                            <span>대화 상대 탐색 중...</span>
-                          </div>
-                        </div>
-
-                        {/* 영상 속 돌 위를 스캔하던 반투명 글래스 픽셀 타일 효과 */}
-                        <span className={`${styles.suteraScanTile} ${styles.tile1}`} />
-                        <span className={`${styles.suteraScanTile} ${styles.tile2}`} />
-                        <span className={`${styles.suteraScanTile} ${styles.tile3}`} />
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* 우하단: 매칭 알고리즘 안내 박스 */}
-                  <div className={styles.suteraAlgoPanel}>
-                    <div className={styles.algoBanner}>
-                      <span>실루엣 블라인드 매칭 알고리즘</span>
-                    </div>
-                    <div className={styles.algoDescBox}>
-                      <p>
-                        실루엣의 블라인드 매칭 엔진은 사진과 스펙 필터를 잠시 꺼두고, 실시간 STOMP
-                        웹소켓 대기열에서 지금 바로 대화할 수 있는 두 사람을 1:1 익명 채팅방으로
-                        즉시 연결합니다.
-                      </p>
-                    </div>
-                    <div className={styles.algoTagsRow}>
-                      <span>무조건·무필터</span>
-                      <span>실시간 웹소켓</span>
-                      <span>1:1 익명 대화</span>
-                    </div>
+                  <div className={styles.brandTextCol}>
+                    <span className={styles.brandTitle}>SILHOUETTE</span>
+                    <span className={styles.brandSub}>
+                      {isIdealMatching ? 'AI 1:1 이상형 매칭' : '1:1 블라인드 매칭'}
+                    </span>
                   </div>
                 </div>
 
-                {/* 4) 하단 고정 버튼 2개: 둘러보며 대기하기 & 매칭 취소 */}
-                <footer className={styles.suteraFooter}>
+                <div className={styles.headerRightGroup}>
+                  {/* 실시간 대기 인원 필 */}
+                  <div className={styles.waitingPill}>
+                    <span className={styles.pingDotWrap}>
+                      <span className={styles.pingDotOuter} />
+                      <span className={styles.pingDotInner} />
+                    </span>
+                    <span className={styles.waitingText}>
+                      대기 중 · <strong className={styles.waitingStrong}>{currentWaitingCount}</strong>명
+                    </span>
+                  </div>
+
+                  {/* 최소화 버튼 */}
                   <button
                     type="button"
-                    className={styles.suteraWaitBtn}
+                    className={styles.headerIconBtn}
                     onClick={() => {
                       setIsMinimized(true);
                       showToast('우측 하단에서 매칭 큐가 계속 진행됩니다.');
                     }}
+                    title="대기 창 최소화 (둘러보기)"
+                    aria-label="대기 창 최소화"
                   >
-                    둘러보며 대기하기
+                    <IconMinimize size={14} />
                   </button>
+
+                  {/* 닫기 (매칭 취소) 버튼 */}
                   <button
                     type="button"
-                    className={styles.suteraCancelBtn}
+                    className={styles.headerIconBtn}
                     onClick={onCancel}
+                    title="매칭 취소"
+                    aria-label="매칭 취소"
                   >
-                    매칭 취소
+                    <IconClose size={13} />
                   </button>
-                </footer>
+                </div>
+              </header>
+
+              {/* 매칭 종류 배지 */}
+              <div className={`${styles.queueBadgeWrap} ${isIdealMatching ? styles.queueBadgeWrapIdeal : ''}`}>
+                <span className={styles.queueBadge}>
+                  <span className={styles.badgePulseDot} />
+                  {isIdealMatching ? 'AI IDEAL MATCHING QUEUE' : 'BLIND MATCHING QUEUE'}
+                </span>
               </div>
-            )}
 
-            {/* =========================================================
-                AI 이상형 매칭 큐: 실시간 랭킹 보드 & 순위 변동 스왑
-                ========================================================= */}
-            {isIdealMatching && (
-              <div className={styles.idealSearchCard}>
-                <div className={styles.rankingStageBg}>
-                  <div className={styles.stageTopRow}>
-                    <div className={styles.liveTagPillWhite}>
-                      <span className={styles.livePulseDotIndigo} />
-                      <span className={styles.liveTagTextDark}>AI TOP-1 SHORTLIST</span>
-                    </div>
-                    <div className={styles.timerAndMinRow}>
-                      <span className={styles.elapsedTimerDark}>{formatTime(matchSeconds)}</span>
-                      <button
-                        type="button"
-                        className={styles.minimizeBtnLight}
-                        onClick={() => {
-                          setIsMinimized(true);
-                          showToast('AI 후보 리스팅 · TOP 1 선별이 계속 진행됩니다.');
-                        }}
-                        title="둘러보며 대기하기"
-                      >
-                        <IconMinimize className={styles.iconSm} />
-                      </button>
-                    </div>
+              {/* 중앙 오비탈 레이더 & 3겹 리플 파동 애니메이션 */}
+              <div className={`${styles.radarStage} ${isIdealMatching ? styles.radarStageIdeal : ''}`}>
+                {/* 확장 리플 파동 3겹 */}
+                <div className={styles.radarRipple} />
+                <div className={`${styles.radarRipple} ${styles.radarRippleDelay1}`} />
+                <div className={`${styles.radarRipple} ${styles.radarRippleDelay2}`} />
+
+                {/* 고정 동심원 궤도 */}
+                <div className={styles.orbitRingOuter} />
+                <div className={styles.orbitRingMid} />
+                <div className={styles.orbitRingInner} />
+
+                {/* 회전 스윕 원호 */}
+                <div className={styles.orbitSweep} />
+
+                {/* 외곽 궤도 익명 노드 (시계 방향) */}
+                <div className={styles.orbitCw}>
+                  <div className={styles.outerAvatarNode}>
+                    <IconSilhouetteAvatar size={isIdealMatching ? 11 : 13} />
                   </div>
-
-                  <div className={styles.titleScrambleRow}>
-                    <div>
-                      <h3 className={styles.idealHeadingDark}>이상형 후보 5명 실시간 채점 중</h3>
-                      <p className={styles.idealSubDark}>
-                        전체 <strong className={styles.highlightInk}>{waitingIdealUsers.toLocaleString()}</strong>명 중 상위 리스트 정렬 중
-                      </p>
-                    </div>
-                    <span className={styles.rankingPhaseBadge}>
-                      {rankingPhase}
-                    </span>
-                  </div>
-
-                  {/* 실시간 순위 변동 리스트 스테이지 (스왑 애니메이션) */}
-                  <div className={styles.rankingContainer}>
-                    {sortedRanking.map((item, rankIdx) => {
-                      const isTop = rankIdx === 0;
-                      return (
-                        <div
-                          key={item.id}
-                          className={`${styles.rankRow} ${isTop ? styles.rankRowTop : ''}`}
-                          style={{
-                            transform: `translateY(${rankIdx * 50}px)`,
-                            zIndex: 10 - rankIdx
-                          }}
-                        >
-                          <div className={styles.rankRowLeft}>
-                            <span className={`${styles.rankNum} ${isTop ? styles.rankNumTop : ''}`}>
-                              {`#${rankIdx + 1}`}
-                            </span>
-                            <div className={styles.rankAvatar}>
-                              <img
-                                src={item.isWinner ? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80' : 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=120&q=80'}
-                                alt="후보"
-                                className={styles.rankAvatarImg}
-                              />
-                            </div>
-                            <div className={styles.rankInfo}>
-                              <p className={styles.rankName}>
-                                {item.alias}
-                                <span className={styles.rankMbti}>{item.mbti}</span>
-                              </p>
-                              <p className={styles.rankMeta}>{item.region} · {item.dist}</p>
-                            </div>
-                          </div>
-
-                          <div className={styles.rankRowRight}>
-                            <div className={styles.rankMiniBarBack}>
-                              <div
-                                className={`${styles.rankMiniBarFill} ${isTop ? styles.rankMiniBarFillTop : ''}`}
-                                style={{ width: `${item.score}%` }}
-                              />
-                            </div>
-                            <span className={styles.rankScore}>{item.score}%</span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                  <div className={styles.outerRoseDot} />
                 </div>
 
-                {/* 하단: 가중치 조건 칩 & 3단계 트래커 */}
-                <div className={styles.idealFooter}>
-                  <div className={styles.weightsHeaderRow}>
-                    <span className={styles.weightsSubTitle}>SCORING WEIGHTS</span>
-                    <span className={styles.weightsHint}>눌러서 순위 가중치 반영</span>
-                  </div>
+                {/* 중간 궤도 익명 노드 (반시계 방향) */}
+                <div className={styles.orbitCcw}>
+                  <div className={styles.midRoseDot} />
+                  <div className={styles.midEspressoDot} />
+                </div>
 
-                  <div className={styles.boostChipsWrap}>
+                {/* 중앙 소프트 로즈 글로우 실루엣 코어 */}
+                <div className={styles.centerCore}>
+                  <div className={styles.centerCoreAvatar}>
+                    <IconSilhouetteAvatar size={isIdealMatching ? 18 : 24} />
+                  </div>
+                </div>
+              </div>
+
+              {/* 대형 대기 시간 카운터 박스 */}
+              <div className={`${styles.timerCard} ${isIdealMatching ? styles.timerCardIdeal : ''}`}>
+                <div className={styles.timerLabelRow}>
+                  <span className={`${styles.timerTickDot} ${isTickPulsing ? styles.tickPulse : ''}`} />
+                  <span className={styles.timerLabelText}>대기 시간</span>
+                </div>
+
+                <div className={`${styles.timerDigits} ${styles.tabularNums}`}>
+                  <span>{mm}</span>
+                  <span className={styles.timerColon}>:</span>
+                  <span>{ss}</span>
+                </div>
+
+                <p className={`${styles.timerKoreanLabel} ${styles.tabularNums}`}>
+                  {minutes}분 {ss}초 경과
+                </p>
+              </div>
+
+              {/* 이상형 매칭일 경우 실시간 가중치 칩 및 스텝 표시 */}
+              {isIdealMatching && (
+                <>
+                  <div className={styles.idealChipRow}>
                     <button
                       type="button"
-                      className={`${styles.chipBtn} ${boostChips.values ? styles.chipActive : styles.chipInactive}`}
+                      className={`${styles.idealChip} ${boostChips.values ? styles.idealChipActive : ''}`}
                       onClick={() => toggleChip('values', '가치관 90%↑')}
                     >
                       {boostChips.values ? '✦ 가치관 90%↑' : '+ 가치관 90%↑'}
                     </button>
                     <button
                       type="button"
-                      className={`${styles.chipBtn} ${boostChips.region ? styles.chipActive : styles.chipInactive}`}
+                      className={`${styles.idealChip} ${boostChips.region ? styles.idealChipActive : ''}`}
                       onClick={() => toggleChip('region', '같은 생활권')}
                     >
                       {boostChips.region ? '✦ 같은 생활권' : '+ 같은 생활권'}
                     </button>
                     <button
                       type="button"
-                      className={`${styles.chipBtn} ${boostChips.tempo ? styles.chipActive : styles.chipInactive}`}
+                      className={`${styles.idealChip} ${boostChips.tempo ? styles.idealChipActive : ''}`}
                       onClick={() => toggleChip('tempo', '빠른 답장 템포')}
                     >
                       {boostChips.tempo ? '✦ 빠른 답장 템포' : '+ 빠른 답장 템포'}
                     </button>
                     <button
                       type="button"
-                      className={`${styles.chipBtn} ${boostChips.nonsmoke ? styles.chipActive : styles.chipInactive}`}
+                      className={`${styles.idealChip} ${boostChips.nonsmoke ? styles.idealChipActive : ''}`}
                       onClick={() => toggleChip('nonsmoke', '비흡연 선호')}
                     >
                       {boostChips.nonsmoke ? '✦ 비흡연 선호' : '+ 비흡연 선호'}
                     </button>
                   </div>
 
-                  {/* 3단계 도트 트래커 */}
-                  <div className={styles.rankingStepTrack}>
-                    <span className={styles.stepActive}>● 후보 리스팅</span>
-                    <span className={styles.stepArrow}>→</span>
-                    <span className={matchSeconds >= 2 ? styles.stepActive : styles.stepInactive}>
-                      {matchSeconds >= 2 ? '●' : '○'} 점수 순위화
+                  <div className={styles.stepTrack}>
+                    <span className={styles.stepTrackActive}>● 후보 리스팅</span>
+                    <span>→</span>
+                    <span className={matchSeconds >= 2 ? styles.stepTrackActive : ''}>
+                      {matchSeconds >= 2 ? '●' : '○'} 순위 분석
                     </span>
-                    <span className={styles.stepArrow}>→</span>
-                    <span className={matchSeconds >= 4 ? styles.stepActive : styles.stepInactive}>
+                    <span>→</span>
+                    <span className={matchSeconds >= 4 ? styles.stepTrackActive : ''}>
                       {matchSeconds >= 4 ? '●' : '○'} TOP 1 선발
                     </span>
                   </div>
+                </>
+              )}
 
-                  <div className={styles.dualModalBtns}>
-                    <button
-                      type="button"
-                      className={styles.btnSecondaryLight}
-                      onClick={() => {
-                        setIsMinimized(true);
-                        showToast('AI 후보 리스팅이 계속 진행됩니다.');
-                      }}
-                    >
-                      둘러보며 대기하기
-                    </button>
-                    <button type="button" className={styles.btnCancelTextDark} onClick={onCancel}>
-                      매칭 취소
-                    </button>
-                  </div>
-                </div>
+              {/* 크로스페이드 상태 메시지 */}
+              <div className={`${styles.statusMessageWrap} ${isIdealMatching ? styles.statusMessageWrapIdeal : ''}`}>
+                <p key={statusMsgIndex} className={styles.statusMessageText}>
+                  {currentStatusMsg}
+                </p>
+                <p className={styles.statusMessageSub}>
+                  브라우저를 닫으면 대기열에서 자동으로 안전하게 정리됩니다
+                </p>
               </div>
-            )}
+
+              {/* 슬림 로딩 쉬머 바 */}
+              <div className={`${styles.shimmerBarWrap} ${isIdealMatching ? styles.shimmerBarWrapIdeal : ''}`}>
+                <div className={styles.shimmerBarFill} />
+              </div>
+
+              {/* 하단 액션 버튼 (둘러보며 대기하기 & 매칭 취소) */}
+              <div className={`${styles.actionBtnsRow} ${isIdealMatching ? styles.actionBtnsRowIdeal : ''}`}>
+                <button
+                  type="button"
+                  className={styles.btnSecondaryPill}
+                  onClick={() => {
+                    setIsMinimized(true);
+                    showToast('우측 하단에서 매칭 큐가 계속 진행됩니다.');
+                  }}
+                >
+                  <IconMinimize size={13} />
+                  <span>둘러보며 대기하기</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={styles.btnCancelOutline}
+                  onClick={onCancel}
+                >
+                  매칭 취소
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
 
-      {/* 2. 백그라운드 둘러보기 플로팅 미니 알약 바 (isMinimized 일 때 우측 하단 노출) */}
+      {/* ========================================================= */}
+      {/* 2. 백그라운드 둘러보기 플로팅 미니 알약 (isMinimized 일 때 노출) */}
+      {/* ========================================================= */}
       {isMinimized && (
-        <div className={`${styles.floatingPill} ${isBlindMatching ? styles.floatingPillDark : styles.floatingPillLight}`}>
+        <div className={styles.floatingPill} role="status" aria-live="polite">
           <button
             type="button"
             className={styles.floatingPillBody}
             onClick={() => setIsMinimized(false)}
+            title="클릭하여 대기 화면 열기"
           >
-            <span className={`${styles.floatingSpinIconBox} ${isBlindMatching ? styles.spinHoney : styles.spinIndigo}`}>
-              {isBlindMatching ? <IconDice className={styles.iconSm} /> : <IconList className={styles.iconSm} />}
+            <span className={styles.floatingSpinIconBox}>
+              {isIdealMatching ? <IconSparkles size={16} /> : <IconDice size={16} />}
             </span>
             <div className={styles.floatingPillTexts}>
               <p className={styles.floatingPillTitle}>
-                {isBlindMatching ? '100% 랜덤 매칭 뽑는 중' : 'AI 후보 리스팅 · TOP 1 선별 중'}
+                {isIdealMatching ? 'AI 이상형 매칭 분석 중' : '100% 랜덤 매칭 뽑는 중'}
               </p>
               <p className={styles.floatingPillSub}>
-                경과 <strong>{formatTime(matchSeconds)}</strong> · 클릭해 열기
+                경과 <strong className={styles.tabularNums}>{mm}:{ss}</strong> · 클릭해 열기
               </p>
             </div>
           </button>
+
           <button
             type="button"
             className={styles.floatingCloseBtn}
             onClick={onCancel}
             title="매칭 취소"
+            aria-label="매칭 취소"
           >
-            <IconClose className={styles.iconXs} />
+            <IconClose size={12} />
           </button>
         </div>
       )}
 
-      {/* 3. 토스트 알림 */}
+      {/* ========================================================= */}
+      {/* 3. 토스트 알림                                             */}
+      {/* ========================================================= */}
       {toastText && (
-        <div className={styles.toastWrap}>
+        <div className={styles.toastWrap} role="alert">
           <span className={styles.toastDot} />
           <span>{toastText}</span>
         </div>

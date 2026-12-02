@@ -35,8 +35,8 @@ const getMainFileUrl = (images) => {
 // ===== 보기 조각 (profile.jsx와 같음) =====
 function Section({ title, icon, children }) {
     return (
-        <section className={styles.section}>
-            <h3 className={styles.sectionTitle}><span>{icon}</span> {title}</h3>
+        <section className={modal.profileSection}>
+            <h3 className={modal.profileSectionTitle}><span>{icon}</span> {title}</h3>
             {children}
         </section>
     );
@@ -44,27 +44,27 @@ function Section({ title, icon, children }) {
  
 function InfoRow({ label, value }) {
     return (
-        <div className={styles.infoRow}>
-            <span className={styles.infoLabel}>{label}</span>
-            <span className={styles.infoValue}>{value}</span>
+        <div className={modal.profileInfoRow}>
+            <span className={modal.profileInfoLabel}>{label}</span>
+            <span className={modal.profileInfoValue}>{value}</span>
         </div>
     );
 }
  
 function Tags({ value }) {
     const items = toTags(value);
-    if (items.length === 0) return <span className={styles.empty}>-</span>;
+    if (items.length === 0) return <span className={modal.profileEmpty}>-</span>;
     return (
-        <div className={styles.tags}>
-            {items.map((t) => <span key={t} className={styles.tag}>{t}</span>)}
+        <div className={modal.profileTags}>
+            {items.map((t) => <span key={t} className={modal.profileTag}>{t}</span>)}
         </div>
     );
 }
  
 function TagRow({ label, value }) {
     return (
-        <div className={styles.tagRow}>
-            <span className={styles.infoLabel}>{label}</span>
+        <div className={modal.profileTagRow}>
+            <span className={modal.profileInfoLabel}>{label}</span>
             <Tags value={value} />
         </div>
     );
@@ -232,7 +232,7 @@ function MemberProfileModal({ memberSeq, onClose }) {
                 <button type="button" className={modal.closeBtn} onClick={onClose} aria-label="닫기">✕</button>
  
                 <div className={modal.scroll}>
-                    <div className={styles.card}>
+                    <div className={modal.profileCard}>
                         {loading && <p className={styles.notice}>불러오는 중...</p>}
  
                         {!loading && errorMsg && <p className={styles.notice}>{errorMsg}</p>}
@@ -240,29 +240,29 @@ function MemberProfileModal({ memberSeq, onClose }) {
                         {!loading && !errorMsg && data && (
                             <>
                                 {/* ===== 상단: 증명사진 + 기본 정보 ===== */}
-                                <div className={styles.hero}>
-                                    <div className={styles.photoBox}>
-                                        <div className={styles.photoFrame}>
+                                <div className={modal.profileHero}>
+                                    <div className={modal.profilePhotoBox}>
+                                        <div className={modal.profilePhotoFrame}>
                                             {photoUrl && !imgFailed ? (
-                                                <img src={photoUrl} alt={`${basic.nickname} 프로필 사진`} className={styles.photo} />
+                                                <img src={photoUrl} alt={`${basic.nickname} 프로필 사진`} className={modal.profilePhoto} />
                                             ) : (
-                                                <span className={styles.photoEmpty}>👤</span>
+                                                <span className={modal.profilePhotoEmpty}>👤</span>
                                             )}
                                         </div>
                                     </div>
  
-                                    <div className={styles.heroInfo}>
-                                        <h2 className={styles.nickname}>{basic.nickname}</h2>
-                                        <p className={styles.heroMeta}>
+                                    <div className={modal.profileHeroInfo}>
+                                        <h2 className={modal.profileNickname}>{basic.nickname}</h2>
+                                        <p className={modal.profileHeroMeta}>
                                             {genderLabel(basic.gender)} · 만 {show(basic.age)}세
                                             {profile?.mbti && <> · <strong>{profile.mbti}</strong></>}
                                             {profile?.job && <> · {profile.job}</>}
                                         </p>
                                         {profile && (
-                                            <div className={styles.heroChips}>
-                                                {profile.loveType && <span className={styles.heroChip}>💕 {profile.loveType}</span>}
-                                                {profile.faceType && <span className={styles.heroChip}>✨ {profile.faceType}</span>}
-                                                {isMale && profile.militaryStatus && <span className={styles.heroChip}>🎖️ {profile.militaryStatus}</span>}
+                                            <div className={modal.profileHeroChips}>
+                                                {profile.loveType && <span className={modal.profileHeroChip}>💕 {profile.loveType}</span>}
+                                                {profile.faceType && <span className={modal.profileHeroChip}>✨ {profile.faceType}</span>}
+                                                {isMale && profile.militaryStatus && <span className={modal.profileHeroChip}>🎖️ {profile.militaryStatus}</span>}
                                             </div>
                                         )}
                                         {renderFriendButton()}
@@ -278,10 +278,10 @@ function MemberProfileModal({ memberSeq, onClose }) {
                                 {profile && (
                                     <>
                                         <Section title="자기소개" icon="💬">
-                                            <p className={styles.intro}>{profile.introduction || '-'}</p>
+                                            <p className={modal.profileIntro}>{profile.introduction || '-'}</p>
                                         </Section>
  
-                                        <div className={styles.grid}>
+                                        <div className={modal.profileGrid}>
                                             <Section title="기본 정보" icon="📋">
                                                 <InfoRow label="키" value={show(profile.height, 'cm')} />
                                                 <InfoRow label="몸무게" value={show(profile.weight, 'kg')} />

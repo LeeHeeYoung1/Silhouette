@@ -6,6 +6,7 @@ import { BanListModal } from './liveModals';
 import PageHero from '../../components/PageHero/PageHero';
 import { heroButton } from '../../components/PageHero/heroButton';
 import styles from './live.module.css';
+import { createPortal } from 'react-dom';
 
 const PAGE_SIZE = 20;
 
@@ -21,6 +22,14 @@ function LiveLobby({ myId, notice, onStart, onWatch, onResume }) {
   const [modal, setModal] = useState(null); // 'start' | 'bans'
   const fetchingRef = useRef(true);
   const sentinelRef = useRef(null);
+
+  useEffect(() => {
+    if (!modal) return;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [modal]);
 
   useEffect(() => {
     let ignore = false;
@@ -175,8 +184,8 @@ function LiveLobby({ myId, notice, onStart, onWatch, onResume }) {
       )}
       {hasMore && <div ref={sentinelRef} className={styles.sentinel} />}
 
-      {modal === 'start' && <LiveForm onSubmit={onStart} onClose={() => setModal(null)} />}
-      {modal === 'bans' && <BanListModal onClose={() => setModal(null)} />}
+      {modal === 'start' && createPortal(<LiveForm onSubmit={onStart} onClose={() => setModal(null)} />, document.body)}
+      {modal === 'bans' && createPortal(<BanListModal onClose={() => setModal(null)} />, document.body)}
     </div>
   );
 }
