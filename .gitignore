@@ -30,6 +30,7 @@ coverage/
 .env
 .env.*
 !.env.example
+!frontend/.env.production
 
 # Spring Boot 설정 파일
 **/application.properties
@@ -44,3 +45,8 @@ Thumbs.db
 
 # GCP Key Files
 project-*.json
+
+# ==============================
+# Firebase
+# ==============================
+.firebase/

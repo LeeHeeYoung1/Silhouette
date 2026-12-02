@@ -9,6 +9,7 @@ import FriendChatProvider from '../../components/FriendChat/FriendChatProvider';
 import FloatingDock from '../../components/FloatingDock/FloatingDock';
 import Footer from '../../components/Footer/Footer';
 import globalToast from '../../utils/toast';
+import { wsUrl } from '../../api/ws';
 
 // 기본 프로필 아바타 이미지 (SVG - 실루엣 홈 테마 잉크 & 허니 골드)
 const DEFAULT_AVATAR =
@@ -191,12 +192,7 @@ function Layout() {
   useEffect(() => {
     if (!token || !memberSeq) return undefined;
 
-    const wsProtocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-    const wsHost = window.location.hostname || 'localhost';
-    const wsPort = window.location.port === '5173'
-      ? ':80'
-      : (window.location.port ? `:${window.location.port}` : '');
-    const brokerURL = `${wsProtocol}://${wsHost}${wsPort}/chat`;
+    const brokerURL = wsUrl('/chat');
 
     const client = new StompClient({
       brokerURL,

@@ -6,6 +6,7 @@ import { getIdealPartner } from '../../api/matching';
 import useAuthStore from '../../stores/useAuthStore';
 import styles from './chatting.module.css';
 import MemberProfileModal from '../memberProfileModal/memberProfileModal';
+import { wsUrl } from '../../api/ws';
  
 const Chatting = ({ embedded = false, roomId: roomIdProp, onBack }) => {
   const params = useParams();
@@ -206,15 +207,10 @@ const Chatting = ({ embedded = false, roomId: roomIdProp, onBack }) => {
  
     let isActive = true;
  
-    setMessages([]);
+        setMessages([]);
     setIsConnected(false);
- 
-    const wsProtocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-    const wsHost = window.location.hostname || 'localhost';
-    const wsPort = window.location.port === '5173'
-      ? ':80'
-      : (window.location.port ? `:${window.location.port}` : '');
-    const brokerURL = `${wsProtocol}://${wsHost}${wsPort}/chat`;
+
+    const brokerURL = wsUrl('/chat');
 
     const client = new StompClient({
       brokerURL,
