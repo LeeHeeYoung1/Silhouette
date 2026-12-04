@@ -109,7 +109,11 @@ Silhouette/
 │       ├── components/           # 공통 컴포넌트 (네비게이션, 친구 채팅 등)
 │       ├── pages/                # 화면 (home, blindChatting, live, post, admin …)
 │       └── stores/               # Zustand 전역 상태
+├── database/
+│   ├── schema.sql                # 테이블·시퀀스·제약조건 DDL
+│   └── seed.sql                  # 기초 데이터 (이용권 상품, 매칭 설정, 금칙어)
 ├── API.md                        # API 명세서
+├── DATABASE.md                   # DB 스키마 문서
 ├── CONVENTION.md                 # 협업 규칙
 ├── TROUBLESHOOTING.md            # 트러블슈팅 기록
 └── README.md
@@ -129,7 +133,7 @@ Silhouette/
 ### 사전 준비
 
 - JDK 21, Node.js 20 이상
-- Oracle DB (프로젝트 테이블·시퀀스 생성)
+- Oracle DB: `database/schema.sql`, `database/seed.sql` 실행 ([DATABASE.md](./DATABASE.md) 참고)
 - 외부 서비스 키: Google Cloud Storage 서비스 계정, LiveKit Cloud, Gemini API, PortOne, Solapi, Sightengine
 
 ### 1. 프로젝트 Clone
@@ -204,7 +208,7 @@ firebase deploy --only hosting
 
 ## API 문서
 
-REST API, WebSocket(STOMP) 목적지, 외부 연동 API는 [API.md](./API.md)에 정리되어 있습니다.
+REST API, WebSocket(STOMP) 목적지, 외부 연동 API는 [API.md](./API.md)에, 테이블 구조와 ERD는 [DATABASE.md](./DATABASE.md)에 정리되어 있습니다.
 
 ## 협업 규칙
 
@@ -235,5 +239,6 @@ dongjin0503/Silhouette (원본)
 ## 참고 문서
 
 - [API 명세서](./API.md)
+- [DB 스키마](./DATABASE.md)
 - [협업 컨벤션](./CONVENTION.md)
 - [트러블슈팅 기록](./TROUBLESHOOTING.md)
