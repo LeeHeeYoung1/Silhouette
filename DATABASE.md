@@ -21,7 +21,7 @@ Silhouette 백엔드가 사용하는 Oracle 스키마 문서입니다. EC2 운�
 4. 관리자 계정은 화면에서 만들 수 없습니다. 일반 회원으로 가입한 뒤 DB에서 권한을 바꿉니다.
 
    ```sql
-   UPDATE MEMBER SET ROLE = 'ADMIN' WHERE LOGIN_ID = '관리자아이디';
+   UPDATE MEMBER SET ROLE = 'ROLE_ADMIN' WHERE LOGIN_ID = '관리자아이디';
    COMMIT;
    ```
 
