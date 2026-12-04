@@ -128,8 +128,6 @@ sequenceDiagram
 | `/sub/live/{liveSeq}` | 방송 중이고, 강퇴·차단되지 않았는지 |
 | `/sub/user/{loginId}/…` | 본인 아이디인지 |
 
-`/sub/friends/…`, `/sub/notifications/…`는 연결(CONNECT) 인증만 거치고 구독 단계에서는 따로 확인하지 않습니다.
-
 ## 4. 실시간 통신 (WebSocket / STOMP)
 
 - 연결 주소: `/chat`, `/blind`, `/live`
@@ -359,5 +357,4 @@ frontend/src/
 | STOMP 브로커 | Spring 내장 SimpleBroker라 서버 1대 안에서만 메시지가 전달됩니다. 여러 대로 늘리려면 외부 브로커(RabbitMQ 등)가 필요합니다. |
 | 이상형 매칭 | WebSocket 대신 3초 HTTP 폴링을 씁니다. 구현이 단순한 대신 대기자가 많으면 요청 수가 늘어납니다. |
 | 권한 확인 | JWT에 권한이 없어 관리자 확인 때마다 DB를 조회합니다. 권한 변경이 바로 반영되는 장점이 있습니다. |
-| 구독 확인 | `/sub/friends/{memberSeq}`, `/sub/notifications/{memberSeq}`는 구독할 때 본인 번호인지 확인하지 않습니다. 로그인한 사용자가 다른 회원 번호로 구독하면 그 회원의 알림을 받을 수 있으므로 `JwtChannelInterceptor`에 본인 확인을 추가하는 것이 좋습니다. |
 | 외부 의존 | 외모 테스트는 별도 Python 서버, 라이브 Webhook은 외부에서 접근 가능한 주소가 있어야 동작합니다. |
