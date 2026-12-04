@@ -50,67 +50,34 @@ FK 제약조건은 일부 테이블에만 걸려 있습니다. 채팅, 친구, �
 
 ## ERD
 
-FK 제약조건이 실제로 걸린 관계만 그렸습니다. 선 위의 글자는 FK 컬럼입니다.
+![Silhouette ERD 전체 관계도](./database/erd/00-overview.png)
 
-```mermaid
-erDiagram
-    MEMBER ||--o| MEMBER_PROFILE : "member_seq"
-    MEMBER ||--o{ PHOTO_REVIEW : "member_seq"
-    MEMBER ||--o| MATCH_QUEUE : "member_seq"
-    MEMBER ||--o{ IDEAL_MATCHING : "member_seq_1"
-    MEMBER ||--o{ IDEAL_MATCHING : "member_seq_2"
-    BLIND_MATCHING ||--o| BLIND_CHAT_ROOM : "blind_matching_seq"
-    CHAT_ROOM ||--o{ BLIND_CHAT_ROOM : "linked_chat_room_seq"
-    AI_REPLY_SUGGESTION ||--o{ BLIND_CHAT_MESSAGE : "선택한 추천 답변"
-    BLIND_CHAT_ROOM ||--o{ BLIND_CHAT_MESSAGE : "blind_chat_room_seq"
-    BLIND_CHAT_MESSAGE ||--o{ AI_REPLY_SUGGESTION : "trigger_message_seq"
-    BLIND_CHAT_ROOM ||--o{ AI_REPLY_SUGGESTION : "blind_chat_room_seq"
-    MEMBER ||--o{ AI_REPLY_SUGGESTION : "member_seq"
-    CHAT_ROOM ||--o{ CHAT_PARTICIPANT : "chat_room_seq"
-    CHAT_ROOM ||--o{ CHAT_ROOM_LIST : "chat_room_seq"
-    CHAT_ROOM ||--o{ CHAT_MESSAGE : "chat_room_seq"
-    CHAT_MESSAGE ||--o{ CHAT_MESSAGE_READ : "chat_message_seq"
-    CHAT_MESSAGE ||--o{ CHAT_ATTACHMENT : "chat_message_seq"
-    CHAT_ROOM ||--o{ CHAT_INVITATION : "chat_room_seq"
-    LIVE_ROOM ||--o{ LIVE_HASHTAG : "live_room_seq"
-    LIVE_ROOM ||--o{ LIVE_VIEWER : "live_room_seq"
-    LIVE_ROOM ||--o{ LIVE_CHAT : "live_room_seq"
-    MEMBER ||--o{ LIVE_CHAT : "member_seq"
-    MEMBER ||--o{ LIVE_BAN : "host_seq"
-    MEMBER ||--o{ LIVE_BAN : "member_seq"
-    LIVE_CHAT ||--o{ LIVE_REPORT : "live_chat_seq"
-    LIVE_ROOM ||--o{ LIVE_REPORT : "live_room_seq"
-    MEMBER ||--o{ LIVE_REPORT : "reporter_seq"
-    TICKET_PRODUCT ||--o{ PAYMENT : "ticket_product_seq"
-    PAYMENT ||--o{ PAYMENT_CANCEL : "payment_seq"
-    PAYMENT ||--o{ TICKET_LEDGER : "payment_seq"
-    PAYMENT ||--o{ MILEAGE_LEDGER : "payment_seq"
-    MEMBER ||--o{ POST : "member_seq"
-    POST ||--o{ POST_FILE : "post_seq"
-    POST ||--o{ POST_COMMENT : "post_seq"
-    POST_COMMENT ||--o{ POST_COMMENT : "parent_post_comment_seq"
-    POST ||--o{ POST_RECOMMEND : "post_seq"
-    MEMBER ||--o{ POST_BOOKMARK : "member_seq"
-    POST ||--o{ POST_BOOKMARK : "post_seq"
-    QNA ||--o| QNA_ANSWER : "qna_seq"
-    MEMBER ||--o{ REPORT : "reporter_seq"
-    MEMBER ||--o{ REPORT : "reported_seq"
-    MEMBER ||--o{ REPORT : "admin_seq"
-    MEMBER ||--o{ BLACKLIST : "member_seq"
-    MEMBER ||--o{ BLACKLIST : "admin_seq"
-    MEMBER ||--o{ BLACKLIST : "released_by"
-    REPORT ||--o{ BLACKLIST : "report_seq"
-    MEMBER ||--o{ FOOD_TEST_RESULT : "member_seq"
-    MEMBER ||--o{ LOVE_VALUE_TEST_RESULT : "member_seq"
-    MEMBER ||--o{ MBTI_TEST_RESULT : "member_seq"
-    MEMBER ||--o{ BEAUTY_TEST : "member_seq"
-```
+- 실선은 FK 제약조건이 걸린 관계, 점선은 제약조건 없이 코드에서만 참조하는 관계입니다.
+- 회원(`MEMBER`)을 참조하는 테이블은 선 대신 `● 회원 FK`(FK 제약조건), `○ 회원 참조`(코드에서만 참조)로 표시했습니다.
+- 컬럼까지 보려면 아래 도메인별 상세 ERD를 보세요.
+
+| 도메인 | 상세 ERD |
+|---|---|
+| 회원 · 프로필 | [01-member.png](./database/erd/01-member.png) |
+| 알고리즘 매칭 | [02-matching.png](./database/erd/02-matching.png) |
+| 블라인드 매칭 · 채팅 | [03-blind.png](./database/erd/03-blind.png) |
+| 일반 채팅 · 친구 · 알림 | [04-chat.png](./database/erd/04-chat.png) |
+| 라이브 방송 | [05-live.png](./database/erd/05-live.png) |
+| 이용권 · 결제 | [06-ticket.png](./database/erd/06-ticket.png) |
+| 커뮤니티 | [07-community.png](./database/erd/07-community.png) |
+| 고객센터 | [08-support.png](./database/erd/08-support.png) |
+| 신고 · 제재 | [09-report.png](./database/erd/09-report.png) |
+| 이벤트 · AI | [10-event.png](./database/erd/10-event.png) |
 
 ## 테이블 명세
+
+도메인마다 상세 ERD를 먼저 싣고 테이블별 컬럼을 정리했습니다. 상세 ERD의 `(FK)`는 제약조건 없이 코드에서만 참조하는 컬럼, `?`는 NULL 허용 컬럼입니다.
 
 `NULL` 열의 `N`은 NOT NULL입니다. 비고의 `A / B / C`는 CHECK 제약조건이 허용하는 값입니다. 컬럼 설명은 DB 주석(COMMENT)을 옮겼습니다.
 
 ### 회원 · 프로필
+
+![회원 · 프로필 ERD](./database/erd/01-member.png)
 
 #### MEMBER
 
@@ -228,6 +195,8 @@ erDiagram
 
 ### 알고리즘 매칭
 
+![알고리즘 매칭 ERD](./database/erd/02-matching.png)
+
 #### MATCH_QUEUE
 
 알고리즘(이상형) 매칭 대기열 (회원당 1건)
@@ -272,6 +241,8 @@ erDiagram
 | `UPDATED_AT` | TIMESTAMP(3) | N |  |  |
 
 ### 블라인드 매칭 · 채팅
+
+![블라인드 매칭 · 채팅 ERD](./database/erd/03-blind.png)
 
 #### BLIND_MATCHING
 
@@ -346,6 +317,8 @@ Gemini가 만든 블라인드 채팅 추천 답변 (3개씩 묶음)
 - FK `FK_AI_REPLY_SUGGESTION_02` (TRIGGER_MESSAGE_SEQ, BLIND_CHAT_ROOM_SEQ) → `BLIND_CHAT_MESSAGE` (BLIND_CHAT_MESSAGE_SEQ, BLIND_CHAT_ROOM_SEQ)
 
 ### 일반 채팅 · 친구 · 알림
+
+![일반 채팅 · 친구 · 알림 ERD](./database/erd/04-chat.png)
 
 #### CHAT_ROOM
 
@@ -483,6 +456,8 @@ Gemini가 만든 블라인드 채팅 추천 답변 (3개씩 묶음)
 
 ### 라이브 방송
 
+![라이브 방송 ERD](./database/erd/05-live.png)
+
 #### LIVE_ROOM
 
 라이브 방송. 방송자당 방송 중(`LIVE`) 방은 1개만 허용 (`UX_LIVE_ROOM_ONAIR`)
@@ -587,6 +562,8 @@ Gemini가 만든 블라인드 채팅 추천 답변 (3개씩 묶음)
 
 ### 이용권 · 결제
 
+![이용권 · 결제 ERD](./database/erd/06-ticket.png)
+
 #### TICKET_PRODUCT
 
 이용권 상품
@@ -676,6 +653,8 @@ Gemini가 만든 블라인드 채팅 추천 답변 (3개씩 묶음)
 
 ### 커뮤니티
 
+![커뮤니티 ERD](./database/erd/07-community.png)
+
 #### POST
 
 게시글 (`BOARD_TYPE`: FREE 자유 / ANON 익명)
@@ -757,6 +736,8 @@ Gemini가 만든 블라인드 채팅 추천 답변 (3개씩 묶음)
 
 ### 고객센터
 
+![고객센터 ERD](./database/erd/08-support.png)
+
 #### NOTICE
 
 공지사항
@@ -824,6 +805,8 @@ Gemini가 만든 블라인드 채팅 추천 답변 (3개씩 묶음)
 
 ### 신고 · 제재
 
+![신고 · 제재 ERD](./database/erd/09-report.png)
+
 #### REPORT
 
 게시글·댓글 신고 (같은 대상은 1회만)
@@ -885,6 +868,8 @@ Gemini가 만든 블라인드 채팅 추천 답변 (3개씩 묶음)
 | `CREATED_AT` | DATE | N | `SYSDATE` |  |
 
 ### 이벤트 · AI
+
+![이벤트 · AI ERD](./database/erd/10-event.png)
 
 #### ATTENDANCE
 
