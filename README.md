@@ -132,7 +132,7 @@ Silhouette/
 
 ### 사전 준비
 
-- JDK 21, Node.js 20 이상
+- JDK 21, Node.js 20.19 이상 또는 22.12 이상 (Vite 8 요구 사항)
 - Oracle DB: `database/schema.sql`, `database/seed.sql` 실행 ([DATABASE.md](./DATABASE.md) 참고)
 - 외부 서비스 키: Google Cloud Storage 서비스 계정, LiveKit Cloud, Gemini API, PortOne, Solapi, Sightengine
 
