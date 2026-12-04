@@ -113,6 +113,7 @@ Silhouette/
 │   ├── schema.sql                # 테이블·시퀀스·제약조건 DDL
 │   └── seed.sql                  # 기초 데이터 (이용권 상품, 매칭 설정, 금칙어)
 ├── API.md                        # API 명세서
+├── ARCHITECTURE.md               # 시스템 아키텍처
 ├── DATABASE.md                   # DB 스키마 문서
 ├── CONVENTION.md                 # 협업 규칙
 ├── TROUBLESHOOTING.md            # 트러블슈팅 기록
@@ -239,6 +240,7 @@ dongjin0503/Silhouette (원본)
 ## 참고 문서
 
 - [API 명세서](./API.md)
+- [시스템 아키텍처](./ARCHITECTURE.md)
 - [DB 스키마](./DATABASE.md)
 - [협업 컨벤션](./CONVENTION.md)
 - [트러블슈팅 기록](./TROUBLESHOOTING.md)
