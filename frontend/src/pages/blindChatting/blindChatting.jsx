@@ -64,7 +64,7 @@ const BlindChatting = () => {
     const [decisionModalOpen, setDecisionModalOpen] = useState(false);
     const [decisionStep, setDecisionStep] = useState('choose'); // 'choose' | 'waiting' | 'matched' | 'stopped'
     const [leaveModalOpen, setLeaveModalOpen] = useState(false);
-    const [partnerPhotoUrl, setPartnerPhotoUrl] = useState(null);
+    const [partnerPhotoBlob, setPartnerPhotoBlob] = useState({ path: null, url: null });
     const [showPartnerProfile, setShowPartnerProfile] = useState(false);
 
     // 고스트채팅 (AI 추천답변)
@@ -83,34 +83,35 @@ const BlindChatting = () => {
     const isMatched = room?.result === 'CONTINUED' || decisionStep === 'matched';
 
     // 서로 수락(GO) 후 상대방 프로필 사진 로드
+    const partnerImagePath = isMatched ? room?.partnerProfileImage : null;
+    const partnerPhotoUrl = !partnerImagePath
+        ? null
+        : /^https?:\/\//i.test(partnerImagePath)
+            ? partnerImagePath
+            : (partnerPhotoBlob.path === partnerImagePath ? partnerPhotoBlob.url : null);
+
     useEffect(() => {
-        const imagePath = isMatched ? room?.partnerProfileImage : null;
-        if (!imagePath) {
-            setPartnerPhotoUrl(null);
-            return undefined;
-        }
-        if (/^https?:\/\//i.test(imagePath)) {
-            setPartnerPhotoUrl(imagePath);
+        if (!partnerImagePath || /^https?:\/\//i.test(partnerImagePath)) {
             return undefined;
         }
 
         let cancelled = false;
         let objectUrl = null;
-        Client.get(imagePath, { responseType: 'blob' })
+        Client.get(partnerImagePath, { responseType: 'blob' })
             .then((res) => {
                 if (cancelled) return;
                 objectUrl = URL.createObjectURL(res.data);
-                setPartnerPhotoUrl(objectUrl);
+                setPartnerPhotoBlob({ path: partnerImagePath, url: objectUrl });
             })
             .catch(() => {
-                if (!cancelled) setPartnerPhotoUrl(null);
+                if (!cancelled) setPartnerPhotoBlob({ path: partnerImagePath, url: null });
             });
 
         return () => {
             cancelled = true;
             if (objectUrl) URL.revokeObjectURL(objectUrl);
         };
-    }, [isMatched, room?.partnerProfileImage]);
+    }, [partnerImagePath]);
 
     const openPartnerProfile = () => {
         if (isMatched && room?.partnerSeq) {

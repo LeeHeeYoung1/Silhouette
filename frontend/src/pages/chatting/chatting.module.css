@@ -1455,7 +1455,7 @@
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
-  border: 1.5px solid rgba(217, 146, 30, 0.45);
+  border: 1.5px solid var(--honey);
 }
 
 .headerPartnerAvatarFallback {
