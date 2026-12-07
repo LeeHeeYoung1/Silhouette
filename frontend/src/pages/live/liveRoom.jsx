@@ -12,6 +12,18 @@ import styles from './live.module.css';
 
 const DETAIL_REFRESH = 15000;
 
+// 창 닫기·새로고침 중인지 (LiveKit이 페이지를 떠나며 스스로 연결을 끊기 때문에 구분이 필요함)
+// capture로 등록해서 LiveKit의 리스너보다 먼저 표시되게 함
+let pageLeaving = false;
+const markLeaving = () => {
+  pageLeaving = true;
+};
+window.addEventListener('beforeunload', markLeaving, { capture: true });
+window.addEventListener('pagehide', markLeaving, { capture: true });
+window.addEventListener('pageshow', () => {
+  pageLeaving = false; // 뒤로 가기 캐시에서 페이지가 다시 열린 경우
+});
+
 // LiveKit 화질 설정
 const ROOM_OPTIONS = {
   adaptiveStream: { pixelDensity: 'screen' }, // 실제 화면 픽셀 기준으로 화질 선택
@@ -46,13 +58,16 @@ function LiveRoom({ conn, isHost, onLeave }) {
     const timer = setInterval(() => {
       getLiveDetail(liveRoomSeq)
         .then(({ data }) => setRoom((prev) => ({ ...prev, ...data })))
-        .catch(() => {});
+        .catch(() => { });
     }, DETAIL_REFRESH);
     return () => clearInterval(timer);
   }, [liveRoomSeq]);
 
   const handleDisconnected = async (reason) => {
     if (isHost) {
+      // 창 닫기·새로고침이면 바로 종료하지 않음
+      // → 웹훅으로 끊김 표시, 1분 안에 '이어하기'로 돌아오면 방송 계속, 아니면 스케줄러가 종료
+      if (pageLeaving) return;
       try {
         await endLive(liveRoomSeq);
       } catch {
