@@ -382,7 +382,7 @@ public class BlindChatService {
 
         // 둘 다 GO로 이어진 상태라면 연결된 일반 채팅방(내 채팅방)에도 메시지 동기화
         if (isContinued && room.getLinkedChatRoomSeq() != null) {
-            dao.insertLinkedChatMessage(room.getLinkedChatRoomSeq(), me, text, message.getSentAt());
+            dao.insertLinkedChatMessage(room.getLinkedChatRoomSeq(), me, filtered, message.getSentAt());
         }
 
         Map<String, Object> event = new HashMap<>();
