@@ -12,7 +12,8 @@ public class CORSConfig implements WebMvcConfigurer {
    // 로컬 Vite + 같은 네트워크 팀원 PC + Firebase Hosting 배포 주소
    public static final String DEFAULT_ALLOWED_ORIGINS =
          "http://localhost:5173,http://127.0.0.1:5173,http://10.*:5173,http://192.168.*:5173,"
-         + "https://practice-a3e5c.web.app,https://practice-a3e5c.firebaseapp.com";
+         + "https://practice-a3e5c.web.app,https://practice-a3e5c.firebaseapp.com,"
+         + "https://silhouette.love,http://silhouette.love";
 
    private final String[] allowedOrigins;
 
