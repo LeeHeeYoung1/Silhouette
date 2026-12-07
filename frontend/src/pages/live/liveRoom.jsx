@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LiveKitRoom } from '@livekit/components-react';
-import { DisconnectReason } from 'livekit-client';
+import { DisconnectReason, VideoPresets } from 'livekit-client';
 import { endLive, getLiveDetail, updateLive } from '../../api/live';
 import { categoryLabel } from './liveConstants';
 import { HostStage, ViewerStage } from './liveStage';
@@ -11,6 +11,15 @@ import { BanListModal, ProfileModal, ReportModal } from './liveModals';
 import styles from './live.module.css';
 
 const DETAIL_REFRESH = 15000;
+
+// LiveKit 화질 설정
+const ROOM_OPTIONS = {
+  adaptiveStream: { pixelDensity: 'screen' }, // 실제 화면 픽셀 기준으로 화질 선택
+  dynacast: true,
+  publishDefaults: {
+    videoSimulcastLayers: [VideoPresets.h180, VideoPresets.h540], // 원본 외에 같이 보낼 저·중간 화질
+  },
+};
 
 // 방송 화면 (방송자·시청자 공용, 방송자에게만 수정·종료·시청자 패널)
 // onLeave(notice): 방송 화면을 떠날 때 (로비에 보여줄 안내 문구)
@@ -91,7 +100,7 @@ function LiveRoom({ conn, isHost, onLeave }) {
       connect={true}
       video={false}
       audio={false}
-      options={{ adaptiveStream: true, dynacast: true }}
+      options={ROOM_OPTIONS}
       onDisconnected={handleDisconnected}
       className={styles.roomWrap}
     >
