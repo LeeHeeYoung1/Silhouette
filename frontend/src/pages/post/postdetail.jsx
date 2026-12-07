@@ -41,13 +41,16 @@ const isEnter = (e) => e.key === 'Enter' && !e.nativeEvent.isComposing;
 function PostDetail() {
     const { id } = useParams();   // 주소의 글 번호 (/post/detail/5 → "5")
     const navigate = useNavigate();
-    const { id: loginId, token } = useAuthStore();
+    const { id: loginId, token, logout } = useAuthStore();
+    const activeToken = token && sessionStorage.getItem('token') ? token : null;
 
     // 서버에서 받아올 데이터
     const [post, setPost] = useState(null);
+    const [loadedId, setLoadedId] = useState(null);
     const [files, setFiles] = useState([]);
     const [comments, setComments] = useState([]);
     const [hasLiked, setHasLiked] = useState(false);
+    const loading = loadedId !== id;
 
     // 댓글 화면 상태
     const [commentText, setCommentText] = useState('');      // 새 댓글 입력
@@ -89,56 +92,90 @@ function PostDetail() {
     /* ===================== 데이터 불러오기 ===================== */
 
     // 처음 들어올 때와 댓글 등록/수정/삭제 후에 다시 불러오기 위해 함수로 분리
-    // loginId를 같이 보내야 서버가 '내 댓글'(mine)을 계산할 수 있음
     const loadComments = () => {
+        if (!activeToken) return;
         Client.get(`/api/posts/${id}/comments`, { params: { loginId } })
             .then((res) => setComments(res.data))
-            .catch((err) => console.error(err));
+            .catch((err) => {
+                if (err.response?.status === 401) {
+                    logout();
+                    toast.warning('로그인이 필요한 서비스입니다.', { id: 'require-auth' });
+                    navigate('/login', { replace: true });
+                    return;
+                }
+                console.error(err);
+            });
     };
 
     useEffect(() => {
-        // loginId를 같이 보내야 서버가 '내 글'(mine)을 계산할 수 있음
+        if (!activeToken) {
+            if (token) logout();
+            toast.warning('로그인이 필요한 서비스입니다.', { id: 'require-auth' });
+            navigate('/login', { replace: true });
+            return;
+        }
+
+        let cancelled = false;
+
+        const handleUnauthorized = () => {
+            if (cancelled) return;
+            logout();
+            toast.warning('로그인이 만료되었거나 유효하지 않습니다. 다시 로그인해 주세요.', { id: 'require-auth' });
+            navigate('/login', { replace: true });
+        };
+
         Client.get(`/api/posts/${id}`, { params: { loginId } })
-            .then((res) => setPost(res.data))
+            .then((res) => { if (!cancelled) setPost(res.data); })
             .catch((err) => {
+                if (cancelled) return;
+                if (err.response?.status === 401) {
+                    handleUnauthorized();
+                    return;
+                }
                 console.error(err);
                 setPost(null);
-            });
+            })
+            .finally(() => { if (!cancelled) setLoadedId(id); });
 
         Client.get(`/api/posts/${id}/files`)
-            .then((res) => setFiles(res.data))
-            .catch((err) => console.error(err));
+            .then((res) => { if (!cancelled) setFiles(res.data); })
+            .catch((err) => {
+                if (cancelled) return;
+                if (err.response?.status === 401) {
+                    handleUnauthorized();
+                    return;
+                }
+                console.error(err);
+            });
 
         loadComments();
+        return () => { cancelled = true; };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [id, loginId]);
+    }, [id, loginId, activeToken]);
 
     // 내가 추천했는지
     useEffect(() => {
-        if (!loginId) return;
+        if (!activeToken || !loginId) return;
         Client.get(`/api/posts/${id}/recommend`, { params: { loginId } })
             .then((res) => setHasLiked(res.data.liked))
             .catch((err) => console.error(err));
-    }, [id, loginId]);
+    }, [id, loginId, activeToken]);
 
     // 🔖 내가 북마크했는지 (토큰 방식 → loginId 안 보냄)
     useEffect(() => {
-        if (!token) {
-            setBookmarked(false);
-            return;
-        }
+        if (!activeToken) return;
         Client.get(`/api/bookmarks/posts/${id}`)
             .then((res) => setBookmarked(res.data.bookmarked))
             .catch((err) => console.error(err));
-    }, [id, token]);
+    }, [id, activeToken]);
 
     /* ===================== 공통 ===================== */
 
     // 로그인 안 했으면 알림 후 로그인 페이지로
     const requireLogin = (message) => {
-        if (token) return true;
-        toast.warning(message);
-        navigate('/login');
+        if (activeToken) return true;
+        toast.warning(message, { id: 'require-auth' });
+        navigate('/login', { replace: true });
         return false;
     };
 
@@ -156,8 +193,9 @@ function PostDetail() {
         console.error(err);
         const status = err.response?.status;
         if (status === 401) {
-            toast.error('로그인 정보가 없습니다. 다시 로그인해 주세요.');
-            navigate('/login');
+            logout();
+            toast.error('로그인 정보가 없습니다. 다시 로그인해 주세요.', { id: 'require-auth' });
+            navigate('/login', { replace: true });
         } else if (status === 403) {
             toast.error('본인이 작성한 댓글만 수정/삭제할 수 있습니다.');
         } else if (status === 404) {
@@ -347,8 +385,9 @@ function PostDetail() {
             console.error(err);
             const status = err.response?.status;
             if (status === 401) {
-                toast.error('로그인 정보가 없습니다. 다시 로그인해 주세요.');
-                navigate('/login');
+                logout();
+                toast.error('로그인 정보가 없습니다. 다시 로그인해 주세요.', { id: 'require-auth' });
+                navigate('/login', { replace: true });
             } else if (status === 404) {
                 toast.error('삭제되었거나 존재하지 않는 게시글입니다.');
             } else {
@@ -492,6 +531,20 @@ function PostDetail() {
 
     /* ===================== 화면 ===================== */
 
+    if (!activeToken) {
+        return null;
+    }
+
+    if (loading) {
+        return (
+            <div className={styles.detailCard}>
+                <div className={styles.emptyState}>
+                    <span>게시글을 불러오는 중...</span>
+                </div>
+            </div>
+        );
+    }
+
     // 글이 없을 때
     if (!post) {
         return (
@@ -576,7 +629,19 @@ function PostDetail() {
             {/* 본문 */}
             <div className={styles.detailContent}>{post.content}</div>
 
-            {/* 첨부파일 목록 */}
+            {/* 추천 버튼 */}
+            <div className={styles.likeSection}>
+                <button
+                    type="button"
+                    className={`${styles.likeBtn} ${hasLiked ? styles.likeBtnActive : ''}`}
+                    onClick={handleToggleLike}
+                >
+                    <i className="fa-solid fa-heart"></i>
+                    <span>추천 {post.recommendCount}</span>
+                </button>
+            </div>
+
+            {/* 첨부파일 목록 (추천 버튼 아래, 기존 목록으로 이동 위치) */}
             {files.length > 0 && (
                 <div className={styles.attachedFileBox}>
                     <strong>
@@ -598,39 +663,6 @@ function PostDetail() {
                     ))}
                 </div>
             )}
-
-            {/* 추천 버튼 */}
-            <div className={styles.likeSection}>
-                <button
-                    type="button"
-                    className={`${styles.likeBtn} ${hasLiked ? styles.likeBtnActive : ''}`}
-                    onClick={handleToggleLike}
-                >
-                    <i className="fa-solid fa-heart"></i>
-                    <span>추천 {post.recommendCount}</span>
-                </button>
-            </div>
-
-            {/* 하단 버튼 */}
-            <div className={styles.detailActionButtons}>
-                <Link to={boardPath} className={styles.backToListBtn}>
-                    <i className="fa-solid fa-list"></i> 목록으로 이동
-                </Link>
-
-                {/* 본인 글: 수정 + 삭제 / 남의 글: 🚨 신고 */}
-                {isMine ? (
-                    <div style={{ display: 'flex', gap: 8 }}>
-                        <button type="button" className={styles.backToListBtn} onClick={handleEditPost}>
-                            <i className="fa-solid fa-pen"></i> 게시글 수정
-                        </button>
-                        <button type="button" className={styles.deletePostBtn} onClick={handleDeletePost}>
-                            <i className="fa-solid fa-trash-can"></i> 게시글 삭제
-                        </button>
-                    </div>
-                ) : (
-                    <ReportButton targetType="POST" targetSeq={post.postSeq ?? Number(id)} />
-                )}
-            </div>
 
             {/* 댓글 영역 */}
             <div className={styles.commentSection}>
@@ -713,6 +745,27 @@ function PostDetail() {
                         댓글 등록
                     </button>
                 </div>
+            </div>
+
+            {/* 하단 버튼 (댓글 영역 아래) */}
+            <div className={styles.detailActionButtons}>
+                <Link to={boardPath} className={styles.backToListBtn}>
+                    <i className="fa-solid fa-list"></i> 목록으로 이동
+                </Link>
+
+                {/* 본인 글: 수정 + 삭제 / 남의 글: 🚨 신고 */}
+                {isMine ? (
+                    <div style={{ display: 'flex', gap: 8 }}>
+                        <button type="button" className={styles.backToListBtn} onClick={handleEditPost}>
+                            <i className="fa-solid fa-pen"></i> 게시글 수정
+                        </button>
+                        <button type="button" className={styles.deletePostBtn} onClick={handleDeletePost}>
+                            <i className="fa-solid fa-trash-can"></i> 게시글 삭제
+                        </button>
+                    </div>
+                ) : (
+                    <ReportButton targetType="POST" targetSeq={post.postSeq ?? Number(id)} />
+                )}
             </div>
 
             {/* 작성자 프로필 팝업 (친구 추가) */}
