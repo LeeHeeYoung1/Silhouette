@@ -21,7 +21,12 @@ import { MatchQueueContext } from './matchQueueContext';
 export default function MatchQueueProvider({ children }) {
   const { token, id } = useAuthStore();
   const navi = useNavigate();
+  const naviRef = useRef(navi);
   const location = useLocation();
+
+  useEffect(() => {
+    naviRef.current = navi;
+  }, [navi]);
 
   const [stompClient, setStompClient] = useState(null);
   const [isBlindMatching, setIsBlindMatching] = useState(false);
@@ -226,7 +231,7 @@ export default function MatchQueueProvider({ children }) {
                 setIsBlindMatching(false);
                 setIsMinimized(false);
                 window.dispatchEvent(new Event('silhouette-rooms-updated'));
-                navi(`/chat/${response.roomSeq}`);
+                naviRef.current(`/chat/${response.roomSeq}`);
               } else if (response.status === 'MAINTENANCE') {
                 isBlindWaitingRef.current = false;
                 setIsBlindMatching(false);
@@ -273,7 +278,7 @@ export default function MatchQueueProvider({ children }) {
       client.deactivate();
       setStompClient(null);
     };
-  }, [token, id, navi]);
+  }, [token, id]);
 
   // 블라인드 매칭 시작
   const startBlindMatch = useCallback(() => {
