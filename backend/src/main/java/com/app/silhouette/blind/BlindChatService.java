@@ -365,6 +365,11 @@ public class BlindChatService {
         message.setSenderSlot(mySlot);
         message.setSentAt(room.getDbNow());
 
+        // 둘 다 GO로 이어진 상태라면 연결된 일반 채팅방(내 채팅방)에도 메시지 동기화
+        if (isContinued && room.getLinkedChatRoomSeq() != null) {
+            dao.insertLinkedChatMessage(room.getLinkedChatRoomSeq(), me, text, message.getSentAt());
+        }
+
         Map<String, Object> event = new HashMap<>();
         event.put("kind", "MESSAGE");
         event.put("blindChatMessageSeq", message.getBlindChatMessageSeq());
@@ -466,6 +471,13 @@ public class BlindChatService {
             dao.insertChatRoomList(chatRoomSeq, room.getMemberSeq1());
             dao.insertChatRoomList(chatRoomSeq, room.getMemberSeq2());
 
+            // 그동안 블라인드 채팅방에서 나눈 대화 내역을 일반 채팅방으로 복사
+            for (BlindChatMessageDTO blindMsg : dao.selectMessages(roomSeq)) {
+                if (blindMsg.getSenderSeq() != null && blindMsg.getContent() != null) {
+                    dao.insertLinkedChatMessage(chatRoomSeq, blindMsg.getSenderSeq(), blindMsg.getContent(), blindMsg.getSentAt());
+                }
+            }
+
             dao.updateRoomFinished(roomSeq, STATUS_CONTINUED, chatRoomSeq);
             dao.updateMatchingStatus(room.getBlindMatchingSeq(), STATUS_CONTINUED);
 
@@ -564,6 +576,7 @@ public class BlindChatService {
     }
 
     private void populatePartnerProfile(BlindRoomStateDTO s, long partnerSeq) {
+        s.setPartnerSeq(partnerSeq);
         if (profileDAO == null) return;
         try {
             com.app.silhouette.profile.ProfileDTO basic = profileDAO.selectMemberBasicBySeq(partnerSeq);
@@ -577,6 +590,16 @@ public class BlindChatService {
                 s.setPartnerIntro(detail.getIntroduction());
                 s.setPartnerHobby(detail.getHobby());
                 s.setPartnerMbti(detail.getMbti());
+            }
+            List<com.app.silhouette.profile.ProfileImageDTO> approvedImages = profileDAO.selectApprovedProfileImages(partnerSeq);
+            if (approvedImages != null && !approvedImages.isEmpty()) {
+                com.app.silhouette.profile.ProfileImageDTO mainImg = approvedImages.stream()
+                        .sorted(java.util.Comparator.comparingInt(img -> img.getSortOrder() == null ? 99 : img.getSortOrder()))
+                        .findFirst()
+                        .orElse(approvedImages.get(0));
+                if (mainImg != null && mainImg.getFileUrl() != null && !mainImg.getFileUrl().isBlank()) {
+                    s.setPartnerProfileImage(mainImg.getFileUrl());
+                }
             }
         } catch (Exception e) {
             log.warn("블라인드 상대방 프로필 조회 실패 - partnerSeq: {}", partnerSeq, e);

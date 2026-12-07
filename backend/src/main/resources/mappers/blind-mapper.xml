@@ -237,6 +237,16 @@
              0, 0, NULL, NULL, SYSDATE)
     </insert>
 
+    <!-- 블라인드 채팅 메시지를 연결된 일반 채팅방(CHAT_MESSAGE)으로 복사/동기화 -->
+    <insert id="insertLinkedChatMessage">
+        INSERT INTO CHAT_MESSAGE
+            (CHAT_MESSAGE_SEQ, CHAT_ROOM_SEQ, SENDER_SEQ,
+             MESSAGE_TYPE, SYSTEM_EVENT_TYPE, MESSAGE_CONTENT, CREATED_AT, DELETED_YN)
+        VALUES
+            (SEQ_CHAT_MESSAGE.NEXTVAL, #{chatRoomSeq}, #{senderSeq},
+             'TEXT', NULL, #{content}, NVL(#{sentAt, jdbcType=TIMESTAMP}, SYSDATE), 'N')
+    </insert>
+
     <!-- ===================================================== -->
     <!-- AI 추천답변 (고스트채팅)                                  -->
     <!-- 생성된 추천과 실제로 골라서 보낸 추천을 기록 (품질 확인용)    -->
