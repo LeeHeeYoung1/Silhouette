@@ -289,6 +289,7 @@ function Home() {
 
   // 로그인 및 첫 접속 시 긴급 점검 모드(matchingEnabled === false) 여부 확인 후 공지 모달 팝업
   useEffect(() => {
+    if (!token) return;
     const dismissed = sessionStorage.getItem('silhouette_maint_dismissed');
     if (dismissed === 'true') return;
 
