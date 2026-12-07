@@ -7,6 +7,7 @@ import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.app.silhouette.admin.BannedWordFilter;
 import com.app.silhouette.profile.ProfileDAO;
 import com.app.silhouette.ticket.TicketDAO;
 import com.app.silhouette.ticket.TicketService;
@@ -57,6 +59,7 @@ public class BlindChatService {
     private final ProfileDAO profileDAO;
     private final TicketDAO ticketDAO;
     private final TicketService ticketService;
+    private final BannedWordFilter bannedWordFilter;
 
     @Value("${blind.time-limit-min:15}")
     private int timeLimitMin;
@@ -73,14 +76,22 @@ public class BlindChatService {
     @Value("${blind.matching-enabled:true}")
     private volatile boolean matchingEnabled = true;
 
+    @Autowired
     public BlindChatService(BlindDAO dao, TransactionTemplate tx, SimpMessagingTemplate messagingTemplate,
-            ProfileDAO profileDAO, TicketDAO ticketDAO, TicketService ticketService) {
+            ProfileDAO profileDAO, TicketDAO ticketDAO, TicketService ticketService,
+            BannedWordFilter bannedWordFilter) {
         this.dao = dao;
         this.tx = tx;
         this.messagingTemplate = messagingTemplate;
         this.profileDAO = profileDAO;
         this.ticketDAO = ticketDAO;
         this.ticketService = ticketService;
+        this.bannedWordFilter = bannedWordFilter;
+    }
+
+    BlindChatService(BlindDAO dao, TransactionTemplate tx, SimpMessagingTemplate messagingTemplate,
+            ProfileDAO profileDAO, TicketDAO ticketDAO, TicketService ticketService) {
+        this(dao, tx, messagingTemplate, profileDAO, ticketDAO, ticketService, null);
     }
 
     @PostConstruct
@@ -350,10 +361,14 @@ public class BlindChatService {
             }
         }
 
+        String filtered = bannedWordFilter != null ? bannedWordFilter.filter(text) : text;
+        boolean wasFiltered = !filtered.equals(text);
+
         BlindChatMessageDTO message = new BlindChatMessageDTO();
         message.setBlindChatRoomSeq(roomSeq);
         message.setSenderSeq(me);
-        message.setContent(text);
+        message.setContent(filtered);
+        message.setFilteredYn(wasFiltered ? "Y" : "N");
         message.setAiReplySuggestionSeq(suggestion == null ? null : suggestion.getAiReplySuggestionSeq());
         dao.insertMessage(message);   // blindChatMessageSeq 채워짐
 
@@ -369,7 +384,7 @@ public class BlindChatService {
         event.put("kind", "MESSAGE");
         event.put("blindChatMessageSeq", message.getBlindChatMessageSeq());
         event.put("senderSlot", mySlot);
-        event.put("content", text);
+        event.put("content", filtered);
         event.put("sentAt", message.getSentAt());
         broadcast(roomSeq, event);
 
