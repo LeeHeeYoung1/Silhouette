@@ -52,7 +52,10 @@ Silhouette는 사용자의 취향과 이상형을 기반으로 한 프로필 추
 | Auth | JWT (java-jwt), SMS 본인인증 (Solapi) |
 | Payment | PortOne V2 |
 | AI / Vision | Google Gemini (Spring AI 2.0), Sightengine, 자체 외모 분석 AI 서버 |
-| Deploy | Firebase Hosting (Frontend), GCP Compute Engine + Nginx (Backend), GCP (Python AI 서버), AWS EC2 medium (Oracle DB) |
+| AI Server (외모 등급 테스트) | Python 3, FastAPI, Uvicorn, PyTorch, OpenCV, NumPy |
+| AI Model (외모 등급 테스트) | ResNet-18 외모 점수 모델 (`beauty_resnet18.pth`), YuNet 얼굴 검출 (`face_detection_yunet_2023mar.onnx`), SFace 동일 인물 확인 (`face_recognition_sface_2021dec.onnx`) |
+| AI 연동 | Spring `RestClient` → FastAPI `/predict` (multipart 사진 전송, 타임아웃 3초/30초) |
+| Deploy | Firebase Hosting (Frontend), GCP Compute Engine + Nginx (Backend), GCP Compute Engine + systemd (Python AI 서버), AWS EC2 medium (Oracle DB) |
 | CI/CD | GitHub Actions (Backend 자동 배포) |
 | Domain | `silhouette.love` (Namecheap) |
 | Tools | Git, GitHub, Notion, Figma |

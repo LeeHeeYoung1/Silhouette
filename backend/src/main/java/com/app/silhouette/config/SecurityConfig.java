@@ -29,9 +29,9 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/live-test/**").permitAll()
-                .requestMatchers("/api/profile/image/**").permitAll()
-                .requestMatchers("/error").permitAll()
-                .requestMatchers("/*.html", "/js/**", "/css/**").permitAll()
+                .requestMatchers("/api/profile/image/**").permitAll() // 프로필 이미지 공개
+                .requestMatchers("/error").permitAll()          // 진짜 에러 메시지 보이게
+                .requestMatchers("/*.html", "/js/**", "/css/**").permitAll() // 정적 테스트 페이지를 쓴다면
                 .anyRequest().permitAll()
             );
         return http.build();
