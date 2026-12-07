@@ -245,7 +245,7 @@ sequenceDiagram
 - **방송 1개 제한**: 유니크 인덱스 `UX_LIVE_ROOM_ONAIR`로 한 회원이 동시에 두 방송을 열 수 없습니다.
 - **강퇴와 차단**: 강퇴(kick)는 이번 방송에서만, 차단(ban)은 이후 방송에도 입장을 막습니다.
 - **최대 시청자**: `live.max-viewers`(기본 50명)
-- **자동 종료**: 방송자가 30초 넘게 나가 있으면 `LiveScheduler`가 10초마다 확인해 방송을 끝냅니다.
+- **자동 종료**: 방송자가 60초 넘게 나가 있으면 `LiveScheduler`가 10초마다 확인해 방송을 끝냅니다.
 - **채팅 필터**: `LiveChatFilter`가 `FILTER_WORD`를 메모리에 올려 두고 5분마다 다시 읽습니다. 관리자 화면의 금칙어(`BANNED_WORD`)는 게시글·댓글에만 적용됩니다.
 - **썸네일**: GCS에 저장합니다.
 
@@ -328,7 +328,7 @@ flowchart LR
 |---|---|---|
 | `blind/BlindScheduler` | 5초 | 투표 시간이 지난 블라인드 방 결과 처리 |
 | `matching/IdealMatchingScheduler` | 10초 | 90초 넘게 응답 없는 이상형 대기열 정리 |
-| `live/LiveScheduler` | 10초 | 방송자가 30초 넘게 없는 방송 종료 |
+| `live/LiveScheduler` | 10초 | 방송자가 60초 넘게 없는 방송 종료 |
 | `live/LiveChatFilter` | 5분 | 라이브 채팅 금칙어(`FILTER_WORD`) 다시 읽기 |
 
 모두 `fixedDelay` 방식이라 이전 작업이 끝난 뒤 다음 주기가 시작됩니다.
