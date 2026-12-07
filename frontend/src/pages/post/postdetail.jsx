@@ -60,10 +60,12 @@ function PostDetail() {
     const [editText, setEditText] = useState('');            // 수정 입력
     const [submitting, setSubmitting] = useState(false);     // 중복 클릭 방지
 
-    // 프로필 팝업 · 북마크 상태
+    // 프로필 팝업 · 북마크 · 첨부파일 펼치기 상태
     const [profileMemberSeq, setProfileMemberSeq] = useState(null);   // 팝업에 띄울 회원 번호 (null이면 닫힘)
     const [bookmarked, setBookmarked] = useState(false);              // 내가 북마크한 글인지
     const [bookmarkBusy, setBookmarkBusy] = useState(false);          // 북마크 중복 클릭 방지
+    const [expandedFilesPostId, setExpandedFilesPostId] = useState(null);   // 첨부파일 모두보기 펼친 글 번호
+    const showAllFiles = expandedFilesPostId === id;
 
     // 익명게시판 글인지 (CATEGORY가 아니라 BOARD_TYPE으로 판단)
     const isAnonPost = post?.boardType === 'ANON';
@@ -644,10 +646,25 @@ function PostDetail() {
             {/* 첨부파일 목록 (추천 버튼 아래, 기존 목록으로 이동 위치) */}
             {files.length > 0 && (
                 <div className={styles.attachedFileBox}>
-                    <strong>
-                        <i className="fa-solid fa-paperclip"></i> 첨부파일 {files.length}개
-                    </strong>
-                    {files.map((f) => (
+                    <div className={styles.attachedFileHeader}>
+                        <strong>
+                            <i className="fa-solid fa-paperclip"></i> 첨부파일 {files.length}개
+                        </strong>
+                        {files.length >= 2 && (
+                            <button
+                                type="button"
+                                className={styles.attachedFileToggleBtn}
+                                onClick={() => setExpandedFilesPostId(showAllFiles ? null : id)}
+                            >
+                                {showAllFiles ? (
+                                    <>접기 <i className="fa-solid fa-chevron-up"></i></>
+                                ) : (
+                                    <>모두보기 (+{files.length - 1}) <i className="fa-solid fa-chevron-down"></i></>
+                                )}
+                            </button>
+                        )}
+                    </div>
+                    {(showAllFiles ? files : files.slice(0, 1)).map((f) => (
                         <div key={f.postFileSeq} className={styles.attachedFileRow}>
                             <i className={f.fileType === 'IMAGE' ? 'fa-regular fa-image' : 'fa-regular fa-file-pdf'}></i>
                             <a
