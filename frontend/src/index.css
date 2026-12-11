@@ -51,6 +51,13 @@ body.theme-light {
   padding: 0;
 }
 
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   background-color: #ffffff;
@@ -63,8 +70,25 @@ body {
   background-attachment: fixed, fixed;
   color: var(--text-main);
   min-height: 100vh;
+  min-height: 100dvh;
   transition: background 0.4s ease, color 0.3s ease;
   -webkit-font-smoothing: antialiased;
+}
+
+img,
+video {
+  max-width: 100%;
+}
+
+button,
+a {
+  touch-action: manipulation;
+}
+
+@media (max-width: 768px) {
+  body {
+    background-attachment: scroll, scroll;
+  }
 }
 
 ::selection {

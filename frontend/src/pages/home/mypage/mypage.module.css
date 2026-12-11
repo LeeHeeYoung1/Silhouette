@@ -1171,7 +1171,218 @@
     gap: 10px;
 }
 
+@media (max-width: 1024px) {
+    .mypage {
+        min-height: 100dvh;
+    }
+
+    .mypage-hero {
+        padding: 0 16px;
+    }
+
+    .main-wrapper {
+        grid-template-columns: 1fr;
+        margin: 20px auto;
+        padding: 0 16px;
+        gap: 20px;
+    }
+
+    .sidebar {
+        position: static;
+        top: auto;
+        gap: 14px;
+    }
+
+    .main-content {
+        min-height: auto;
+        gap: 18px;
+    }
+
+    .cal-container {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .bm-web-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+    }
+}
+
 @media (max-width: 640px) {
+    .mypage-hero {
+        padding: 0 12px;
+        margin-top: 8px;
+    }
+
+    .mypage-hero + .main-wrapper {
+        margin-top: 14px;
+    }
+
+    .main-wrapper {
+        padding: 0 12px;
+        margin: 14px auto;
+        gap: 16px;
+    }
+
+    .profile-sidecard {
+        padding: 18px 16px;
+        border-radius: 20px;
+    }
+
+    .lnb-menu {
+        padding: 8px;
+        border-radius: 20px;
+    }
+
+    .lnb-item {
+        padding: 10px 12px;
+        font-size: 0.85rem;
+    }
+
+    .page-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+
+    .page-title {
+        font-size: 1.25rem;
+        gap: 8px;
+    }
+
+    .dash-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .dash-card {
+        padding: 16px;
+        border-radius: 20px;
+    }
+
+    .dash-card.col-span-2 {
+        grid-column: auto;
+    }
+
+    .card-header {
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+    }
+
+    .info-table {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .info-cell.full {
+        grid-column: auto;
+    }
+
+    .ideal-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 12px 14px;
+    }
+
+    .ideal-tags {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .cal-box {
+        padding: 14px 10px;
+    }
+
+    .cal-grid-web {
+        gap: 4px;
+    }
+
+    .cal-td {
+        aspect-ratio: 1;
+        font-size: 0.78rem;
+        border-radius: 10px;
+    }
+
+    .bm-web-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .chat-web-item {
+        padding: 12px;
+        gap: 10px;
+    }
+
+    .chat-user-group {
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .web-table-wrap {
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .custom-table th,
+    .custom-table td {
+        padding: 10px 10px;
+        font-size: 0.8rem;
+        white-space: nowrap;
+    }
+
+    .form-grid-web {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .form-group-web.full {
+        grid-column: auto;
+    }
+
+    .web-input {
+        font-size: 16px;
+        padding: 11px 14px;
+    }
+
+    .input-row {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .btn-secondary {
+        padding: 11px 16px;
+    }
+
+    .btn-primary-gradient {
+        width: 100%;
+        padding: 13px 20px;
+    }
+
+    .withdraw-alert-card {
+        padding: 18px 16px;
+    }
+
+    .modal-overlay {
+        padding: 12px;
+    }
+
+    .modal-window {
+        padding: 20px 16px;
+        border-radius: 20px;
+        max-height: 90dvh;
+        overflow-y: auto;
+    }
+
+    .mp-toast {
+        left: 16px;
+        right: 16px;
+        bottom: 20px;
+        padding: 12px 16px;
+        text-align: center;
+    }
+
     .edit-field {
         padding: 14px;
     }

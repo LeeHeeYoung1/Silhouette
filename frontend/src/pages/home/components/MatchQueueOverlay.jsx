@@ -410,10 +410,10 @@ export default function MatchQueueOverlay({
             </span>
             <div className={styles.floatingPillTexts}>
               <p className={styles.floatingPillTitle}>
-                {isIdealMatching ? 'AI 이상형 매칭 분석 중' : '100% 랜덤 매칭 뽑는 중'}
+                매칭 진행중
               </p>
               <p className={styles.floatingPillSub}>
-                경과 <strong className={styles.tabularNums}>{mm}:{ss}</strong> · 클릭해 열기
+                경과 <strong className={styles.tabularNums}>{mm}:{ss}</strong>
               </p>
             </div>
           </button>

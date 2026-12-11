@@ -370,9 +370,42 @@
 }
 
 @media (max-width: 640px) {
-  .attendCard, .eventCard { padding: 24px 20px; }
-  .statBox { padding: 10px 14px; gap: 6px; }
-  .statLabel { font-size: 11px; }
-  .statValue { font-size: 15px; }
-  .cardGrid { grid-template-columns: 1fr; }
+  .tabBar {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: 100%;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 22px;
+  }
+  .tabBtn {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+    padding: 9px 8px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  .attendCard, .eventCard { padding: 20px 16px; border-radius: 20px; }
+  .attendRight { padding: 18px 14px; border-radius: 18px; }
+  .weekStampRow { gap: 5px; }
+  .weekStampItem { padding: 8px 2px; border-radius: 12px; gap: 4px; }
+  .weekDayText { font-size: 10px; }
+  .stampIcon { font-size: 13px; }
+  .heroStats {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+    gap: 6px;
+  }
+  .statBox {
+    flex: 1 1 auto;
+    min-width: 0;
+    justify-content: center;
+    padding: 8px 8px;
+    gap: 4px;
+  }
+  .statLabel { font-size: 10px; white-space: nowrap; }
+  .statValue { font-size: 12.5px; white-space: nowrap; }
+  .cardGrid { grid-template-columns: 1fr; gap: 16px; }
 }

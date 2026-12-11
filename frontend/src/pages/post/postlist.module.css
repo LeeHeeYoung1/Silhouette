@@ -412,3 +412,77 @@
 .faqQuestion { color: var(--ink); }
 .faqQMark { color: var(--ink); }
 .emptyState i { color: var(--ink); }
+
+@media (max-width: 768px) {
+    .searchSection {
+        padding: 12px;
+        gap: 10px;
+        border-radius: 18px;
+    }
+
+    .searchInputs {
+        flex-wrap: nowrap;
+        align-items: center;
+        max-width: 100%;
+        width: 100%;
+        gap: 6px;
+    }
+
+    .selectBox {
+        flex-shrink: 0;
+        font-size: 13px;
+        padding: 9px 10px;
+    }
+
+    .searchInput {
+        flex: 1;
+        min-width: 0;
+        font-size: 14px;
+        padding: 9px 12px;
+    }
+
+    .searchBtn {
+        flex-shrink: 0;
+        white-space: nowrap;
+        padding: 9px 14px;
+        font-size: 0.84rem;
+    }
+
+    .writeBtn {
+        width: 100%;
+        justify-content: center;
+        padding: 11px 16px;
+        font-size: 0.88rem;
+    }
+
+    .tableContainer {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        border-radius: 18px;
+    }
+
+    .postTable th,
+    .postTable td {
+        padding: 11px 10px;
+        font-size: 0.82rem;
+        white-space: nowrap;
+    }
+
+    .postTitle {
+        max-width: 220px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .pagination {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .pageBtn {
+        min-width: 32px;
+        height: 32px;
+        font-size: 0.8rem;
+    }
+}

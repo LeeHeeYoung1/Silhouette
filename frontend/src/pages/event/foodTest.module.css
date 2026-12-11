@@ -1,6 +1,7 @@
 /* Bumble 스타일 연애 성향 & 밸런스 테스트 공통 모듈 */
 .container {
   min-height: calc(100vh - 80px);
+  min-height: calc(100dvh - 80px);
   padding: 40px 20px 80px;
   display: flex;
   justify-content: center;

@@ -612,3 +612,95 @@
 .editTextarea { background: #ffffff; color: var(--ink); border-radius: 16px; border: 1px solid rgba(46, 35, 41, 0.32); }
 .editCancelBtn { border-radius: 9999px; border: 1px solid rgba(46, 35, 41, 0.32); background: var(--sand); font-weight: 700; }
 .editSaveBtn { border-radius: 9999px; border: 1px solid var(--ink); background: var(--ink); color: var(--cream); font-weight: 800; }
+
+@media (max-width: 640px) {
+    .detailCard {
+        padding: 18px 14px;
+        border-radius: 20px;
+        gap: 18px;
+    }
+
+    .detailHeader {
+        flex-direction: column;
+        gap: 12px;
+        padding-bottom: 14px;
+    }
+
+    .detailTitle {
+        font-size: 1.25rem;
+        word-break: keep-all;
+    }
+
+    .detailMeta {
+        gap: 8px 12px;
+        font-size: 0.8rem;
+    }
+
+    .headerActions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+
+    .detailContent {
+        font-size: 0.95rem;
+        min-height: 100px;
+        word-break: break-word;
+    }
+
+    .attachedFileBox {
+        padding: 12px;
+    }
+
+    .attachedFileRow {
+        flex-wrap: wrap;
+        word-break: break-all;
+    }
+
+    .detailActionButtons {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .backToListBtn,
+    .deletePostBtn {
+        padding: 9px 14px;
+        font-size: 0.84rem;
+    }
+
+    .commentItem {
+        padding: 12px 14px;
+        border-radius: 16px;
+    }
+
+    .replyItem {
+        margin-left: 16px;
+    }
+
+    .commentAuthorBar {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .commentForm {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .replyForm {
+        margin-left: 16px;
+    }
+
+    .commentInput {
+        font-size: 16px;
+        padding: 10px 14px;
+    }
+
+    .commentSubmitBtn {
+        width: 100%;
+        padding: 11px 16px;
+    }
+
+    .editTextarea {
+        font-size: 16px;
+    }
+}

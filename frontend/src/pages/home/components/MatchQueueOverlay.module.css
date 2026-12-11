@@ -669,8 +669,12 @@
   z-index: 950;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 14px 10px 16px;
+  justify-content: space-between;
+  gap: 8px;
+  width: 156px;
+  min-height: 46px;
+  padding: 6px 10px 6px 10px;
+  box-sizing: border-box;
   border-radius: 9999px;
   background: rgba(255, 255, 255, 0.95);
   border: 1px solid rgba(244, 114, 182, 0.35);
@@ -707,10 +711,27 @@
   }
 }
 
+@media (max-width: 640px) {
+  .floatingPill {
+    width: auto;
+    min-width: 132px;
+    min-height: 42px;
+    padding: 5px 8px 5px 9px;
+    gap: 6px;
+  }
+
+  .floatingPillAboveAi,
+  .floatingPillAboveFriend {
+    bottom: calc(114px + env(safe-area-inset-bottom, 0px));
+    right: 12px;
+  }
+}
+
 .floatingPillBody {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
+  min-width: 0;
   background: transparent;
   border: 0;
   color: inherit;
@@ -720,8 +741,8 @@
 }
 
 .floatingSpinIconBox {
-  width: 32px;
-  height: 32px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -743,17 +764,20 @@
 }
 
 .floatingPillTitle {
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 800;
   color: #2e2329;
   margin: 0;
   line-height: 1.2;
+  white-space: nowrap;
 }
 
 .floatingPillSub {
-  font-size: 11px;
+  font-size: 10.5px;
   color: #6e5d66;
   margin: 2px 0 0;
+  line-height: 1.1;
+  white-space: nowrap;
 }
 .floatingPillSub strong {
   color: #db2777;
@@ -761,8 +785,9 @@
 }
 
 .floatingCloseBtn {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
   border-radius: 50%;
   border: 0;
   background: rgba(46, 35, 41, 0.08);

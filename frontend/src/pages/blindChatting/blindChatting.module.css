@@ -17,7 +17,9 @@
 
   width: 100vw;
   min-height: 100vh;
+  min-height: 100dvh;
   height: 100vh;
+  height: 100dvh;
   background-color: var(--cream);
   color: var(--ink);
   font-family: 'Pretendard', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -1377,8 +1379,10 @@
   .layoutWrapper {
     width: 100vw;
     height: 100vh;
+    height: 100dvh;
     max-width: 100%;
     min-height: 100vh;
+    min-height: 100dvh;
   }
 
   .mobileHeader {
@@ -1392,6 +1396,17 @@
   .chatMain {
     border-radius: 0;
     border: none;
+  }
+
+  .chatMain input,
+  .chatMain textarea {
+    font-size: 16px;
+  }
+
+  .inputArea,
+  .chatInputBar,
+  .inputSection {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   }
 
   .privacyBadge {

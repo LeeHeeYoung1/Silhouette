@@ -1328,3 +1328,167 @@
   margin: 0 0 24px 0;
   white-space: pre-line;
 }
+
+@media (max-width: 1024px) {
+  .orderSummaryPanel {
+    position: static;
+    top: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .storeHeroBanner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 22px 18px;
+    border-radius: 22px;
+  }
+
+  .heroTitle {
+    font-size: 20px;
+  }
+
+  .heroAssets {
+    width: 100%;
+    gap: 10px;
+  }
+
+  .heroAssetCard {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 10px;
+  }
+
+  .heroAssetValue {
+    font-size: 17px;
+  }
+}
+
+@media (max-width: 640px) {
+  .ticketPage {
+    min-height: 100dvh;
+  }
+
+  .mainLayout {
+    margin: 14px auto;
+    padding: 0 12px 48px;
+    gap: 18px;
+  }
+
+  .ticketGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .ticketCard {
+    padding: 10px;
+    border-radius: 18px;
+  }
+
+  .cardTag {
+    right: 10px;
+    font-size: 9px;
+    padding: 3px 8px;
+  }
+
+  .blackTicketCard {
+    height: 118px;
+    padding: 12px 12px 10px;
+    margin-bottom: 8px;
+    border-radius: 14px;
+  }
+
+  .blackCardBrand {
+    font-size: 8px;
+    letter-spacing: 0.1em;
+  }
+
+  .blackCardTotal {
+    font-size: 10px;
+    padding: 2px 7px;
+  }
+
+  .baseNum {
+    font-size: 24px;
+  }
+
+  .bonusNum {
+    font-size: 16px;
+  }
+
+  .countUnit {
+    font-size: 12px;
+  }
+
+  .blackCardPrice {
+    font-size: 14px;
+  }
+
+  .ticketCardBottom {
+    gap: 4px;
+    padding: 0 2px;
+  }
+
+  .ticketNameText {
+    font-size: 11.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ticketSelectedLabel {
+    padding: 4px 8px;
+    font-size: 10px;
+  }
+
+  .mileageCard {
+    padding: 18px 14px;
+    border-radius: 20px;
+  }
+
+  .mileageInputGroup {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .mileageInput {
+    flex: 1 1 100%;
+    font-size: 16px;
+    height: 44px;
+    padding: 0 16px;
+  }
+
+  .btnAllUse,
+  .btnResetMileage {
+    flex: 1;
+    height: 44px;
+    padding: 0 14px;
+  }
+
+  .orderSummaryPanel {
+    padding: 20px 16px;
+    border-radius: 22px;
+  }
+
+  .noticeBox {
+    padding: 18px 16px;
+  }
+
+  .modalOverlay {
+    padding: 12px;
+  }
+
+  .paymentModal,
+  .successModal,
+  .cancelModal {
+    padding: 24px 18px;
+    border-radius: 22px;
+    max-height: 90dvh;
+    overflow-y: auto;
+  }
+
+  .paymentMethodGrid {
+    grid-template-columns: 1fr;
+  }
+}

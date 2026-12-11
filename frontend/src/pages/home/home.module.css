@@ -1326,6 +1326,7 @@
   margin-top: 0;
   height: 81vh;
   max-height: calc(100vh - 140px);
+  max-height: calc(100dvh - 140px);
   z-index: 10;
   display: flex;
   flex-direction: column;
@@ -1480,21 +1481,31 @@
 .previewPhotoBox {
   position: relative;
   width: 100%;
-  height: 240px;
-  background: var(--ink);
+  height: auto;
+  min-height: 0;
+  padding: 14px 16px 4px;
+  background: var(--cream);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
 }
 
 .previewPhotoImg {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 380px;
+  border-radius: 18px;
+  object-fit: contain;
+  object-position: center;
   display: block;
 }
 
 .previewPhotoFallback {
   width: 100%;
-  height: 100%;
+  height: 220px;
+  border-radius: 18px;
   background: linear-gradient(145deg, var(--ink), #3d3934);
   display: flex;
   flex-direction: column;
@@ -1664,6 +1675,22 @@
   .ticketHint {
     flex-basis: 100%;
     order: 5;
+  }
+
+  .previewModal {
+    max-height: 90dvh;
+    overflow-y: auto;
+  }
+
+  .previewPhotoBox {
+    flex-shrink: 0;
+    height: auto;
+    padding: 12px 14px 2px;
+  }
+
+  .previewPhotoImg {
+    max-height: 340px;
+    object-fit: contain;
   }
 }
 

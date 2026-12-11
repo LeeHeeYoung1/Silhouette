@@ -320,3 +320,52 @@
 .uploadMain { color: var(--ink); }
 .fileItem { border-radius: 16px; border: 1px solid rgba(46, 35, 41, 0.28); }
 .fileIconBox { background: var(--honey); color: var(--ink); }
+
+@media (max-width: 640px) {
+    .writeCard {
+        padding: 18px 14px;
+        border-radius: 20px;
+        gap: 18px;
+    }
+
+    .writeCardHeader {
+        flex-wrap: wrap;
+        gap: 8px;
+        padding-bottom: 12px;
+    }
+
+    .writeCardHeader h2 {
+        font-size: 1.2rem;
+    }
+
+    .selectBox,
+    .writeInput,
+    .writeTextarea {
+        font-size: 16px;
+        padding: 11px 14px;
+    }
+
+    .writeTextarea {
+        min-height: 180px;
+    }
+
+    .uploadZone {
+        padding: 20px 14px;
+    }
+
+    .fileList {
+        grid-template-columns: 1fr;
+    }
+
+    .writeButtonGroup {
+        flex-direction: column-reverse;
+        gap: 10px;
+    }
+
+    .writeBtn,
+    .cancelBtn {
+        width: 100%;
+        justify-content: center;
+        text-align: center;
+    }
+}

@@ -140,8 +140,14 @@
 .chartCard :global(.recharts-tooltip-label) { color: var(--text-main); }
 .chartCard :global(.recharts-surface:focus) { outline: none; }
 
-@media (max-width: 480px) {
+@media (max-width: 640px) {
+    .page { padding: 16px 12px 48px; }
+    .pageTitle { font-size: 1.3rem; }
     .chartGrid { grid-template-columns: 1fr; }
+    .chartCard { padding: 14px 12px; }
+}
+
+@media (max-width: 480px) {
     .kpiGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .kpiCard { padding: 12px 14px; }
     .kpiValue { font-size: 1.5rem; }

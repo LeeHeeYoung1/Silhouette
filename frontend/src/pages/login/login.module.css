@@ -235,6 +235,8 @@
 
 @media (max-width: 740px) {
   .silhouetteColLeft, .silhouetteColRight { display: none; }
-  .loginCard { max-width: 480px; padding: 32px 22px; }
-  .stage { min-height: auto; padding: 24px 14px; }
+  .loginCard { max-width: 480px; width: 100%; padding: 28px 18px; border-radius: 24px; }
+  .stage { min-height: auto; padding: 20px 12px; }
+  .input { font-size: 16px; }
+  .findLinks { flex-wrap: wrap; gap: 8px; }
 }
